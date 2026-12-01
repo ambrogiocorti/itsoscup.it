@@ -55,7 +55,11 @@ const hslStr = (h, s, l) => `hsl(${Math.round(h)} ${Math.round(s * 100)}% ${Math
 
 // Restituisce il nuovo colore, o null se il colore va lasciato com'è
 function mapColor(role, c, ctx) {
-  if (c.a < 1) return null; // velature e ombre: già pensate per stare sopra a qualcosa
+  // aloni blu nei gradienti: via, il Tabellone non ha blu
+  if (c.a < 1 && role === 'bg' && ctx.gradient && BLUE(hsl(c).h) && hsl(c).s > 0.45) return 'transparent';
+  // velature leggere e ombre restano: sono pensate per stare sopra a qualcosa di scuro
+  if (c.a < 0.35) return null;
+  if (c.a < 1 && hsl(c).l < 0.7) return null;
   const { h, s, l } = hsl(c);
   if (role === 'bg') {
     if (l >= 0.9 && s < 0.35) return l >= 0.97 ? 'var(--tb-panel)' : 'var(--tb-panel-2)';
@@ -71,6 +75,7 @@ function mapColor(role, c, ctx) {
     return null;
   }
   if (role === 'text') {
+    if (BLUE(h) && s >= 0.55 && l < 0.85 && !ctx.yellowBg) return 'var(--tb-yellow)';
     if (l >= 0.75) return ctx.yellowBg ? 'var(--tb-yellow-ink)' : null;
     if (s >= 0.55) {
       if (BLUE(h)) return 'var(--tb-yellow)';
@@ -118,11 +123,17 @@ function transformRule(selector, body) {
     // le variabili sono rimappate a mano in tabellone-site.css
   }
   const ctx = { yellowBg: false };
+  // primo passaggio: lo sfondo diventa giallo? allora il testo bianco diventa scuro
+  for (const d of decls.filter((x) => roleOf(x.prop) === 'bg')) {
+    const value = d.value.replace(/!important\s*$/i, '').trim();
+    ctx.gradient = /gradient\(/i.test(value);
+    value.replace(COLOR_RE, (m) => { const c = parseColor(m); if (c) mapColor('bg', c, ctx); return m; });
+  }
   const out = [];
-  // prima gli sfondi, così il testo sa se è finito su giallo
-  const ordered = [...decls.filter((d) => roleOf(d.prop) === 'bg'), ...decls.filter((d) => roleOf(d.prop) !== 'bg')];
-  let hasColor = false;
-  for (const d of ordered) {
+  let hasColor = false, anyChanged = false;
+  // tutte le dichiarazioni di colore nell'ordine originale, così una scorciatoia come
+  // "border" riscritta non cancella un "border-left" colorato che la seguiva
+  for (const d of decls) {
     const role = roleOf(d.prop);
     if (!role) continue;
     if (role === 'text') hasColor = true;
@@ -130,7 +141,10 @@ function transformRule(selector, body) {
     const important = /!important\s*$/i.test(d.value);
     const value = d.value.replace(/!important\s*$/i, '').trim();
     ctx.gradient = /gradient\(/i.test(value);
-    const nv = value.replace(COLOR_RE, (m) => {
+    // variabili di "sfondo scuro" usate come colore del testo: ora sarebbero scure su scuro
+    const TEXT_VARS = /var\(--(bg-sidebar|white|color-dark|color-sidebar|color-surface|itsos-navy|bg-main)\)/g;
+    const pre = role === 'text' ? value.replace(TEXT_VARS, () => { changed = true; return 'var(--tb-text)'; }) : value;
+    const nv = pre.replace(COLOR_RE, (m) => {
       const c = parseColor(m);
       if (!c) return m;
       const r = mapColor(role, c, ctx);
@@ -138,8 +152,10 @@ function transformRule(selector, body) {
       changed = true;
       return r;
     });
-    if (changed) out.push(`${d.prop}:${nv}${important ? '!important' : ''}`);
+    if (changed) anyChanged = true;
+    out.push(`${d.prop}:${nv}${important ? '!important' : ''}`);
   }
+  if (!anyChanged) return '';
   if (ctx.yellowBg && !hasColor) out.push('color:var(--tb-yellow-ink)');
   if (!out.length) return '';
   return `${selector.trim()}{${out.join(';')}}\n`;

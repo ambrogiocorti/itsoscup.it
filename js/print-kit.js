@@ -1,6 +1,7 @@
 // Stampe ITSOSCup con un'unica impaginazione: intestazione con logo, titolo, dati del
 // documento e piè di pagina con data di generazione. Usata da QR, fogli gara e documenti.
 import { qrSvg } from './qr-code.js';
+import { printFontsLink, printWhenReady } from './print-theme.js';
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LOGO = () => `${window.location.origin}/favicon.svg`;
@@ -37,6 +38,25 @@ export const PRINT_BASE_CSS = `
   .pk-sign div { border-top: 1px solid #0f172a; padding-top: 5px; color: #475569; font-size: 9.5px; }
   .pk-footer { position: fixed; left: 0; right: 0; bottom: -8mm; display: flex; justify-content: space-between; color: #94a3b8; font-size: 8.5px; border-top: 1px solid #e2e8f0; padding-top: 4px; }
   @media screen { body { padding: 24px; background: #e2e8f0; } .pk-page, .pk-poster { background: #fff; max-width: 210mm; margin: 0 auto 24px; padding: 14mm; box-shadow: 0 10px 30px #0f172a22; } .pk-footer { position: static; margin-top: 14px; } }
+
+  /* Tabellone in versione chiara */
+  html, body { color: #0a0d14; }
+  body { font-family: Barlow, Inter, "Segoe UI", Arial, sans-serif; }
+  .pk-letterhead { border-bottom: 3px solid #0a0d14; box-shadow: 0 3px 0 #ffd23f; }
+  .pk-brand strong, .pk-title, .pk-poster h1 { font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; }
+  .pk-brand strong { letter-spacing: .04em; }
+  .pk-brand strong span { color: #0a0d14; background: #ffd23f; padding: 0 .18em; margin-left: .06em; }
+  .pk-brand small, .pk-doc-kind, .pk-meta span { font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; letter-spacing: .1em; color: #5b6475; }
+  .pk-doc-kind b { font-family: Barlow, Inter, Arial, sans-serif; color: #0a0d14; }
+  .pk-subtitle { color: #5b6475; }
+  .pk-meta div { border-color: #d5d9e0; background: #f3f4f6; }
+  .pk-table th { background: #0a0d14; font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; font-size: 9.5px; letter-spacing: .08em; }
+  .pk-table th:first-child { box-shadow: inset 4px 0 0 #ffd23f; }
+  .pk-table td, .pk-table th { border-color: #c9ced8; }
+  .pk-table tbody tr:nth-child(even) td { background: #f6f7f9; }
+  .pk-center strong { font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; }
+  .pk-sign div { border-top-color: #0a0d14; color: #5b6475; }
+  .pk-footer { color: #8b95a8; border-top-color: #d5d9e0; }
 `;
 
 export function letterhead(kind) {
@@ -49,7 +69,7 @@ export function metaGrid(items = []) {
 }
 
 export function brandedDocument({ title, bodyHtml, extraCss = '' }) {
-  return `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><link rel="icon" href="${esc(LOGO())}"><style>${PRINT_BASE_CSS}${extraCss}</style></head><body>${bodyHtml}<footer class="pk-footer"><span>ITSOSCup · itsoscup.it</span><span>Generato il ${esc(generatedAt())}</span></footer></body></html>`;
+  return `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><link rel="icon" href="${esc(LOGO())}">${printFontsLink()}<style>${PRINT_BASE_CSS}${extraCss}</style></head><body>${bodyHtml}<footer class="pk-footer"><span>ITSOSCup · itsoscup.it</span><span>Generato il ${esc(generatedAt())}</span></footer></body></html>`;
 }
 
 /** Apre subito la finestra (prima di attese di rete) così i blocchi popup non intervengono. */
@@ -57,7 +77,7 @@ export function openPrintWindow(message = 'Preparazione della stampa…') {
   const win = window.open('', '_blank');
   if (!win) throw new Error('Il browser ha bloccato la finestra di stampa: consenti i popup per itsoscup.it e riprova.');
   win.document.open();
-  win.document.write(`<!doctype html><html lang="it"><head><meta charset="utf-8"><title>ITSOSCup</title></head><body style="margin:0;min-height:100vh;display:grid;place-items:center;font:600 15px system-ui,sans-serif;color:#0f172a;background:#f8fafc">${esc(message)}</body></html>`);
+  win.document.write(`<!doctype html><html lang="it"><head><meta charset="utf-8"><title>ITSOSCup</title></head><body style="margin:0;min-height:100vh;display:grid;place-items:center;font:600 15px Barlow,system-ui,sans-serif;color:#0a0d14;background:#fff">${esc(message)}</body></html>`);
   win.document.close();
   return win;
 }
@@ -75,20 +95,20 @@ export async function printHtml(win, html) {
     setTimeout(resolve, 2500);
   });
   win.focus();
-  setTimeout(() => win.print(), 150);
+  printWhenReady(win, 150);
 }
 
 const POSTER_CSS = `
   .pk-poster { min-height: 262mm; display: flex; flex-direction: column; }
   .pk-poster-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; }
-  .pk-poster-kicker { display: inline-flex; gap: 6px; align-items: center; padding: 5px 12px; border-radius: 999px; background: #eff6ff; color: #1d4ed8; font-weight: 800; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+  .pk-poster-kicker { display: inline-flex; gap: 6px; align-items: center; padding: 5px 12px; border-radius: 6px; background: #ffd23f; color: #0a0d14; font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; font-weight: 800; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
   .pk-poster h1 { margin: 6px 0 0; font-size: 40px; line-height: 1.05; letter-spacing: -.03em; max-width: 170mm; }
   .pk-poster .pk-poster-sub { margin: 0; font-size: 16px; color: #475569; }
-  .pk-qr-frame { margin: 18px 0 8px; padding: 16px; border: 3px solid #0f172a; border-radius: 22px; width: 118mm; height: 118mm; }
+  .pk-qr-frame { margin: 18px 0 8px; padding: 16px; border: 3px solid #0a0d14; border-radius: 14px; width: 118mm; height: 118mm; }
   .pk-qr-frame svg { width: 100%; height: 100%; display: block; }
   .pk-steps { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 10px 0 0; padding: 0; list-style: none; counter-reset: s; }
   .pk-steps li { counter-increment: s; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 12px; font-weight: 600; background: #f8fafc; }
-  .pk-steps li::before { content: counter(s); display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #0f172a; color: #fff; font-size: 10px; font-weight: 800; }
+  .pk-steps li::before { content: counter(s); display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #ffd23f; color: #0a0d14; font-size: 10px; font-weight: 800; font-family: "JetBrains Mono", ui-monospace, monospace; }
   .pk-url { margin-top: 12px; font: 600 11px ui-monospace, Menlo, Consolas, monospace; color: #334155; word-break: break-all; max-width: 160mm; }
 `;
 

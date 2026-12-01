@@ -3,6 +3,7 @@
    giallo segnapunti come unico accento. Caricato dopo home.css, valido solo con .home-page.
    Caratteri ospitati in /vendor/fonts-tabellone (Barlow, Barlow Condensed, JetBrains Mono). */
 /* Variabili --tb-* definite in css/tabellone-site.css */
+@media screen{
 
 /* Pagina */
 .home-page.public-page{background:var(--tb-night);color:var(--tb-text);font-family:var(--tb-f-text);color-scheme:dark}
@@ -156,6 +157,7 @@
   .home-page.public-page .standings-table td.team-td{font-size:1.02rem}
 }
 @media (prefers-reduced-motion:reduce){.home-page .home-live-dot{animation:none}}
+}
 @media print{
   .home-page.public-page{background:#fff;color:#000}
   .home-page .tb-nav{display:none}
