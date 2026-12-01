@@ -787,7 +787,7 @@ async function renderAthletics(sportId) {
       events.map(async (event) => {
         if (!privacy.show_personal_stats) {
           return `
-            <div style="padding:14px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;">
+            <div style="padding:14px;border:1px solid var(--color-border);border-radius:12px;background:var(--white);">
               <strong>${escapeHtml(event.name)}</strong>
               <div class="muted" style="font-size:0.8rem;margin-top:2px;">Statistiche individuali non pubbliche.</div>
             </div>
@@ -798,7 +798,7 @@ async function renderAthletics(sportId) {
 
         const topThree = ranked.slice(0, 3);
         return `
-          <div style="padding:14px;border:1px solid #e2e8f0;border-radius:12px;background:#fff;">
+          <div style="padding:14px;border:1px solid var(--color-border);border-radius:12px;background:var(--white);">
             <strong>${escapeHtml(event.name)}</strong>
             <div class="muted" style="font-size:0.8rem;margin-top:2px;">Unità: ${escapeHtml(
               event.unit
