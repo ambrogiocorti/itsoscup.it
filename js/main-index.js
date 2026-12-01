@@ -488,15 +488,19 @@ function renderUpcomingMatchChip(match, label, privacy = getPrivacySettings()) {
     `;
   }
 
-  const score = match.is_finished || match.status === 'live'
-    ? `${match.home_score ?? 0} - ${match.away_score ?? 0}`
-    : formatScheduleRange(match);
+  const hasScore = Boolean(match.is_finished) || match.status === 'live';
+  const venue = match.venue?.name ?? 'Campo da definire';
+  const score = hasScore
+    ? `<b class="upcoming-score" aria-label="Punteggio">${escapeHtml(`${match.home_score ?? 0} - ${match.away_score ?? 0}`)}</b>`
+    : '';
+  const meta = hasScore ? venue : `${formatScheduleRange(match)} · ${venue}`;
 
   return `
-    <button class="upcoming-chip" data-match-id="${match.id}" type="button">
+    <button class="upcoming-chip${match.status === 'live' ? ' is-live' : ''}" data-match-id="${match.id}" type="button">
       <span>${escapeHtml(label)}</span>
       <strong>${escapeHtml(formatPublicTeamName(match.home?.name, privacy))} vs ${escapeHtml(formatPublicTeamName(match.away?.name, privacy))}</strong>
-      <small>${escapeHtml(score)} · ${escapeHtml(match.venue?.name ?? 'Campo da definire')}</small>
+      ${score}
+      <small>${escapeHtml(meta)}</small>
     </button>
   `;
 }

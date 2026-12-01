@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0f172a" />
+    <meta name="theme-color" content="#0a0d14" />
     <title>Tornei Scolastici</title>
 <link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <script>
@@ -34,11 +34,25 @@
     <link rel="stylesheet" href="css/push-experience.css?v=1">
     <link rel="stylesheet" href="css/redesign.css?v=20261111" />
     <link rel="stylesheet" href="css/home.css?v=1" />
+    <link rel="stylesheet" href="/vendor/fonts-tabellone/fonts.css" />
+    <link rel="stylesheet" href="css/tabellone.css?v=1" />
   </head>
   <body class="public-page home-page">
     <a class="itsos-skip-link" href="#itsos-main">Vai al contenuto principale</a>
     <div class="page-shell">
       <header class="public-header">
+        <nav class="tb-nav" aria-label="Sezioni della pagina">
+          <a class="header-action-btn tb-nav-link" href="#upcoming-card" title="Live: partite in corso e prossime" aria-label="Live: partite in corso e prossime">
+            <i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i><span class="tb-nav-text">Live</span>
+          </a>
+          <a class="header-action-btn tb-nav-link" href="#matches-card" title="Calendario partite" aria-label="Calendario partite">
+            <i class="fa-solid fa-calendar-days" aria-hidden="true"></i><span class="tb-nav-text">Calendario</span>
+          </a>
+          <a class="header-action-btn tb-nav-link" href="#standings-card" title="Classifica" aria-label="Classifica">
+            <i class="fa-solid fa-ranking-star" aria-hidden="true"></i><span class="tb-nav-text">Classifica</span>
+          </a>
+        </nav>
+
         <div class="public-quick-actions">
           <a class="header-action-btn" href="gym.html" title="Schermo palestra" aria-label="Apri schermo palestra">
             <i class="fa-solid fa-tv"></i>
@@ -59,10 +73,10 @@
             </button>
           </div>
           <button id="public-archive-btn" class="header-action-btn" type="button" title="Archivio / Albo d'Oro" aria-label="Apri Archivio / Albo d'Oro">
-            <i class="fa-solid fa-landmark"></i>
+            <i class="fa-solid fa-medal" aria-hidden="true"></i>
           </button>
-          <button id="admin-access-btn" class="header-action-btn" title="Accesso amministratore" aria-label="Apri login admin">
-            <i class="fa-solid fa-lock"></i>
+          <button id="admin-access-btn" class="header-action-btn" type="button" title="Accedi (organizzatori)" aria-label="Accedi all'area organizzatori">
+            <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i>
           </button>
         </div>
 
@@ -216,6 +230,6 @@
     </div>
 
     <script type="module" src="js/welcome.js?v=1"></script>
-    <script type="module" src="js/main-index.js?v=71"></script>
+    <script type="module" src="js/main-index.js?v=72"></script>
 </body>
 </html>
