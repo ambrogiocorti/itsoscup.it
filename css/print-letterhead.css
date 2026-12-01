@@ -1,13 +1,13 @@
 .print-letterhead{display:none}
 @media print{
   @page{margin:14mm 12mm 14mm}
-  .print-letterhead{display:flex!important;align-items:center;justify-content:space-between;gap:16px;padding:0 0 8px;margin:0 0 12px;border-bottom:2px solid #0f172a;color:#0f172a;font-family:Inter,"Segoe UI",Arial,sans-serif}
+  .print-letterhead{display:flex!important;align-items:center;justify-content:space-between;gap:16px;padding:0 0 8px;margin:0 0 14px;border-bottom:3px solid #0a0d14;box-shadow:0 3px 0 #ffd23f;color:#0a0d14;font-family:Barlow,Inter,"Segoe UI",Arial,sans-serif}
   .print-letterhead-brand{display:flex;align-items:center;gap:9px}
-  .print-letterhead-brand strong{display:block;font-size:13pt;letter-spacing:-.02em}
-  .print-letterhead-brand strong span{color:#2563eb}
-  .print-letterhead-brand small{display:block;color:#64748b;font-size:7.5pt;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
-  .print-letterhead-doc{text-align:right;font-size:8pt;color:#475569}
-  .print-letterhead-doc span{display:block;font-weight:800;color:#0f172a;font-size:10pt}
+  .print-letterhead-brand strong{display:block;font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;font-weight:800;font-size:14pt;text-transform:uppercase;letter-spacing:.04em}
+  .print-letterhead-brand strong span{color:#0a0d14;background:#ffd23f;padding:0 .18em;margin-left:.06em}
+  .print-letterhead-brand small{display:block;color:#5b6475;font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;font-size:8pt;font-weight:700;text-transform:uppercase;letter-spacing:.1em}
+  .print-letterhead-doc{text-align:right;font-size:8pt;color:#5b6475}
+  .print-letterhead-doc span{display:block;font-family:"Barlow Condensed","Arial Narrow",Arial,sans-serif;font-weight:800;color:#0a0d14;font-size:11pt;text-transform:uppercase;letter-spacing:.03em}
   body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .tt-print-head{display:none!important}
 }

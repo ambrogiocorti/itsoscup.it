@@ -26,6 +26,7 @@ import { createLiveMatchEvent, loadLiveMatchEvents } from './platform-ops.js?v=5
 import { startTourIfNeeded } from './onboarding.js';
 import { showWelcome } from './welcome.js?v=1';
 import { debounce, escapeHtml, formatDuration, getEl, showAppConfirm, showToast } from './utils.js';
+import { printFontsLink, printWhenReady } from './print-theme.js';
 
 const state = {
   user: null,
@@ -259,28 +260,29 @@ function openEmergencyPaperReport() {
       <head>
         <meta charset="UTF-8" />
         <title>Referto emergenza</title>
+        ${printFontsLink()}
         <style>
           @page { size: A4 portrait; margin: 12mm; }
           * { box-sizing: border-box; }
-          body { margin: 0; font-family: Arial, sans-serif; color: #0f172a; font-size: 11px; }
+          body { margin: 0; font-family: Barlow, Arial, sans-serif; color: #0a0d14; font-size: 11px; }
           .paper { display: grid; gap: 12px; }
-          header { display: flex; justify-content: space-between; gap: 18px; border-bottom: 2px solid #0f172a; padding-bottom: 10px; break-inside: avoid; }
-          h1 { margin: 0; font-size: 24px; line-height: 1.08; }
-          h2 { margin: 0 0 6px; font-size: 13px; }
-          .kicker { margin-top: 4px; color: #475569; font-weight: 700; }
+          header { display: flex; justify-content: space-between; gap: 18px; border-bottom: 3px solid #0a0d14; box-shadow: 0 3px 0 #ffd23f; padding-bottom: 10px; break-inside: avoid; }
+          h1 { margin: 0; font-size: 26px; line-height: 1.04; font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; }
+          h2 { margin: 0 0 6px; font-size: 14px; font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+          .kicker { margin-top: 4px; color: #5b6475; font-weight: 700; font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; text-transform: uppercase; letter-spacing: .08em; }
           .meta { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; break-inside: avoid; }
-          .box { border: 1px solid #94a3b8; border-radius: 6px; min-height: 40px; padding: 7px; font-size: 10px; }
-          .score { min-width: 108px; border: 2px solid #0f172a; display: grid; place-items: center; font-size: 28px; font-weight: 800; }
+          .box { border: 1px solid #c9ced8; border-radius: 6px; min-height: 40px; padding: 7px; font-size: 10px; }
+          .score { min-width: 108px; border: 2px solid #0a0d14; border-radius: 6px; box-shadow: inset 0 -3px 0 #ffd23f; display: grid; place-items: center; font-size: 26px; font-weight: 700; font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; }
           .rosters-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
           table { width: 100%; border-collapse: collapse; font-size: 10px; }
           thead { display: table-header-group; }
           tr { break-inside: avoid; page-break-inside: avoid; }
-          th, td { border: 1px solid #94a3b8; padding: 5px 6px; height: 24px; line-height: 1.2; }
-          th { background: #f1f5f9; text-transform: uppercase; font-size: 8.5px; }
+          th, td { border: 1px solid #c9ced8; padding: 5px 6px; height: 24px; line-height: 1.2; }
+          th { background: #f3f4f6; text-transform: uppercase; font-size: 9px; font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; letter-spacing: .06em; }
           th:not(:nth-child(2)), td:not(:nth-child(2)) { text-align: center; }
           .event-log td { height: 26px; }
           .signatures { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px 12px; break-inside: avoid; }
-          .signature { border-top: 1px solid #0f172a; padding-top: 7px; font-size: 10px; min-height: 48px; }
+          .signature { border-top: 1px solid #0a0d14; padding-top: 7px; font-size: 10px; min-height: 48px; }
           @media print {
             body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
           }
@@ -328,7 +330,7 @@ function openEmergencyPaperReport() {
   `);
   reportWindow.document.close();
   reportWindow.focus();
-  setTimeout(() => reportWindow.print(), 250);
+  printWhenReady(reportWindow, 250);
 }
 
 function renderRosterTable(tableId, players) {

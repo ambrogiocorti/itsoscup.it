@@ -8,6 +8,7 @@ import { renderTemplateEditor } from './communication-templates-editor.js';
 import { getEventPodiums, renderEventPodiumsHtml } from './honor-podiums.js';
 import { qrSvg } from './qr-code.js';
 import { brandedDocument, letterhead, metaGrid, openPrintWindow, printHtml, printQrPoster } from './print-kit.js';
+import { printWhenReady } from './print-theme.js';
 import { initSidebarGroups, syncSidebarGroups } from './sidebar-groups.js';
 import {initAthleticsEnrollment} from './athletics-enrollment.js';
 import { allowedAdminViews, canAccessAdminView, defaultAdminView } from './admin-role-views.js';
@@ -788,8 +789,8 @@ function openMatchReportPrintWindow() {
         <meta charset="UTF-8" />
         <title>Preparazione referto</title>
         <style>
-          body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: Arial, sans-serif; color: #0f172a; background: #f8fafc; }
-          div { padding: 24px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; font-weight: 700; }
+          body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: Barlow, Arial, sans-serif; color: #0a0d14; background: #fff; }
+          div { padding: 24px; border: 1px solid #c9ced8; border-bottom: 3px solid #ffd23f; border-radius: 8px; background: #fff; font-weight: 700; }
         </style>
       </head>
       <body><div>Preparazione referto...</div></body>
@@ -809,7 +810,7 @@ function openPrintableMatchReports(matches, reportData, printWindow) {
   printWindow.document.title = fileName.replace(/\.pdf$/i, '');
   assertMatchReportPrintCapacity(printWindow.document);
   printWindow.focus();
-  setTimeout(() => printWindow.print(), 250);
+  printWhenReady(printWindow, 250);
 }
 async function downloadMatchReports(matches, printWindow = null) {
   const finishedMatches = (matches ?? []).filter((match) => Boolean(match?.is_finished));

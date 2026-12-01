@@ -1,5 +1,7 @@
 /** Shared, offline-safe match sheet for the central platform and ITSOSCup Key. */
 const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+// Caratteri del sito per la finestra di stampa (nessun import: il file viaggia anche da solo nell'app desktop)
+const printFontsLink = () => (typeof window !== 'undefined' && window.location?.origin?.startsWith('http') ? `<link rel="stylesheet" href="${window.location.origin}/vendor/fonts-tabellone/fonts.css">` : '');
 const number = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
 const sameId = (left, right) => left != null && right != null && String(left) === String(right);
 const dateTime = (value) => {
@@ -97,6 +99,25 @@ export const MATCH_REPORT_CSS = `
   .match-report-full-log { display: none !important; }
   .match-report-chronology { overflow: visible; }
   .match-report-chronology table { min-width: 0; }
+}
+/* Tabellone in versione chiara: stessi caratteri e accenti del sito, su carta bianca */
+.match-report { color: #0a0d14; font-family: Barlow, Inter, "Segoe UI", Arial, sans-serif; }
+.match-report h1, .match-report h2, .match-report h3 { font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; }
+.match-report-brand { border-bottom: 3px solid #0a0d14; box-shadow: 0 3px 0 #ffd23f; }
+.match-report-brand strong { font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #0a0d14; }
+.match-report-brand strong span { color: #0a0d14; background: #ffd23f; padding: 0 .18em; margin-left: .06em; }
+.match-report-kicker, .match-report-meta span, .match-report-staff span { font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; letter-spacing: .1em; color: #5b6475; }
+.match-report-heading p { color: #5b6475; }
+.match-report-score { font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; border: 2px solid #0a0d14; border-radius: 6px; box-shadow: inset 0 -3px 0 #ffd23f; }
+.match-report-score small { font-family: Barlow, Inter, Arial, sans-serif; }
+.match-report-team h2 { background: #0a0d14; border-left: 4px solid #ffd23f; }
+.match-report th { font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; text-transform: uppercase; letter-spacing: .06em; background: #f3f4f6; color: #0a0d14; }
+.match-report .report-stat, .match-report-chronology .report-minute, .match-report-chronology .report-result { font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; }
+.match-report-note { border-left-color: #ffd23f; background: #fff8d9; }
+.match-report-team th { letter-spacing: 0; overflow-wrap: normal; word-break: keep-all; }
+@media print {
+  .match-report th { background: #f3f4f6 !important; }
+  .match-report-team h2 { background: #0a0d14 !important; }
 }
 `;
 
@@ -253,7 +274,7 @@ export function renderMatchReport(input) {
 
 export function renderMatchReportDocument(models, options = {}) {
   const inputs = Array.isArray(models) ? models : [models];
-  return `<!doctype html><html lang="it"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(options.title || 'ITSOSCup - Referto partita')}</title><style>html,body{margin:0;padding:0;background:#fff}body{font-family:Inter,"Segoe UI",Arial,sans-serif}${MATCH_REPORT_CSS}</style></head><body>${inputs.map(renderMatchReport).join('')}</body></html>`;
+  return `<!doctype html><html lang="it"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(options.title || 'ITSOSCup - Referto partita')}</title>${printFontsLink()}<style>html,body{margin:0;padding:0;background:#fff}body{font-family:Barlow,Inter,"Segoe UI",Arial,sans-serif}${MATCH_REPORT_CSS}</style></head><body>${inputs.map(renderMatchReport).join('')}</body></html>`;
 }
 
 /** Measure the actual A4 layout; never print a partial or silently shortened roster. */
