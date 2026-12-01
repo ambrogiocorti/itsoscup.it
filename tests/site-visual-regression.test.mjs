@@ -77,3 +77,19 @@ test('match reports retain sport-specific columns, captain styling, X and MVP st
   assert.match(js, /assertMatchReportPrintCapacity/);
   assert.match(css, /@page\s*\{\s*size:\s*A4/);
 });
+
+test('every page loads the Tabellone theme and the generated file is up to date', async () => {
+  const { readdirSync } = await import('node:fs');
+  const { execFileSync } = await import('node:child_process');
+  const pages = readdirSync(new URL('../', import.meta.url)).filter((f) => f.endsWith('.html')).concat('admin/index.html');
+  for (const page of pages) {
+    const html = read(page);
+    assert.match(html, /tabellone-auto\.css/, page + ' must load css/tabellone-auto.css');
+    assert.match(html, /tabellone-site\.css/, page + ' must load css/tabellone-site.css');
+    assert.ok(html.indexOf('tabellone-auto.css') < html.indexOf('tabellone-site.css'), page + ': auto before site');
+  }
+  const before = read('css/tabellone-auto.css');
+  execFileSync(process.execPath, [new URL('../scripts/build-tabellone-theme.mjs', import.meta.url).pathname]);
+  assert.equal(read('css/tabellone-auto.css'), before, 'Run node scripts/build-tabellone-theme.mjs after changing CSS');
+  assert.match(before, /^[\s\S]*?@media screen\{/, 'Theme must stay screen-only so prints remain light');
+});

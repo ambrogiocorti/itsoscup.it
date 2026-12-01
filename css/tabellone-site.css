@@ -1,0 +1,109 @@
+/* ITSOSCup · tema "Tabellone" per tutta la piattaforma (dicembre 2026)
+   Ordine di caricamento, dopo i fogli della pagina:
+   /vendor/fonts-tabellone/fonts.css → css/tabellone-auto.css (generato) → css/tabellone-site.css
+   La home aggiunge poi css/tabellone.css.
+   Tutto vale solo a schermo: stampe e PDF restano chiari. */
+:root{
+  --tb-night:#0a0d14;
+  --tb-panel:#121826;
+  --tb-panel-2:#1b2333;
+  --tb-line:#263044;
+  --tb-text:#e9edf5;
+  --tb-muted:#8b95a8;
+  --tb-yellow:#ffd23f;
+  --tb-yellow-ink:#1a1400;
+  --tb-red:#ff5a4e;
+  --tb-green:#3ddc97;
+  --tb-f-display:"Barlow Condensed","Arial Narrow",Inter,system-ui,sans-serif;
+  --tb-f-text:Barlow,Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --tb-f-digits:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --tb-radius:10px;
+}
+
+@media screen{
+  /* Variabili dei fogli esistenti */
+  :root{
+    color-scheme:dark;
+    --primary:var(--tb-yellow);--primary-dark:#f0bf1a;
+    --bg-sidebar:var(--tb-panel);--bg-main:var(--tb-night);--white:var(--tb-panel);
+    --text-dark:var(--tb-text);--text-light:var(--tb-muted);
+    --success:var(--tb-green);--danger:var(--tb-red);--warning:var(--tb-yellow);
+    --color-surface-soft:var(--tb-panel-2);--color-border:var(--tb-line);
+    --itsos-ink:var(--tb-text);--itsos-navy:var(--tb-panel);--itsos-blue:var(--tb-yellow);--itsos-blue-dark:#f0bf1a;
+    --itsos-green:var(--tb-green);--itsos-canvas:var(--tb-night);--itsos-surface:var(--tb-panel);
+    --itsos-muted:var(--tb-muted);--itsos-stroke:var(--tb-line);
+    --itsos-shadow:0 0 0 1px rgba(0,0,0,.2);--shadow:var(--itsos-shadow);
+    --home-ink:var(--tb-text);--home-muted:var(--tb-muted);--home-line:var(--tb-line);
+  }
+
+  /* Base */
+  html,body{background:var(--tb-night)!important;color:var(--tb-text);font-family:var(--tb-f-text)}
+  body :where(h1,h2,h3,.page-title,.modal-header h2,.card-header,.sidebar-brand){font-family:var(--tb-f-display);letter-spacing:.01em}
+  body :where(h1,.page-title){text-transform:uppercase;font-weight:800}
+  body .page-title{color:var(--tb-text)}
+  body .card-header{text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+  body .card-header i{color:var(--tb-yellow)}
+  :where(a){color:var(--tb-yellow)}
+  ::selection{background:var(--tb-yellow);color:var(--tb-yellow-ink)}
+  :where(button,a,input,textarea,select,summary,[tabindex]):focus-visible{outline:3px solid var(--tb-yellow)!important;outline-offset:2px}
+  *{scrollbar-color:var(--tb-line) transparent}
+
+  /* Superfici */
+  body :where(.card,.stat-card,.filter-bar,.modal-box,.sport-selector){background:var(--tb-panel);border-color:var(--tb-line);color:var(--tb-text);box-shadow:none}
+  body .card-header{background:transparent;border-bottom-color:var(--tb-line);color:var(--tb-text)}
+  body .modal-overlay{background:rgba(5,7,12,.78)}
+  body .modal-header{border-bottom-color:var(--tb-line)}
+  body .close-btn{color:var(--tb-muted);background:transparent}
+  body .close-btn:hover{color:var(--tb-yellow)}
+
+  /* Moduli */
+  body :where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea){
+    background-color:var(--tb-panel-2)!important;border-color:var(--tb-line)!important;color:var(--tb-text)!important;
+  }
+  body :where(input,select,textarea):focus{border-color:var(--tb-yellow)!important;box-shadow:0 0 0 3px rgba(255,210,63,.18)!important}
+  body ::placeholder{color:#6b7488;opacity:1}
+  body :where(input[type=checkbox],input[type=radio],input[type=range]){accent-color:var(--tb-yellow)}
+  body label{color:var(--tb-muted)}
+  body option{background:var(--tb-panel-2);color:var(--tb-text)}
+
+  /* Pulsanti */
+  body .btn-primary,body .btn-primary:hover{background:var(--tb-yellow);border-color:var(--tb-yellow);color:var(--tb-yellow-ink);box-shadow:none}
+  body .btn-primary:hover{filter:brightness(1.06)}
+  body .btn-ghost,body .btn-secondary{background:var(--tb-panel-2);border:1px solid var(--tb-line);color:var(--tb-text)}
+  body .btn-ghost:hover,body .btn-secondary:hover{background:var(--tb-panel-2);border-color:var(--tb-yellow);color:var(--tb-yellow)}
+  body .btn-danger{background:var(--tb-red);border-color:var(--tb-red);color:#fff}
+  body .btn-success{background:var(--tb-green);border-color:var(--tb-green);color:#04150d}
+  body .btn{font-family:var(--tb-f-text);font-weight:700}
+
+  /* Tabelle e cifre */
+  body table{color:var(--tb-text)}
+  body :where(th){background:transparent;color:var(--tb-muted);border-color:var(--tb-line);font-family:var(--tb-f-display);letter-spacing:.08em;text-transform:uppercase}
+  body :where(td){border-color:var(--tb-line)}
+  body :where(tbody tr:hover){background:var(--tb-panel-2)}
+  body :where(.score-badge,.score-chip,.score-display,.timer-display,.match-details-score){font-family:var(--tb-f-digits)}
+  body :where(.score-badge,.score-chip){background:#000;color:var(--tb-yellow)}
+
+  /* Etichette, avvisi, vuoti */
+  body .empty-state{color:var(--tb-muted)}
+  body .muted{color:var(--tb-muted)}
+  body code,body kbd{background:var(--tb-panel-2);color:var(--tb-text);border-color:var(--tb-line)}
+  body hr{border-color:var(--tb-line)}
+
+  /* Menu laterale dell'area organizzatori */
+  body .sidebar{background:var(--tb-panel);border-right:1px solid var(--tb-line)}
+  body .sidebar-brand,body .sidebar-brand *{color:var(--tb-text)}
+  body .sidebar-brand{text-transform:uppercase;letter-spacing:.04em}
+  body .sidebar-link{color:#c3cad8}
+  body .sidebar-link:hover{background:var(--tb-panel-2);color:var(--tb-text)}
+  body .sidebar-link.active,body .sidebar-link[aria-current="page"]{background:var(--tb-yellow);color:var(--tb-yellow-ink)}
+  body .sidebar-link.active i,body .sidebar-link[aria-current="page"] i{color:var(--tb-yellow-ink)}
+  body .sidebar-group-toggle{color:#c3cad8}
+  body .sidebar-group-toggle:hover{background:var(--tb-panel-2);color:var(--tb-text)}
+  body .sidebar-group-toggle>i:first-child,body .sidebar-group.has-active>.sidebar-group-toggle>i:first-child{color:var(--tb-yellow)}
+  body .sidebar-submenu{border-left-color:var(--tb-line)}
+
+  /* Fasce di intestazione delle pagine (prima gradiente blu) */
+  body :where(.itsos-dashboard-hero,.operational-hero,.page-hero,.ops-hero,.athlete-hero,.guide-hero,.setup-hero,.closeout-hero,.insights-hero,.demo-hero){
+    background:var(--tb-panel)!important;border:1px solid var(--tb-line);box-shadow:none;color:var(--tb-text);
+  }
+}

@@ -2,22 +2,7 @@
    Home pubblica in stile tabellone da palestra: fondo notte, punteggi in cifre fisse,
    giallo segnapunti come unico accento. Caricato dopo home.css, valido solo con .home-page.
    Caratteri ospitati in /vendor/fonts-tabellone (Barlow, Barlow Condensed, JetBrains Mono). */
-:root{
-  --tb-night:#0a0d14;
-  --tb-panel:#121826;
-  --tb-panel-2:#1b2333;
-  --tb-line:#263044;
-  --tb-text:#e9edf5;
-  --tb-muted:#8b95a8;
-  --tb-yellow:#ffd23f;
-  --tb-yellow-ink:#1a1400;
-  --tb-red:#ff5a4e;
-  --tb-green:#3ddc97;
-  --tb-f-display:"Barlow Condensed","Arial Narrow",Inter,system-ui,sans-serif;
-  --tb-f-text:Barlow,Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
-  --tb-f-digits:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  --tb-radius:10px;
-}
+/* Variabili --tb-* definite in css/tabellone-site.css */
 
 /* Pagina */
 .home-page.public-page{background:var(--tb-night);color:var(--tb-text);font-family:var(--tb-f-text);color-scheme:dark}
