@@ -119,7 +119,10 @@ import { showWelcome } from './welcome.js?v=1';
 import { initIntegratedAdmin } from './admin-integrated-workflows.js';
 import { loadLiveMatch } from './live.js';
 import { assertMatchReportPrintCapacity, renderMatchReportDocument } from './match-report.js';
-import { db, run } from './db.js';
+import { db, run, usePrivatePlayerNames } from './db.js';
+
+// Pagina riservata agli admin: nomi completi degli studenti.
+usePrivatePlayerNames();
 import { APP_CONFIG } from './app-config.js';
 import { escapeHtml, formatDateTime, formatDuration, getEl, medalByRank, showAppAlert, showAppConfirm, showAppPrompt, showToast } from './utils.js';
 

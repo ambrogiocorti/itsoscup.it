@@ -68,6 +68,25 @@ La libreria Supabase (`vendor/supabase-js-2.118.0/`) e le icone Font Awesome (`v
 
 Le regole lato UI sono in `js/auth.js`; la protezione reale va mantenuta con RLS/RPC nel database.
 
+## Nuovo cliente
+
+Ogni cliente ha un proprio progetto Supabase e un proprio sito. La procedura completa è in
+[`docs/nuovo-cliente.md`](docs/nuovo-cliente.md):
+
+- `scripts/export-schema.sh`: esporta una volta lo schema di produzione in `sql/000_schema_baseline.sql`.
+- `site.config.json` + `node scripts/configure-site.mjs <file>`: nome, logo, dominio, contatti,
+  Telegram e Supabase del cliente in un colpo solo; rigenera `privacy.html` e `termini.html`.
+- `supabase/functions/manage-admin-user`: creazione e gestione degli utenti admin dalla dashboard.
+- Documenti legali (bozze da far rivedere a un legale): [`docs/legale/`](docs/legale/README.md).
+
+## Privacy dei nomi degli studenti
+
+Dalla migrazione `sql/065_public_player_names.sql` il pubblico non legge più la tabella `players`:
+le pagine pubbliche usano la vista `public_players`, che restituisce il nome già abbreviato (o
+nascosto) secondo le impostazioni del torneo. Dopo il login admin il sito legge `players` con i
+nomi completi (`usePrivatePlayerNames()` in `js/db.js`). Applicare la 065 dopo aver pubblicato
+il sito aggiornato.
+
 ## Setup rapido
 
 1. Crea o apri il progetto Supabase.
@@ -75,7 +94,7 @@ Le regole lato UI sono in `js/auth.js`; la protezione reale va mantenuta con RLS
 3. In un **ambiente di prova isolato**, esegui le migrazioni applicabili in ordine numerico, verificando prima quali siano già presenti. **Non eseguire alla cieca tutti i file su una produzione esistente.** Il file `002_seed_demo_tornei.sql` contiene dati fittizi e non va caricato nella produzione scolastica.
 4. Configura `js/app-config.js` con `supabaseUrl` e `supabaseAnonKey`.
 5. Deploya le Edge Functions Telegram se vuoi inviare messaggi automatici.
-6. Deploya `manage-admin-user` se vuoi creare/modificare admin dalla dashboard.
+6. Deploya `manage-admin-user` (in `supabase/functions/`) per creare e modificare gli admin dalla dashboard; imposta il segreto `SITE_ORIGINS` con il dominio del sito.
 7. Pubblica i file statici su GitHub Pages o avvia un server locale.
 8. Apri `/` per il pubblico e `/admin/` per la dashboard.
 

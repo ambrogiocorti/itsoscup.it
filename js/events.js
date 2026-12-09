@@ -1,4 +1,4 @@
-﻿import { db, run } from './db.js';
+﻿import { db, run, playersReadTable } from './db.js';
 import { medalByRank } from './utils.js';
 import { assertSportNotArchived } from './archive-status.js';
 
@@ -71,7 +71,7 @@ async function loadPlayersDirectory(playerIds, context = 'Caricamento anagrafica
   if (!ids.length) return new Map();
 
   const { data: players } = await run(
-    db.from('players').select('id, full_name, team_id').in('id', ids),
+    db.from(playersReadTable()).select('id, full_name, team_id').in('id', ids),
     `${context} - giocatori`
   );
 
@@ -518,7 +518,7 @@ export async function loadAthleticsAdvancedData(sportId) {
       run(
         db
           .from('athletics_lane_assignments')
-          .select('*, heat:athletics_heats(id, event_id, phase, heat_number), player:players(id, full_name), team:teams(id, name)')
+          .select(`*, heat:athletics_heats(id, event_id, phase, heat_number), player:${playersReadTable()}(id, full_name), team:teams(id, name)`)
           .order('lane_number', { ascending: true }),
         'Caricamento corsie atletica'
       ),
@@ -542,7 +542,7 @@ export async function loadAthleticsAdvancedData(sportId) {
       run(
         db
           .from('athletics_relay_members')
-          .select('*, relay:athletics_relay_teams(id, event_id, relay_name), player:players(id, full_name)')
+          .select(`*, relay:athletics_relay_teams(id, event_id, relay_name), player:${playersReadTable()}(id, full_name)`)
           .order('leg_order', { ascending: true }),
         'Caricamento componenti staffette'
       ),
