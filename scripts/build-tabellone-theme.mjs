@@ -51,7 +51,8 @@ function hsl({ r, g, b }) {
   }
   return { h, s, l };
 }
-const hslStr = (h, s, l) => `hsl(${Math.round(h)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%)`;
+// la luminosità delle tinte viene dalle variabili, così lo stesso file serve al tema scuro e a quello chiaro
+const hslStr = (h, s, role) => `hsl(${Math.round(h)} ${Math.round(s * 100)}% var(--tb-tint-${role}-l))`;
 
 // Restituisce il nuovo colore, o null se il colore va lasciato com'è
 function mapColor(role, c, ctx) {
@@ -66,7 +67,7 @@ function mapColor(role, c, ctx) {
     if (l >= 0.8) {
       if (s < 0.35) return 'var(--tb-line)';
       if (BLUE(h)) return 'var(--tb-panel-2)';
-      return hslStr(h, Math.min(s, 0.55), 0.17);
+      return hslStr(h, Math.min(s, 0.55), 'bg');
     }
     if (l <= 0.3) return l < 0.08 ? null : 'var(--tb-panel)';
     // nei gradienti (le vecchie fasce blu) i colori medi diventano superfici scure
@@ -75,11 +76,17 @@ function mapColor(role, c, ctx) {
     return null;
   }
   if (role === 'text') {
-    if (BLUE(h) && s >= 0.55 && l < 0.85 && !ctx.yellowBg) return 'var(--tb-yellow)';
-    if (l >= 0.75) return ctx.yellowBg ? 'var(--tb-yellow-ink)' : null;
+    if (BLUE(h) && s >= 0.55 && l < 0.85 && !ctx.yellowBg) return 'var(--tb-accent)';
+    if (l >= 0.75) {
+      if (ctx.yellowBg) return 'var(--tb-yellow-ink)';
+      // testo bianco su una superficie che ora segue il tema: nel tema chiaro sarebbe bianco su bianco
+      // (o senza sfondo nella regola: era testo sopra una fascia blu o il menu, ora superfici del tema)
+      if (ctx.surface || !ctx.hasBg) return c.a < 0.9 ? 'var(--tb-muted)' : 'var(--tb-text)';
+      return null;
+    }
     if (s >= 0.55) {
-      if (BLUE(h)) return 'var(--tb-yellow)';
-      if (l < 0.6) return hslStr(h, Math.min(s, 0.85), 0.72);
+      if (BLUE(h)) return 'var(--tb-accent)';
+      if (l < 0.6) return hslStr(h, Math.min(s, 0.85), 'fg');
       return null;
     }
     if (l < 0.35) return 'var(--tb-text)';
@@ -87,7 +94,7 @@ function mapColor(role, c, ctx) {
   }
   if (role === 'border') {
     if (l >= 0.7 || l <= 0.3) return 'var(--tb-line)';
-    if (s >= 0.55 && BLUE(h)) return 'var(--tb-yellow)';
+    if (s >= 0.55 && BLUE(h)) return 'var(--tb-accent)';
     return null;
   }
   return null;
@@ -122,12 +129,19 @@ function transformRule(selector, body) {
   if (decls.some((d) => d.prop.startsWith('--'))) {
     // le variabili sono rimappate a mano in tabellone-site.css
   }
-  const ctx = { yellowBg: false };
+  const ctx = { yellowBg: false, surface: false };
   // primo passaggio: lo sfondo diventa giallo? allora il testo bianco diventa scuro
+  // c'è uno sfondo pieno nella regola? (le velature semitrasparenti non contano: lasciano vedere il tema)
+  ctx.hasBg = decls.some((x) => roleOf(x.prop) === 'bg' && (x.value.match(COLOR_RE) || []).some((m) => { const c = parseColor(m); return c && c.a >= 0.5; }));
   for (const d of decls.filter((x) => roleOf(x.prop) === 'bg')) {
     const value = d.value.replace(/!important\s*$/i, '').trim();
     ctx.gradient = /gradient\(/i.test(value);
-    value.replace(COLOR_RE, (m) => { const c = parseColor(m); if (c) mapColor('bg', c, ctx); return m; });
+    value.replace(COLOR_RE, (m) => {
+      const c = parseColor(m);
+      const r = c && mapColor('bg', c, ctx);
+      if (r && /tb-(panel|line)|tint-bg/.test(r)) ctx.surface = true;
+      return m;
+    });
   }
   const out = [];
   let hasColor = false, anyChanged = false;

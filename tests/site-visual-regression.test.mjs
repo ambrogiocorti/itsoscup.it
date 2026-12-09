@@ -88,6 +88,8 @@ test('every page loads the Tabellone theme and the generated file is up to date'
     assert.match(html, /tabellone-site\.css/, page + ' must load css/tabellone-site.css');
     assert.ok(html.indexOf('tabellone-auto.css') < html.indexOf('tabellone-site.css'), page + ': auto before site');
     assert.match(html, /tabellone-print\.css/, page + ' must load css/tabellone-print.css (stampe chiare)');
+    assert.match(html, /<script src="\/js\/theme\.js[^"]*"><\/script>/, page + ' must load js/theme.js (tema chiaro/scuro)');
+    assert.ok(html.indexOf('js/theme.js') < html.indexOf('tabellone-site.css'), page + ': theme.js prima dei fogli del tema');
   }
   const before = read('css/tabellone-auto.css');
   execFileSync(process.execPath, [new URL('../scripts/build-tabellone-theme.mjs', import.meta.url).pathname]);

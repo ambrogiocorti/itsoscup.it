@@ -21,3 +21,17 @@ fissa, riga gialla sotto l'intestazione, marchio ITSOS|CUP con la fascia gialla)
   (`print-kit.js`, referto d'emergenza in `main-live.js`, referti in `main-admin.js`).
 - `js/match-report.js`: niente import (viene copiato da solo nel pacchetto `desktop/key`).
   Dopo ogni modifica a `MATCH_REPORT_CSS` rigenerare `css/match-report.css`, che deve coincidere.
+
+### Tema chiaro e scuro (dicembre 2026)
+
+Ogni pagina carica `js/theme.js` nel `<head>`, prima dei fogli di stile: imposta
+`html[data-theme="light"|"dark"]` (scelta salvata nel browser, altrimenti l'impostazione del
+dispositivo) e aggiunge il pulsante sole/luna nell'intestazione o nel menu laterale.
+
+- I colori passano tutti dalle variabili `--tb-*`; il tema chiaro le ridefinisce in
+  `:root[data-theme="light"]` dentro `css/tabellone-site.css`.
+- `--tb-yellow` è il giallo pieno (pulsanti, voce attiva); `--tb-accent` è l'accento usato come
+  testo, icona o bordo (giallo sul fondo scuro, oro scuro su quello chiaro).
+- Il generatore scrive le tinte con `hsl(h s% var(--tb-tint-bg-l|fg-l))`, così lo stesso
+  `tabellone-auto.css` vale per entrambi i temi.
+- Stampe, referti e PDF restano chiari in tutti e due i casi.
