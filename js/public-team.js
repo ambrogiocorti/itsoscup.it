@@ -1,5 +1,5 @@
 import { computeStandings, formatPublicPlayerName, getPrivacySettings, loadSportById, loadSportConfig, loadTeamsBySport, loadMatchesBySport } from './matches.js';
-import { db, run } from './db.js';
+import { db, run, playersReadTable } from './db.js';
 import { loadPublicTeamNotices } from './team-notices.js';
 import { escapeHtml, formatDateTime } from './utils.js';
 import { formatScheduleRange } from './schedule.js';
@@ -47,7 +47,7 @@ export async function loadPublicTeam(sportId, teamId, { tournament = null, roste
   const team = data.teams.find((t) => Number(t.id) === Number(teamId));
   if (!team) throw new Error('Squadra non trovata in questo torneo.');
   const playersTask = roster && data.privacy.player_name !== 'hidden'
-    ? run(db.from('players').select('id, full_name, is_captain').eq('team_id', Number(teamId)).order('full_name', { ascending: true }), 'Caricamento rosa squadra')
+    ? run(db.from(playersReadTable()).select('id, full_name, is_captain').eq('team_id', Number(teamId)).order('full_name', { ascending: true }), 'Caricamento rosa squadra')
     : Promise.resolve({ data: [] });
   const [noticeResult, playersResult] = await Promise.allSettled([loadPublicTeamNotices(sportId, teamId), playersTask]);
   return { ...data, team, sportId: Number(sportId), teamId: Number(teamId), overview: teamOverview(teamId, data.matches), notices: noticeResult.status === 'fulfilled' ? noticeResult.value : null, players: playersResult.status === 'fulfilled' ? playersResult.value.data || [] : null };

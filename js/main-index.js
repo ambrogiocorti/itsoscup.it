@@ -17,7 +17,7 @@ import {
   loadAthleticsLeaderboard,
   loadEventResults,
 } from './events.js';
-import { db, run, subscribeTable } from './db.js';
+import { db, run, subscribeTable, playersReadTable } from './db.js';
 import { loadHonorRoll } from './archive.js';
 import { renderEventPodiumsHtml } from './honor-podiums.js';
 import { formatScheduleRange, loadVenueScheduleBySlug } from './schedule.js';
@@ -1102,7 +1102,7 @@ async function openMatchDetails(matchId) {
     if (playerIds.length) {
       try {
         const playersResult = await run(
-          db.from('players').select('id, full_name, team_id').in('id', playerIds),
+          db.from(playersReadTable()).select('id, full_name, team_id').in('id', playerIds),
           'Dettaglio giocatori match'
         );
         players = playersResult.data ?? [];

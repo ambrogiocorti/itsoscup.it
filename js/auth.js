@@ -1,4 +1,4 @@
-﻿import { db, run } from './db.js';
+﻿import { db, run, usePrivatePlayerNames } from './db.js';
 import { ROLES } from './app-config.js';
 
 export async function getSession() {
@@ -70,6 +70,7 @@ export async function requireAdmin({
       return { user, admin, allowed: false };
     }
 
+    usePrivatePlayerNames();
     return { user, admin, allowed: true, offline: false };
   } catch (error) {
     // The online PWA must never authorize an administrator using stale local data.

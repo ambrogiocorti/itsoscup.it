@@ -2,7 +2,10 @@
 import { canEditMatches, requireAdmin } from './auth.js';
 import { canOperateMatch } from './match-assignments.js';
 import { validateMatchClosure, createUndoSnapshot, applyUndoSnapshot } from './live-safety.js';
-import { db, run } from './db.js';
+import { db, run, usePrivatePlayerNames } from './db.js';
+
+// Pagina riservata agli admin: nomi completi degli studenti.
+usePrivatePlayerNames();
 import {
   commitLiveUpdate,
   finalizeLiveMatch,

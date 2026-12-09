@@ -84,6 +84,19 @@ function createDeferredQuery(calls) {
   );
 }
 
+// Nomi degli studenti: le pagine pubbliche leggono la vista public_players, che
+// restituisce il nome già abbreviato dal database (sql/065). Dopo il login admin
+// si legge la tabella players con i nomi completi.
+let playerReadSource = 'public_players';
+
+export function usePrivatePlayerNames() {
+  playerReadSource = 'players';
+}
+
+export function playersReadTable() {
+  return playerReadSource;
+}
+
 export const db = {
   from(table) {
     return createDeferredQuery([{ method: 'from', args: [table] }]);
