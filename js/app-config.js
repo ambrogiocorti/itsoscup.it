@@ -6,7 +6,7 @@
   lockRefreshSeconds: 30,
   liveAutosaveDebounceMs: 800,
   allowDirectTableFallbacks: false,
-  telegramChannelUrl: 'https://t.me/itsoscup',
+  telegramChannelUrl: 'https://t.me/itsoscupp',
   telegramChannelLabel: 'Canale Ufficiale ITSOSCup.it',
 };
 

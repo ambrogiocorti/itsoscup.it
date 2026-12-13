@@ -157,7 +157,7 @@ Per dati demo puoi eseguire `sql/002_seed_demo_tornei.sql` dopo lo schema base.
 3. Imposta i secrets:
 
 ```powershell
-supabase secrets set TELEGRAM_BOT_TOKEN="TOKEN_BOT" TELEGRAM_CHAT_ID="@itsoscup" --project-ref nalxfsbjeinptjflvndp
+supabase secrets set TELEGRAM_BOT_TOKEN="TOKEN_BOT" TELEGRAM_CHAT_ID="@itsoscupp" --project-ref nalxfsbjeinptjflvndp
 supabase functions deploy send-telegram-match --project-ref nalxfsbjeinptjflvndp
 supabase functions deploy send-telegram-team --project-ref nalxfsbjeinptjflvndp
 ```
