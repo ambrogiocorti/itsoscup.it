@@ -131,25 +131,20 @@ function renderRegistrations() {
 function renderLinkRequests() {
   const container = el('class-link-request-list');
   if (!container) return;
-  const approvedByClass = new Map();
-  for (const r of state.linkRequests) if (r.status === 'approved') approvedByClass.set(r.class_key, [...(approvedByClass.get(r.class_key) || []), r.requester_name]);
   const pending = state.linkRequests.filter(r => r.status === 'pending');
-  const decided = state.linkRequests.filter(r => r.status !== 'pending').slice(0, 20);
-  const row = (r) => {
-    const already = approvedByClass.get(r.class_key) || [];
+    const row = (r) => {
     const badge = r.status === 'approved' ? 'is-ok' : r.status === 'rejected' ? 'is-denied' : '';
-    const label = {approved:'Approvata',rejected:'Rifiutata',pending:'In attesa'}[r.status] || r.status;
+    const label = {approved:'Link mostrato',rejected:'Bloccata',pending:'In attesa'}[r.status] || r.status;
     return `<article class="itsos-flow-row">
       <div><strong>${safeLabel(r.class_key)} · ${safeLabel(r.requester_name)} <span class="itsos-flow-badge ${badge}">${safeLabel(label)}</span></strong>
-        <small>${safeLabel(formattedDate(r.created_at))}${r.status === 'pending' && already.length ? ' · Già approvati per questa classe: ' + already.map(safeLabel).join(', ') : ''}</small></div>
+        <small>${safeLabel(formattedDate(r.created_at))}</small></div>
       ${r.status === 'pending' ? `<div class="itsos-flow-actions">
         <button type="button" class="btn btn-primary" data-link-request-action="approve" data-id="${Number(r.id)}"><i class="fa-solid fa-check"></i> Approva</button>
         <button type="button" class="btn btn-ghost" data-link-request-action="reject" data-id="${Number(r.id)}"><i class="fa-solid fa-xmark"></i> Rifiuta</button>
       </div>` : ''}
     </article>`;
   };
-  container.innerHTML = (pending.length ? pending.map(row).join('') : empty('Nessuna richiesta in attesa.'))
-    + (decided.length ? '<details><summary class="itsos-flow-btn-link">Ultime richieste decise</summary>' + decided.map(row).join('') + '</details>' : '');
+  container.innerHTML = pending.map(row).join('') + (state.linkRequests.length ? state.linkRequests.filter(r => r.status !== 'pending').slice(0, 50).map(row).join('') : empty('Nessuna richiesta registrata.'));
 }
 async function refreshLinkRequests() {
   try { state.linkRequests = await listClassLinkRequests(); renderLinkRequests(); }

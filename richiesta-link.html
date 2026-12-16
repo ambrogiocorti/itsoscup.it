@@ -26,10 +26,10 @@
   <main class="class-portal-container">
     <div class="class-portal-intro">
       <h1>Link della classe</h1>
-      <p>Sei il rappresentante di classe? Scegli la tua classe e scrivi nome e cognome. Il link per compilare la rosa compare qui appena il docente approva la richiesta.</p>
+      <p>Sei il rappresentante di classe? Scegli la tua classe e scrivi nome e cognome. Subito dopo compaiono i link per compilare la rosa delle squadre della tua classe.</p>
     </div>
     <section class="card class-portal-access" aria-label="Richiesta link">
-      <div class="card-header"><i class="fa-solid fa-id-card" aria-hidden="true"></i> Richiedi il link</div>
+      <div class="card-header"><i class="fa-solid fa-id-card" aria-hidden="true"></i> La tua classe</div>
       <div class="card-body">
         <form id="request-form">
           <div class="field"><label for="year">Anno</label><select id="year" required></select></div>
@@ -37,14 +37,14 @@
           <div class="field"><label for="track">Indirizzo di studio</label><select id="track" required disabled></select></div>
           <div class="field"><label for="requester">Nome e cognome del rappresentante</label>
             <input id="requester" type="text" maxlength="80" autocomplete="name" required placeholder="Es. Mario Rossi"></div>
-          <button type="submit" class="btn btn-primary" id="send"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Invia richiesta</button>
+          <button type="submit" class="btn btn-primary" id="send"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Mostra i link</button>
         </form>
-        <p class="itsos-flow-muted">Il docente controlla che tu sia davvero il rappresentante della classe. Le richieste false vengono rifiutate.</p>
+        <p class="itsos-flow-muted">Ogni richiesta viene registrata con il tuo nome: usa solo la tua classe.</p>
         <p id="status" class="class-portal-status" role="status" aria-live="polite"></p>
       </div>
     </section>
     <section class="card" id="requests-card" hidden>
-      <div class="card-header"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> Le tue richieste</div>
+      <div class="card-header"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> I link della tua classe</div>
       <div class="card-body"><div id="requests" aria-live="polite"></div></div>
     </section>
     <p class="legal-links" style="text-align:center;margin:24px 0;font-size:.9rem"><a href="privacy.html">Informativa privacy</a> · <a href="termini.html">Termini d'uso</a></p>

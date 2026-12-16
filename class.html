@@ -89,10 +89,11 @@ async function load(){
  let closing=null;
  try{closing=await runRpc('class_registration_deadline',{p_code:key},'Scadenza iscrizioni')}catch(e){status('Impossibile verificare la scadenza: '+e.message,true)}
  const d=closing?new Date(closing):null;
- const closed=!closing||Number.isNaN(d?.getTime())||Date.now()>=d.getTime();
- $('registration-deadline-notice').textContent=closing&&!Number.isNaN(d?.getTime())?
+ const hasDeadline=Boolean(d)&&!Number.isNaN(d.getTime());
+ const closed=hasDeadline&&Date.now()>=d.getTime();
+ $('registration-deadline-notice').textContent=hasDeadline?
    ('Scadenza: '+d.toLocaleString('it-IT')+(closed?' · ISCRIZIONI CHIUSE':'')):
-   'Scadenza non ancora confermata: contatta il docente coordinatore.';
+   'Nessuna scadenza: puoi inviare e modificare la rosa finché non viene confermata.';
  $('registration').hidden=reg?.status==='approved'||closed;
  $('registration-deadline-notice').classList.toggle('is-closed',closed);
  const notices=$('notices');notices.replaceChildren();
