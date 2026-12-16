@@ -1,14 +1,15 @@
 import {
   listClassInvites, createClassInvite, rotateClassInvite, importExistingTeamsAsClasses, listClassRegistrations,
   decideClassRegistration, sendClassNotice, listClassNoticeHistory,
-  loadEventAnalytics, analyticsCsv, safeLabel, setTournamentRegistrationDeadline
+  loadEventAnalytics, analyticsCsv, safeLabel, setTournamentRegistrationDeadline,
+  listClassLinkRequests, decideClassLinkRequest
 } from './class-portal-admin.js';
 
 const el = (id) => document.getElementById(id);
 const canEdit = (role) => role === 'super_admin' || role === 'match_manager';
 const fullAccess = (role) => role === 'super_admin';
 const formattedDate = (v) => { try { return v ? new Date(v).toLocaleString('it-IT') : '—'; } catch { return '—'; } };
-const state = { role: '', sports: [], invites: [], registrations: [], analytics: null, noticeInvites: [], noticeHistory: [] };
+const state = { role: '', sports: [], invites: [], registrations: [], analytics: null, noticeInvites: [], noticeHistory: [], linkRequests: [] };
 
 function feedback(id, message = '', failed = false) {
   const box = el(id);
@@ -125,6 +126,46 @@ function renderRegistrations() {
       </div>` : ''}
     </article>`;
   }).join('') : empty('Nessuna proposta ricevuta.');
+}
+
+function renderLinkRequests() {
+  const container = el('class-link-request-list');
+  if (!container) return;
+  const approvedByClass = new Map();
+  for (const r of state.linkRequests) if (r.status === 'approved') approvedByClass.set(r.class_key, [...(approvedByClass.get(r.class_key) || []), r.requester_name]);
+  const pending = state.linkRequests.filter(r => r.status === 'pending');
+  const decided = state.linkRequests.filter(r => r.status !== 'pending').slice(0, 20);
+  const row = (r) => {
+    const already = approvedByClass.get(r.class_key) || [];
+    const badge = r.status === 'approved' ? 'is-ok' : r.status === 'rejected' ? 'is-denied' : '';
+    const label = {approved:'Approvata',rejected:'Rifiutata',pending:'In attesa'}[r.status] || r.status;
+    return `<article class="itsos-flow-row">
+      <div><strong>${safeLabel(r.class_key)} · ${safeLabel(r.requester_name)} <span class="itsos-flow-badge ${badge}">${safeLabel(label)}</span></strong>
+        <small>${safeLabel(formattedDate(r.created_at))}${r.status === 'pending' && already.length ? ' · Già approvati per questa classe: ' + already.map(safeLabel).join(', ') : ''}</small></div>
+      ${r.status === 'pending' ? `<div class="itsos-flow-actions">
+        <button type="button" class="btn btn-primary" data-link-request-action="approve" data-id="${Number(r.id)}"><i class="fa-solid fa-check"></i> Approva</button>
+        <button type="button" class="btn btn-ghost" data-link-request-action="reject" data-id="${Number(r.id)}"><i class="fa-solid fa-xmark"></i> Rifiuta</button>
+      </div>` : ''}
+    </article>`;
+  };
+  container.innerHTML = (pending.length ? pending.map(row).join('') : empty('Nessuna richiesta in attesa.'))
+    + (decided.length ? '<details><summary class="itsos-flow-btn-link">Ultime richieste decise</summary>' + decided.map(row).join('') + '</details>' : '');
+}
+async function refreshLinkRequests() {
+  try { state.linkRequests = await listClassLinkRequests(); renderLinkRequests(); }
+  catch (error) { const c = el('class-link-request-list'); if (c) c.innerHTML = empty('Richieste non caricate: ' + error.message); }
+}
+async function onLinkRequestClick(event) {
+  const button = event.target.closest('[data-link-request-action]');
+  if (!button) return;
+  const row = state.linkRequests.find(r => Number(r.id) === Number(button.dataset.id));
+  if (!row) return;
+  const approve = button.dataset.linkRequestAction === 'approve';
+  if (approve && !window.confirm('Approvare ' + row.requester_name + ' come rappresentante della ' + row.class_key + '? Vedrà i link di tutte le squadre della classe.')) return;
+  button.disabled = true;
+  try { await decideClassLinkRequest(row.id, approve); await refreshLinkRequests(); }
+  catch (error) { feedback('class-registration-feedback', error.message, true); }
+  finally { button.disabled = false; }
 }
 async function refreshRegistrations() {
   const id = selectedSport('class-registration-sport');
@@ -385,6 +426,13 @@ export async function initIntegratedAdmin({role,sports=[]}={}){
     el('form-create-class-invite')?.addEventListener('submit',handleInviteSubmit);
     el('class-invite-list')?.addEventListener('click',onInviteListClick);
     el('class-registration-list')?.addEventListener('click',onRegistrationClick);
+    el('class-link-request-list')?.addEventListener('click',onLinkRequestClick);
+    el('btn-refresh-class-link-requests')?.addEventListener('click',refreshLinkRequests);
+    el('btn-copy-class-link-form')?.addEventListener('click',async()=>{
+      try{await copyText(new URL('richiesta-link.html',document.baseURI).href);feedback('class-registration-feedback','Link del modulo copiato: puoi mandarlo a tutti i rappresentanti.');}
+      catch(error){feedback('class-registration-feedback',error.message,true);}
+    });
+    void refreshLinkRequests();
     let refreshTimer=0;
     document.addEventListener('itsos:class-registrations-changed',()=>{clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>void refreshRegistrations(),250);});
     await refreshRegistrations();

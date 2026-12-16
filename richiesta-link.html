@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Link della classe | ITSOSCup</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0a0d14">
+  <script src="/js/theme.js?v=1"></script>
+<link rel="stylesheet" href="css/style.css?v=71">
+  <link rel="stylesheet" href="css/integrated-workflows.css?v=54">
+  <link rel="stylesheet" href="/vendor/fontawesome-6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/redesign.css?v=20261111" />
+    <link rel="stylesheet" href="/vendor/fonts-tabellone/fonts.css" />
+    <link rel="stylesheet" href="/css/tabellone-auto.css?v=3" />
+    <link rel="stylesheet" href="/css/tabellone-site.css?v=3" />
+    <link rel="stylesheet" href="/css/tabellone-print.css?v=2" />
+  </head>
+<body class="class-portal-body">
+  <header class="class-portal-topbar">
+    <div class="class-portal-topbar-inner">
+      <a class="class-portal-logo" href="./"><i class="fa-solid fa-trophy" aria-hidden="true"></i> ITSOSCup</a>
+      <a class="btn btn-ghost" href="./"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Torna ai tornei</a>
+    </div>
+  </header>
+  <main class="class-portal-container">
+    <div class="class-portal-intro">
+      <h1>Link della classe</h1>
+      <p>Sei il rappresentante di classe? Scegli la tua classe e scrivi nome e cognome. Il link per compilare la rosa compare qui appena il docente approva la richiesta.</p>
+    </div>
+    <section class="card class-portal-access" aria-label="Richiesta link">
+      <div class="card-header"><i class="fa-solid fa-id-card" aria-hidden="true"></i> Richiedi il link</div>
+      <div class="card-body">
+        <form id="request-form">
+          <div class="field"><label for="year">Anno</label><select id="year" required></select></div>
+          <div class="field"><label for="section">Sezione</label><select id="section" required disabled></select></div>
+          <div class="field"><label for="track">Indirizzo di studio</label><select id="track" required disabled></select></div>
+          <div class="field"><label for="requester">Nome e cognome del rappresentante</label>
+            <input id="requester" type="text" maxlength="80" autocomplete="name" required placeholder="Es. Mario Rossi"></div>
+          <button type="submit" class="btn btn-primary" id="send"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Invia richiesta</button>
+        </form>
+        <p class="itsos-flow-muted">Il docente controlla che tu sia davvero il rappresentante della classe. Le richieste false vengono rifiutate.</p>
+        <p id="status" class="class-portal-status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+    <section class="card" id="requests-card" hidden>
+      <div class="card-header"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> Le tue richieste</div>
+      <div class="card-body"><div id="requests" aria-live="polite"></div></div>
+    </section>
+    <p class="legal-links" style="text-align:center;margin:24px 0;font-size:.9rem"><a href="privacy.html">Informativa privacy</a> · <a href="termini.html">Termini d'uso</a></p>
+  </main>
+  <script type="module" src="js/class-link-request.js?v=1"></script>
+  <script>if('serviceWorker' in navigator && window.isSecureContext)navigator.serviceWorker.register('./sw.js').catch(()=>{});</script>
+</body>
+</html>
