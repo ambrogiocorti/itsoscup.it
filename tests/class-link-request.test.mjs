@@ -32,3 +32,10 @@ test('admin can review representative requests', () => {
   assert.match(read('admin/index.html'), /id="class-link-request-list"/);
   assert.match(read('js/admin-integrated-workflows.js'), /decideClassLinkRequest/);
 });
+
+test('links are shown right away and a missing deadline keeps registrations open', () => {
+  assert.match(read('sql/066_class_link_requests.sql'), /values \(v_key,v_name,'approved',now\(\)\)/);
+  const html = read('class.html');
+  assert.match(html, /const closed=hasDeadline&&Date\.now\(\)>=d\.getTime\(\);/);
+  assert.doesNotMatch(html, /const closed=!closing/);
+});

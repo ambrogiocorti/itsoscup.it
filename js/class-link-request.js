@@ -86,7 +86,7 @@ async function init() {
     try {
       const token = await runRpc('request_class_link', { p_class_key: key, p_name: $('requester').value }, 'Invio richiesta');
       saveTokens([...tokens(), token]);
-      status('Richiesta inviata. Il link comparirà qui sotto dopo l\'approvazione.');
+      status('Ecco i link della tua classe qui sotto.');
       await renderRequests();
     } catch (error) { status(error.message, true); }
     finally { button.disabled = false; }

@@ -1,6 +1,6 @@
 -- ITSOSCup | Richiesta del link di classe da parte del rappresentante.
 -- Il rappresentante sceglie la propria classe e indica nome e cognome: il link
--- (codice del portale classe) viene mostrato solo dopo l'approvazione di un admin.
+-- (codice del portale classe) viene mostrato subito; ogni richiesta resta registrata.
 -- Una classe puo essere collegata a piu squadre (es. femminile e squadra mista maschile).
 -- Inoltre: l'approvazione di una rosa riempie la squadra gia esistente nel calendario
 -- invece di crearne una nuova.
@@ -59,13 +59,12 @@ begin
   if char_length(v_name) not between 3 and 80 or v_name !~ '\s' then
     raise exception 'Scrivi nome e cognome';
   end if;
-  if (select count(*) from public.class_link_requests where class_key=v_key and status='pending') >= 5 then
-    raise exception 'Ci sono gia troppe richieste in attesa per questa classe: contatta il docente';
+  if (select count(*) from public.class_link_requests where class_key=v_key and created_at>now()-interval '1 hour') >= 20 then
+    raise exception 'Troppe richieste per questa classe: riprova tra un''ora';
   end if;
-  if (select count(*) from public.class_link_requests where status='pending') >= 500 then
-    raise exception 'Troppe richieste in attesa: riprova piu tardi';
-  end if;
-  insert into public.class_link_requests(class_key,requester_name) values (v_key,v_name)
+  -- Nessuna approvazione: il link e subito disponibile, la richiesta resta registrata
+  -- (nome del richiedente e orario) e l'admin puo rigenerare il codice in caso di abuso.
+  insert into public.class_link_requests(class_key,requester_name,status,decided_at) values (v_key,v_name,'approved',now())
   returning token into v_token;
   return v_token;
 end $$;
