@@ -2,7 +2,7 @@ import {inspectExistingCalendar} from './calendar-quality-analysis.js';
 import {loadSportConfig} from './matches.js';
 import {requireAdmin} from './auth.js';
 import {mountOperationalSidebar} from './operational-sidebar.js';
-import {loadSports,saveSport,loadTeamsBySport,loadMatchesBySport,generateMatchesForSport} from './matches.js';
+import {loadSports,saveSport,loadTeamsBySport,loadMatchesBySport} from './matches.js';
 const $=id=>document.getElementById(id);
 let sports=[],sportId=null,step=0,role='';
 const message=(s,bad=false)=>{const el=$('setup-status');el.textContent=s;el.classList.toggle('error',bad)};
@@ -23,8 +23,6 @@ async function refresh(){
  $('setup-deadline').textContent=s.registration_deadline?'Scadenza: '+new Date(s.registration_deadline).toLocaleString('it-IT'):'Scadenza non impostata: configurala prima di distribuire gli inviti.';
  $('setup-team-count').textContent=teams.length+' squadre registrate. Controlla eventuali proposte ancora da approvare.';
  $('setup-match-count').textContent=matches.length+' incontri esistenti; '+teams.length+' squadre.';
- $('setup-generate').disabled=teams.length<2||s.sport_type==='atletica'||role!=='super_admin'||!s.roster_confirmed_at;
- if(!s.roster_confirmed_at)message('Conferma le rose definitive in Squadre → Iscrizioni prima di creare gli incontri.');
  $('setup-scheduled-count').textContent=matches.filter(m=>m.scheduled_start&&m.scheduled_end&&m.venue_id).length+' su '+matches.length+' incontri pianificati.';
  }catch(e){message('Verifica dati non riuscita: '+e.message,true)}
 }
@@ -61,12 +59,6 @@ async function init(){
  $('setup-back').addEventListener('click',()=>{if(step){step--;paint()}});
  $('setup-next').addEventListener('click',()=>{if(sportId&&step<4){step++;paint()}});
  document.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>{const target=Number(b.dataset.step);if(target===0||sportId){step=target;paint()}}));
- $('setup-generate').addEventListener('click',async()=>{
-  if(!sportId||role!=='super_admin'||!confirm('Creare gli accoppiamenti ufficiali del torneo selezionato?'))return;
-  const button=$('setup-generate');button.disabled=true;
-  try{const r=await generateMatchesForSport(sportId,Boolean(active()?.has_return_match));message('Incontri aggiunti: '+r.inserted);await refresh()}
-  catch(e){message(e.message,true)}finally{button.disabled=false}
- });
  $('setup-calendar-refresh').addEventListener('click',()=>void previewCalendar());
  $('setup-rest').addEventListener('change',()=>void previewCalendar());
  paint();message('Seleziona un torneo o creane uno nuovo.');
