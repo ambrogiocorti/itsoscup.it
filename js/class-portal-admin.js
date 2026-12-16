@@ -54,3 +54,11 @@ export async function loadEventAnalytics(sportId){
  return summarizeEvent(matches||[],changes);
 }
 export function safeLabel(value){return escapeHtml(String(value??''));}
+
+export async function listClassLinkRequests(){
+ const {data}=await run(db.from('class_link_requests').select('id,class_key,requester_name,status,created_at,decided_at').order('created_at',{ascending:false}).limit(300),'Richieste link');
+ return data||[];
+}
+export async function decideClassLinkRequest(requestId,approve){
+ return runRpc('decide_class_link_request',{p_request_id:Number(requestId),p_approve:Boolean(approve)},'Decisione richiesta link');
+}

@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { splitClassKey } from '../js/class-link-request.js';
+
+const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+
+test('class keys split into year, section and track', () => {
+  assert.deepEqual(splitClassKey('5A INF'), { year: '5', section: 'A', track: 'INF', key: '5A INF' });
+  assert.equal(splitClassKey('5A'), null);
+  assert.equal(splitClassKey("5A INF'; drop"), null);
+});
+
+test('the public form asks for class and name and never ships codes', () => {
+  const html = read('richiesta-link.html');
+  for (const id of ['year', 'section', 'track', 'requester', 'request-form']) assert.match(html, new RegExp(`id="${id}"`));
+  const js = read('js/class-link-request.js');
+  assert.doesNotMatch(js, /from\('class_invites'\)/);
+  assert.match(js, /class_link_status/);
+});
+
+test('links are revealed only after approval and admin RPCs stay private', () => {
+  const sql = read('sql/066_class_link_requests.sql');
+  assert.match(sql, /if v_req\.status='approved' then/);
+  assert.match(sql, /grant execute on function public\.decide_class_link_request\(bigint,boolean\) to authenticated;/);
+  assert.doesNotMatch(sql, /decide_class_link_request\(bigint,boolean\) to anon/);
+  assert.match(sql, /revoke all on function public\.decide_class_link_request\(bigint,boolean\) from public, anon;/);
+  assert.match(sql, /token text not null unique default encode\(extensions\.gen_random_bytes\(24\),'hex'\)/);
+});
+
+test('admin can review representative requests', () => {
+  assert.match(read('admin/index.html'), /id="class-link-request-list"/);
+  assert.match(read('js/admin-integrated-workflows.js'), /decideClassLinkRequest/);
+});
