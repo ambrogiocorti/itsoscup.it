@@ -67,8 +67,13 @@ function validate(config) {
 export function renderLegalPage(config, page) {
   const layout = readFileSync(join(TEMPLATES, '_layout.html'), 'utf8');
   const body = readFileSync(join(TEMPLATES, page.template), 'utf8');
+  // Parti facoltative: <!--if:chiave-->...<!--endif--> compare solo se la chiave è compilata.
+  const optional = (text) =>
+    text.replace(/<!--if:([a-zA-Z.]+)-->([\s\S]*?)<!--endif-->/g, (_m, key, inner) =>
+      String(lookup(config, key) ?? '').trim() ? inner : ''
+    );
   const fill = (text) =>
-    text.replace(/\{\{([a-zA-Z.]+)\}\}/g, (_m, key) => {
+    optional(text).replace(/\{\{([a-zA-Z.]+)\}\}/g, (_m, key) => {
       if (key === 'content') return _m;
       if (key === 'pageTitle') return escapeHtml(page.title);
       const value = String(lookup(config, key) ?? '').trim();
@@ -78,8 +83,10 @@ export function renderLegalPage(config, page) {
   return fill(layout).replace('{{content}}', fill(body).replace(/\n$/, ''));
 }
 
+const OPTIONAL_LEGAL_FIELDS = new Set(['organizer.taxCode', 'organizer.dpoContact']);
+
 export function missingLegalFields(config) {
-  return Object.keys(LABELS).filter((key) => !String(lookup(config, key) ?? '').trim());
+  return Object.keys(LABELS).filter((key) => !OPTIONAL_LEGAL_FIELDS.has(key) && !String(lookup(config, key) ?? '').trim());
 }
 
 function listFiles() {
