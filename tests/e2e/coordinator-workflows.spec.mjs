@@ -49,7 +49,7 @@ async function mockAdmin(page,role='super_admin'){
          getSession:async()=>({data:{session:{user:{id:'demo-admin'}}},error:null}),
          signOut:async()=>({error:null})},
    from,
-   rpc:async name=>{window.__testWrites.push('rpc:'+name);return {data:null,error:{message:'Non previsto nel test'}}}
+   rpc:async name=>{if(name==='effective_privacy_settings')return {data:{},error:null};window.__testWrites.push('rpc:'+name);return {data:null,error:{message:'Non previsto nel test'}}}
   })};
  },{role});
 }
