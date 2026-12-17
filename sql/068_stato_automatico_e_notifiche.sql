@@ -10,20 +10,18 @@
 -- 2. Aprire la conferma dei capitani = "In attesa firme".
 -- 3. Chiudere la partita con la conferma dei capitani = Concluso e ufficiale,
 --    senza il passaggio "Rendi ufficiale".
--- 4. Una partita rinviata a cui dai un nuovo orario torna "programmata".
 -- 5. Notifiche (app e canale Telegram):
 --    - "Partita iniziata" quando la partita diventa in corso (una sola volta);
 --    - "Tra 10 minuti in campo" 10 minuti prima dell'orario;
---    - "Partita rinviata" / "Partita annullata";
+--    - "Partita annullata";
 --    - "Orario cambiato" solo per spostamenti di almeno 15 minuti (o cambio
 --      palestra) di partite delle prossime 24 ore. Gli spostamenti in blocco
 --      fatti con giorni di anticipo non mandano più notifiche.
 --    - "<squadra> segna" / "<squadra> fa punto" a ogni punto o gol (non per i
 --      falli né per le correzioni con -1);
---    - "Risultato finale" resta solo sull'app, come prima.
+--    - "Finale" con il risultato;
 --    Gli avvisi automatici nella pagina della classe seguono la stessa regola.
--- 6. Rinvio automatico: una partita mai iniziata un'ora dopo la fine prevista
---    diventa "Rinviata". L'annullamento resta un pulsante.
+-- 6. Lo stato "Rinviata" non si usa più: resta solo "Annullata" (pulsante).
 -- 7. Le partite successive si spostano solo per chiusure oltre 10 minuti di ritardo.
 
 -- ---------------------------------------------------------------------------
@@ -244,7 +242,6 @@ begin
     v_key := concat('match-', new.id, '-result-', coalesce(new.home_score, 0), '-', coalesce(new.away_score, 0));
     v_title := concat('🏁 Finale: ', v_score);
     v_body := concat(v_l->>'sport', ' · ', v_l->>'venue');
-    v_tg := null;
   elsif new.status = 'live' and old.status is distinct from 'live' and not coalesce(new.is_finished, false) then
     v_kind := 'live';
     v_key := concat('match-', new.id, '-live');
@@ -266,13 +263,12 @@ begin
     end if;
     if v_dh > 0 and v_da > 0 then v_body := 'Punteggio aggiornato'; end if;
     v_body := concat(v_body, case when v_minute is not null then concat(' · ', v_minute) else '' end, ' · ', v_l->>'sport');
-  elsif new.operational_status in ('postponed', 'cancelled')
+  elsif new.operational_status = 'cancelled'
       and new.operational_status is distinct from old.operational_status then
-    v_kind := new.operational_status;
-    v_key := concat('match-', new.id, '-', new.operational_status, '-', extract(epoch from clock_timestamp())::bigint);
-    v_title := concat(case when new.operational_status = 'postponed' then '⏸️ Rinviata: ' else '❌ Annullata: ' end, v_home, ' - ', v_away);
-    v_body := concat(v_l->>'sport', ' · era alle ', v_l->>'time', ' del ', v_l->>'day',
-      case when new.operational_status = 'postponed' then ' · Nuovo orario in arrivo' else '' end);
+    v_kind := 'cancelled';
+    v_key := concat('match-', new.id, '-cancelled-', extract(epoch from clock_timestamp())::bigint);
+    v_title := concat('❌ Annullata: ', v_home, ' - ', v_away);
+    v_body := concat(v_l->>'sport', ' · era alle ', v_l->>'time', ' del ', v_l->>'day');
   elsif private.itsos_schedule_change_is_relevant(old, new) then
     v_kind := 'schedule';
     v_key := concat('match-', new.id, '-schedule-', extract(epoch from clock_timestamp())::bigint);
@@ -282,7 +278,7 @@ begin
     return new;
   end if;
 
-  if v_kind <> 'result' then v_tg := concat(v_title, chr(10), v_body); end if;
+  v_tg := concat(v_title, chr(10), v_body);
   v_href := concat('/?sport=', new.sport_id, '&match=', new.id);
   insert into public.itsos_push_events(source, event_key, title, body, href, team_ids, telegram_text)
   values ('team', v_key, left(v_title, 80), left(v_body, 190), v_href,
@@ -327,16 +323,6 @@ begin
     on conflict (event_key) do nothing;
     if found then v_count := v_count + 1; end if;
   end loop;
-  -- Rinvio automatico: una partita mai iniziata un'ora dopo la fine prevista
-  -- diventa "Rinviata" (e parte la notifica). L'annullamento resta manuale.
-  update public.matches m
-  set operational_status = 'postponed'
-  where m.scheduled_end < now() - interval '1 hour'
-    and m.scheduled_end > now() - interval '1 day'
-    and not coalesce(m.is_finished, false)
-    and m.started_at is null
-    and coalesce(m.status, 'scheduled') not in ('live', 'cancelled', 'finished')
-    and coalesce(m.operational_status, '') not in ('postponed', 'cancelled');
   return v_count;
 end;
 $$;

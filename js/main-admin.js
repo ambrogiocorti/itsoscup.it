@@ -2748,7 +2748,6 @@ function openMatchDetail(matchId) {
         </div>
         <p class="muted">Lo stato cambia da solo: diventa «In corso» quando premi Start nella schermata Live, «In attesa firme» quando apri la conferma dei capitani e «Concluso» quando chiudi la partita.</p>
         ${canChangeSchedule ? `<div class="match-status-control">
-          <button class="btn btn-ghost btn-compact" data-action="postpone-match" data-id="${match.id}" type="button"><i class="fa-solid fa-clock-rotate-left"></i> Segna come rinviata</button>
           <button class="btn btn-ghost btn-compact" data-action="cancel-match" data-id="${match.id}" type="button"><i class="fa-solid fa-ban"></i> Annulla partita</button>
         </div>` : ''}
         <div id="match-detail-status-history" class="status-history-list"></div>
@@ -5882,18 +5881,14 @@ function bindCoreActions() {
     if (!actionEl) return;
     const action = actionEl.dataset.action;
     const id = Number(actionEl.dataset.id);
-    if (action === 'postpone-match' || action === 'cancel-match') {
-      const status = action === 'postpone-match' ? 'postponed' : 'cancelled';
-      const question = status === 'postponed'
-        ? 'Segnare la partita come rinviata? Arriverà una notifica. Quando decidi il nuovo orario usa «Modifica».'
-        : 'Annullare la partita? Arriverà una notifica.';
-      showAppConfirm(question, { title: status === 'postponed' ? 'Rinvia partita' : 'Annulla partita', confirmLabel: 'Conferma' })
-        .then((ok) => (ok ? setMatchOperationalStatus(id, status, status === 'postponed' ? 'Partita rinviata' : 'Partita annullata') : null))
+    if (action === 'cancel-match') {
+      showAppConfirm('Annullare la partita? Arriverà una notifica.', { title: 'Annulla partita', confirmLabel: 'Conferma' })
+        .then((ok) => (ok ? setMatchOperationalStatus(id, 'cancelled', 'Partita annullata') : null))
         .then((done) => {
           if (done === null) return null;
           return loadMatchesTable().then(() => {
             if (getMatchById(id)) openMatchDetail(id);
-            showToast(status === 'postponed' ? 'Partita segnata come rinviata.' : 'Partita annullata.', 'success');
+            showToast('Partita annullata.', 'success');
           });
         })
         .catch((error) => showToast(error.message, 'error'));
