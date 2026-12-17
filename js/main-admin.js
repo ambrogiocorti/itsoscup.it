@@ -725,7 +725,8 @@ function buildMatchReportModel(match, reportData) {
     awayPlayers,
     stats: [...statsByPlayer.values()],
     signatures: ['home', 'away'].map((side) => reportData.signaturesByMatchSide.get(`${Number(match.id)}:${side}`)).filter(Boolean),
-    eventLog: storedEvents.length ? storedEvents : snapshotEvents,
+    // Il registro del live contiene anche gli eventi automatici: ha la precedenza.
+    eventLog: snapshotEvents.length ? snapshotEvents : storedEvents,
     eventLogUnavailable: reportData.eventsUnavailable && !snapshotEvents.length,
     notes: match.live_payload?.offline_notes ?? '',
   };
