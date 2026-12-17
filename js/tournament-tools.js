@@ -99,7 +99,7 @@ async function checks(){
       }
     }
     const present=new Set((checkins||[]).filter(c=>Number(c.match_id)===Number(m.id)&&c.checked_in).map(c=>c.role));
-    for(const role of ['home_team','away_team','referee','scorekeeper'])if(!present.has(role))problems.push('Check-in mancante: '+role);
+    for(const role of ['home_team','away_team'])if(!present.has(role))problems.push('Check-in mancante: '+role);
     if((suspensions||[]).some(s=>Number(s.next_match_id)===Number(m.id)&&s.status==='confirmed'))problems.push('Squalifica confermata: controllare gli atleti');
     out.push({m,problems});
   }

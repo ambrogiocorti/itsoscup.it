@@ -11,8 +11,9 @@ test('role-scoped assignment: no admin writes without a Super Admin, and no matc
  assert.match(sql,/private\.itsos_can_operate_match\(old\.id\)/);
  assert.match(sql,/create trigger itsos_guard_matches/);
  for(const t of ['match_stats','match_captain_signatures','live_match_events','match_checkins'])assert.ok(sql.includes("'"+t+"'"));
- assert.match(source('js/main-admin.js'),/myAssignedMatches\(\)/);
- assert.match(source('js/main-live.js'),/canOperateMatch\(state\.matchId/);
+ // Arbitri/segnapunti rimossi dall'interfaccia (dic 2026): niente più filtro per partite assegnate.
+ assert.doesNotMatch(source('js/main-admin.js'),/myAssignedMatches\(\)/);
+ assert.doesNotMatch(source('js/main-live.js'),/canOperateMatch\(state\.matchId/);
 });
 
 test('scorekeeper cannot erase assigned staff on signature closure',()=>{

@@ -157,6 +157,7 @@
               <p>Prepara il calendario, organizza le squadre e segui l'andamento dei tornei da un unico posto.</p>
               <div class="itsos-dashboard-hero-actions">
                 <a class="btn itsos-hero-button" href="/admin?view=matches"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i> Vai al calendario <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
+                <a class="itsos-hero-text-link" href="/palestra.html">Procedura palestra <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
                 <a class="itsos-hero-text-link" href="/admin?view=operations">Centro di controllo <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
               </div>
             </div>
@@ -422,6 +423,7 @@
           <div class="top-row">
             <h1 class="page-title">Calendario Match</h1>
             <div class="top-row-actions">
+              <a class="btn btn-ghost" href="/palestra.html" title="Procedura guidata per chi segna i punti in palestra"><i class="fa-solid fa-person-chalkboard"></i> Procedura palestra</a>
               <a class="btn btn-primary" href="tournament-tools.html" data-requires-admin-write title="Pianificazione intelligente, verifiche e attestati"><i class="fa-solid fa-wand-magic-sparkles"></i> Pianifica calendario</a>
               <button class="btn btn-ghost" id="btn-download-finished-match-reports" type="button"><i class="fa-solid fa-file-pdf"></i> Tutti i referti</button>
               <button class="btn btn-ghost icon-only-action" id="btn-toggle-matches-view" type="button" aria-pressed="false" title="Vista calendario" aria-label="Vista calendario">
@@ -977,21 +979,7 @@
       </div>
     </div>
 
-<div class="modal-overlay" id="modal-assign-match-staff">
-      <div class="modal-box" style="max-width:540px">
-        <div class="modal-header"><h2>Assegna operatori alla partita</h2><button class="close-btn" type="button" data-modal-close="modal-assign-match-staff" aria-label="Chiudi">&times;</button></div>
-        <form id="form-assign-match-staff">
-          <input type="hidden" id="assign-match-id"/>
-          <p id="assign-match-label" class="muted"></p>
-          <div class="field"><label for="assign-match-scorekeeper">Segnapunti</label><select id="assign-match-scorekeeper"><option value="">Da assegnare</option></select></div>
-          <div class="field"><label for="assign-match-supervisor">Supervisore</label><select id="assign-match-supervisor"><option value="">Da assegnare</option></select></div>
-          <p class="muted">Solo gli account assegnati possono gestire questa partita. Il Super Admin mantiene l'accesso completo.</p>
-          <div class="modal-actions"><button type="button" class="btn btn-ghost" data-modal-close="modal-assign-match-staff">Annulla</button><button type="submit" class="btn btn-primary">Salva assegnazioni</button></div>
-        </form>
-      </div>
-    </div>
-
-    <div class="modal-overlay" id="modal-match">
+<div class="modal-overlay" id="modal-match">
       <div class="modal-box match-modal">
         <div class="modal-header"><h2 id="title-modal-match" style="margin: 0">Nuovo Match</h2><button class="close-btn" data-modal-close="modal-match">&times;</button></div>
         <form id="form-match" class="match-form-grid">

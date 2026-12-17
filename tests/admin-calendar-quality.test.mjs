@@ -51,6 +51,6 @@ test('calendar quality is available next to existing calendar view, with indepen
  assert.match(html,/id="matches-quality-grid"/);
  assert.match(admin,/scheduleCalendarQualityRefresh/);
  assert.match(module,/listMatchesForAdmin\(\{sportId\}\)/);
- assert.match(module,/myAssignedMatches/);
+ assert.doesNotMatch(module,/myAssignedMatches/);
  assert.doesNotMatch(module,/\.update\(|\.insert\(|\.delete\(|\.rpc\(/);
 });

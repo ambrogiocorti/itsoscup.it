@@ -1,6 +1,5 @@
 ﻿import { APP_CONFIG } from './app-config.js';
 import { canEditMatches, requireAdmin } from './auth.js';
-import { canOperateMatch } from './match-assignments.js';
 import { validateMatchClosure, createUndoSnapshot, applyUndoSnapshot } from './live-safety.js';
 import { db, run, usePrivatePlayerNames } from './db.js';
 
@@ -15,7 +14,6 @@ import {
   startLiveSession,
   subscribeLiveMatch,
 } from './live.js';
-import { loadMatchStaff, saveMatchStaff } from './matches.js';
 import { registerOfflineSupport } from './offline.js';
 import { registerClientErrorLogger } from './error-logger.js';
 import {
@@ -303,10 +301,6 @@ function openEmergencyPaperReport() {
           <section class="meta">
             <div class="box"><strong>Campo</strong><br>${escapeHtml(state.match.venue?.name ?? 'Da definire')}</div>
             <div class="box"><strong>Orario</strong><br>${escapeHtml(getScheduleLabel())}</div>
-            <div class="box"><strong>Arbitro</strong><br>&nbsp;</div>
-            <div class="box"><strong>Segnapunti</strong><br>&nbsp;</div>
-            <div class="box"><strong>Responsabile campo</strong><br>&nbsp;</div>
-            <div class="box"><strong>Docente supervisore</strong><br>&nbsp;</div>
           </section>
           <section class="rosters-grid">
             ${renderRoster(state.match.home?.name ?? 'Casa', state.homePlayers)}
@@ -320,10 +314,6 @@ function openEmergencyPaperReport() {
             </table>
           </section>
           <section class="signatures">
-            <div class="signature">Arbitro</div>
-            <div class="signature">Segnapunti</div>
-            <div class="signature">Responsabile campo</div>
-            <div class="signature">Docente supervisore</div>
             <div class="signature">Capitano casa</div>
             <div class="signature">Capitano ospite</div>
           </section>
@@ -1123,18 +1113,6 @@ async function openFinalizeModal() {
     </div>
     <div class="muted">${escapeHtml(state.match.sport?.name ?? '-')} · ${escapeHtml(state.match.round_name ?? '-')} · ${escapeHtml(state.match.venue?.name ?? 'Campo da definire')} · ${escapeHtml(getScheduleLabel())}</div>
   `;
-  try {
-    const staff = await loadMatchStaff(state.matchId);
-    getEl('final-referee-name').value = staff.referee?.name ?? '';
-    getEl('final-scorekeeper-name').value = staff.scorekeeper?.name ?? '';
-    getEl('final-field-manager-name').value = staff.field_manager?.name ?? '';
-    getEl('final-supervisor-name').value = staff.supervisor?.name ?? '';
-  } catch (_error) {
-    getEl('final-referee-name').value = '';
-    getEl('final-scorekeeper-name').value = '';
-    getEl('final-field-manager-name').value = '';
-    getEl('final-supervisor-name').value = '';
-  }
 
   document.querySelectorAll('.signature-canvas').forEach((canvas) => {
     const ctx = canvas.getContext('2d');
@@ -1281,14 +1259,6 @@ function buildSignaturesPayload() {
   ];
 }
 
-function getFinalStaffFormPayload() {
-  return {
-    referee: getEl('final-referee-name')?.value ?? '',
-    scorekeeper: getEl('final-scorekeeper-name')?.value ?? '',
-    field_manager: getEl('final-field-manager-name')?.value ?? '',
-    supervisor: getEl('final-supervisor-name')?.value ?? '',
-  };
-}
 
 async function submitFinalizationWithSignatures() {
   if (!state.editable) return;
@@ -1303,7 +1273,6 @@ async function submitFinalizationWithSignatures() {
   }
 
   stopTimer();
-  await saveMatchStaff(state.matchId, getFinalStaffFormPayload());
 
   const result = await finalizeLiveMatch({
     matchId: state.matchId,
@@ -1327,7 +1296,7 @@ async function submitFinalizationWithSignatures() {
   showToast('Match finalizzato con firme capitani.', 'success');
   closeFinalizeModal();
   setTimeout(() => {
-    window.location.href = 'admin';
+    window.location.href = backTarget();
   }, 900);
 }
 
@@ -1365,7 +1334,7 @@ function bindLiveControls() {
   });
 
   getEl('btn-back-admin')?.addEventListener('click', () => {
-    window.location.href = 'admin';
+    window.location.href = backTarget();
   });
   getEl('btn-print-emergency-report')?.addEventListener('click', () => {
     try {
@@ -1670,7 +1639,7 @@ function startLiveTour({ force = false } = {}) {
     {
       selector: '#btn-finalize-match',
       title: 'Chiusura match',
-      text: 'A fine partita apri il referto, inserisci staff e raccogli le firme dei capitani.',
+      text: 'A fine partita apri il referto e raccogli le firme dei capitani.',
     },
     {
       selector: null,
@@ -1689,8 +1658,35 @@ function offerLiveWelcome() {
   if (!shown && !getDeviceInfo().isNamed) promptDeviceLabel().catch(() => null);
 }
 
+const GUIDA_MODE = new URLSearchParams(window.location.search).get('guida') === '1';
+
+function backTarget() {
+  return GUIDA_MODE ? 'palestra.html' : 'admin';
+}
+
+function renderGuidaBanner() {
+  if (!GUIDA_MODE || document.getElementById('live-guida')) return;
+  const banner = document.createElement('section');
+  banner.id = 'live-guida';
+  banner.className = 'live-guida';
+  banner.innerHTML = `<div class="palestra-row"><strong><i class="fa-solid fa-person-chalkboard" aria-hidden="true"></i> Procedura guidata</strong>
+    <a class="btn btn-ghost btn-compact" href="palestra.html"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Torna alla palestra</a></div>
+    <ol>
+      <li>Spunta le <strong>presenze</strong> di chi gioca.</li>
+      <li>Segna i punti con <strong>+1</strong> (o +2/+3) sotto la squadra che segna; <strong>-1</strong> corregge.</li>
+      <li>A fine partita premi <strong>Chiudi partita</strong> (bandierina), fai firmare i capitani e premi <strong>Conferma risultato</strong>.</li>
+    </ol>`;
+  const shell = document.querySelector('.live-shell');
+  shell?.insertBefore(banner, shell.firstElementChild?.nextSibling || null);
+  const back = document.getElementById('btn-back-admin');
+  if (back) {
+    back.title = 'Torna alla palestra';
+    back.setAttribute('aria-label', 'Torna alla palestra');
+  }
+}
+
 async function init() {
-  const guard = await requireAdmin({ redirectTo: './' });
+  const guard = await requireAdmin({ redirectTo: GUIDA_MODE ? './?accedi=palestra' : './' });
   if (!guard.allowed) return;
 
   state.user = guard.user;
@@ -1701,12 +1697,9 @@ async function init() {
     throw new Error('ID match mancante. Apri live da Dashboard Admin.');
   }
 
+  renderGuidaBanner();
   bindLiveControls();
   await hydrateFromDatabase();
-  if (state.admin?.ruolo === 'match_manager' && !(await canOperateMatch(state.matchId,state.admin.ruolo))) {
-    setEditable(false);
-    throw new Error('Partita non assegnata a questo segnapunti. Chiedi al Super Admin di assegnartela.');
-  }
   if (!state.offlineMode) {
     await startLockFlow();
     setupRealtime();

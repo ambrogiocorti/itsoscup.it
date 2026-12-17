@@ -1,5 +1,4 @@
 import {loadSports,loadSportConfig,listMatchesForAdmin} from './matches.js';
-import {myAssignedMatches} from './match-assignments.js';
 import {inspectExistingCalendar,calendarLocalDay} from './calendar-quality-analysis.js';
 import {proposeCalendarOptimization,saveCalendarOptimization} from './calendar-optimizer.js';
 
@@ -94,7 +93,7 @@ async function refresh(){
   const [data,config,mine]=await Promise.all([
    listMatchesForAdmin({sportId}),
    loadSportConfig(sportId),
-   role==='match_manager'?myAssignedMatches():Promise.resolve(null)
+   Promise.resolve(null)
   ]);
   if(thisJob!==job||!opened)return;
   const fixtures=mine?data.filter(m=>mine.has(Number(m.id))):data;

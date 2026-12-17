@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0a0d14" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Procedura palestra | ITSOSCup</title>
+    <link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest" />
+    <script src="/vendor/supabase-js-2.118.0/supabase.js"></script>
+    <script src="/js/theme.js?v=1"></script>
+    <link rel="stylesheet" href="/vendor/fontawesome-6.4.0/css/all.min.css"/>
+    <link rel="stylesheet" href="css/style.css?v=71"/>
+    <link rel="stylesheet" href="css/redesign.css?v=20261111" />
+    <link rel="stylesheet" href="/vendor/fonts-tabellone/fonts.css" />
+    <link rel="stylesheet" href="/css/tabellone-auto.css?v=3" />
+    <link rel="stylesheet" href="/css/tabellone-site.css?v=3" />
+    <link rel="stylesheet" href="/css/tabellone-print.css?v=2" />
+    <link rel="stylesheet" href="css/palestra.css?v=1" />
+  </head>
+  <body class="palestra-page">
+    <header class="palestra-top">
+      <a class="palestra-logo" href="./"><i class="fa-solid fa-trophy" aria-hidden="true"></i> ITSOSCup</a>
+      <span class="palestra-kicker">Procedura guidata in palestra</span>
+    </header>
+    <main class="palestra-main">
+      <ol class="palestra-steps" aria-label="Passaggi">
+        <li data-step="1">Palestra</li><li data-step="2">Squadre</li><li data-step="3">Partita</li><li data-step="4">Fine</li>
+      </ol>
+
+      <section class="palestra-card" id="step-login" hidden>
+        <h1>1. Accedi</h1>
+        <p>Per segnare i punti serve l'account dei tornei (email e password che ti ha dato il docente). Dopo l'accesso torni qui da solo.</p>
+        <a class="btn btn-primary palestra-big" href="./?accedi=palestra"><i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i> Vai all'accesso</a>
+      </section>
+
+      <section class="palestra-card" id="step-gym" hidden>
+        <h1>In quale palestra sei?</h1>
+        <p>Scegli la palestra in cui ti trovi. Vedrai solo le partite di oggi di quella palestra, in ordine.</p>
+        <div class="palestra-gyms" id="gym-buttons"></div>
+      </section>
+
+      <section class="palestra-card" id="step-match" hidden>
+        <div class="palestra-row">
+          <h1 id="match-title">Prossima partita</h1>
+          <button class="btn btn-ghost" type="button" id="btn-change-gym"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Cambia palestra</button>
+        </div>
+        <p id="day-note" class="palestra-note"></p>
+        <div id="next-match"></div>
+        <details class="palestra-help">
+          <summary>Come si segna una partita? (leggi una volta)</summary>
+          <ol>
+            <li><strong>Squadre:</strong> se una squadra non ha ancora i nomi, scrivili qui sotto (uno per riga) e scegli il capitano.</li>
+            <li><strong>Avvia:</strong> premi <em>Apri e segna la partita</em>.</li>
+            <li><strong>Presenze:</strong> spunta la casella accanto a chi gioca davvero.</li>
+            <li><strong>Punti:</strong> usa i pulsanti <em>+1</em> (e <em>+2</em>/<em>+3</em> nel basket) sotto il nome della squadra che segna. Se sbagli, premi <em>-1</em>.</li>
+            <li><strong>Fine:</strong> premi la bandierina a scacchi in alto, fai firmare i due capitani sullo schermo e premi <em>Conferma risultato</em>.</li>
+            <li><strong>Avanti:</strong> premi <em>Torna alla palestra</em>: compare la partita successiva.</li>
+          </ol>
+          <p>Senza Internet: premi la stampante in alto per il referto di carta e scrivi a mano il risultato.</p>
+        </details>
+        <h2 class="palestra-sub">Tutte le partite di oggi</h2>
+        <ol id="day-list" class="palestra-list"></ol>
+      </section>
+
+      <p id="status" class="palestra-status" role="status" aria-live="polite"></p>
+    </main>
+    <script type="module" src="js/palestra-guida.js?v=1"></script>
+  </body>
+</html>
