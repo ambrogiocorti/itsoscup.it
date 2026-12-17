@@ -14,10 +14,10 @@
   "organizer": {
     "name": "Istituto di Istruzione Secondaria Superiore ITSOS Marie Curie",
     "address": "Via Masaccio 4, 20063 Cernusco sul Naviglio (MI)",
-    "taxCode": "91546890152",
+    "taxCode": "",
     "email": "MITD400008@istruzione.it",
     "pec": "MITD400008@pec.istruzione.it",
-    "dpoContact": "Luca Corbellini c/o Studio AG.I.COM. S.r.l., Via XXV Aprile 12, 20070 San Zenone al Lambro (MI), email dpo@agicomstudio.it"
+    "dpoContact": ""
   },
   "provider": {
     "name": "Ambrogio Corti",
