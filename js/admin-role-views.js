@@ -2,7 +2,7 @@
 // Backend RLS/RPC remain the security boundary; this controls which views can
 // be opened from the menu or through ?view=... in the administrative SPA.
 const ALL_VIEWS = Object.freeze([
-  'dashboard', 'operations', 'reports', 'matches', 'venues', 'archive',
+  'dashboard', 'guida', 'operations', 'reports', 'matches', 'venues', 'archive',
   'telegram', 'sports', 'teams', 'events', 'settings',
 ]);
 

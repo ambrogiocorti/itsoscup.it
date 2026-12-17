@@ -1,0 +1,50 @@
+/* Procedura guidata in palestra (palestra.html) e banner guida in live.html */
+.palestra-page { min-height: 100vh; background: var(--color-surface-soft, #f4f6fb); color: var(--color-text, #111827); }
+.palestra-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 64px 14px 20px; background: var(--color-surface, #fff); color: var(--color-text, #111827); border-bottom: 1px solid rgba(0,0,0,.08); }
+.palestra-logo { color: inherit; font-weight: 800; text-decoration: none; font-size: 1.1rem; }
+.palestra-kicker { font-size: .9rem; opacity: .85; }
+.palestra-main { max-width: 760px; margin: 0 auto; padding: 18px 16px 48px; }
+.palestra-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; list-style: none; padding: 0; margin: 0 0 16px; counter-reset: pstep; }
+.palestra-steps li { counter-increment: pstep; text-align: center; padding: 8px 4px; border-radius: 999px; background: var(--color-surface, #fff); font-size: .85rem; font-weight: 600; opacity: .6; border: 1px solid rgba(0,0,0,.08); }
+.palestra-steps li::before { content: counter(pstep) ". "; }
+.palestra-steps li.is-current { opacity: 1; background: var(--color-primary, #2563eb); color: #fff; border-color: transparent; }
+.palestra-card { background: var(--color-surface, #fff); border-radius: 16px; padding: 20px; box-shadow: 0 6px 24px rgba(0,0,0,.08); margin-bottom: 16px; }
+.palestra-card h1, .palestra-card h2 { font-size: 1.4rem; margin: 0 0 8px; }
+.palestra-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.palestra-note { color: var(--color-text-soft, #4b5563); margin: 4px 0 14px; }
+.palestra-big { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 64px; font-size: 1.2rem; font-weight: 800; border-radius: 14px; margin-top: 12px; text-decoration: none; }
+.palestra-gyms { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
+.palestra-gym { min-height: 96px; border-radius: 14px; border: 2px solid var(--color-primary, #2563eb); background: transparent; color: inherit; font-size: 1.25rem; font-weight: 800; cursor: pointer; padding: 12px; }
+.palestra-gym small { display: block; font-size: .85rem; font-weight: 500; opacity: .75; margin-top: 4px; }
+.palestra-gym:hover, .palestra-gym:focus-visible { background: var(--color-primary, #2563eb); color: #fff; }
+.palestra-next { border: 2px solid var(--color-primary, #2563eb); border-radius: 14px; padding: 16px; }
+.palestra-when { font-weight: 700; color: var(--color-primary, #2563eb); margin-bottom: 8px; }
+.palestra-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.palestra-team { border-radius: 12px; padding: 12px; border: 1px solid rgba(0,0,0,.1); }
+.palestra-team.is-ok { background: rgba(22,163,74,.08); border-color: rgba(22,163,74,.4); }
+.palestra-team.is-missing { background: rgba(234,179,8,.10); border-color: rgba(234,179,8,.5); }
+.palestra-team h3, .palestra-next h2 { margin: 0 0 6px; font-size: 1.05rem; }
+.palestra-roster textarea { width: 100%; min-height: 120px; font: inherit; padding: 8px; border-radius: 8px; border: 1px solid rgba(0,0,0,.2); box-sizing: border-box; }
+.palestra-roster select { width: 100%; margin: 6px 0; padding: 8px; border-radius: 8px; }
+.palestra-roster textarea.is-error, .palestra-roster select.is-error { border-color: var(--color-danger, #dc2626); }
+.palestra-done { text-align: center; padding: 18px; font-size: 1.15rem; font-weight: 700; }
+.palestra-help { margin-top: 18px; background: var(--color-surface-soft, #f4f6fb); border-radius: 12px; padding: 12px 14px; }
+.palestra-help summary { cursor: pointer; font-weight: 700; }
+.palestra-help li { margin: 6px 0; }
+.palestra-sub { font-size: 1.05rem; margin: 20px 0 8px; }
+.palestra-list { padding-left: 0; list-style: none; margin: 0; }
+.palestra-list li { padding: 10px 12px; border-radius: 10px; margin-bottom: 6px; background: var(--color-surface-soft, #f4f6fb); }
+.palestra-list li.is-next { outline: 2px solid var(--color-primary, #2563eb); font-weight: 700; }
+.palestra-list li.is-done { opacity: .6; text-decoration: line-through; }
+.palestra-status { text-align: center; color: var(--color-text-soft, #4b5563); }
+@media (max-width: 560px) { .palestra-teams { grid-template-columns: 1fr; } }
+
+/* Banner guida in live.html?guida=1 */
+.live-guida { margin: 8px 12px; padding: 10px 14px; border-radius: 12px; background: rgba(37,99,235,.10); border: 1px solid rgba(37,99,235,.35); font-size: .95rem; }
+.live-guida ol { margin: 6px 0 0; padding-left: 20px; }
+.live-guida .palestra-row strong { font-size: 1rem; }
+
+/* Conferma capitani con spunta (da computer) */
+.signature-canvas[hidden], .signature-confirm[hidden], [data-clear-signature][hidden] { display: none !important; }
+.signature-confirm { display: flex; align-items: center; gap: 10px; padding: 14px; border: 2px dashed rgba(37,99,235,.45); border-radius: 12px; font-weight: 600; cursor: pointer; }
+.signature-confirm input { width: 24px; height: 24px; }

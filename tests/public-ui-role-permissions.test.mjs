@@ -10,7 +10,7 @@ const homeJs = readFileSync(new URL('../js/main-index.js', import.meta.url),'utf
 const teamJs = readFileSync(new URL('../js/team-follow-ui.js', import.meta.url),'utf8');
 
 test('super admin keeps every dashboard section', () => {
-  const expected = ['dashboard','operations','reports','matches','venues','archive','telegram','sports','teams','events','settings'];
+  const expected = ['dashboard','guida','operations','reports','matches','venues','archive','telegram','sports','teams','events','settings'];
   assert.deepEqual(allowedAdminViews('super_admin'), expected);
   assert.equal(defaultAdminView('super_admin'), 'dashboard');
 });

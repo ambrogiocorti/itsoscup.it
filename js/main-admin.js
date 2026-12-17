@@ -3,6 +3,7 @@ import {initAdminJotformAssistant} from './jotform-admin-assistant.js?v=20261020
 import {initAdminPreparation} from './admin-preparation.js';
 import {initCalendarQuality,scheduleCalendarQualityRefresh,getQualityMatch} from './admin-calendar-quality.js?v=1';
 import {initRosterSeal} from './roster-seal.js';
+import { loadAdminGuida } from './admin-guida.js?v=1';
 import { computeRegiaReadiness } from './regia-readiness.js';
 import { renderTemplateEditor } from './communication-templates-editor.js';
 import { getEventPodiums, renderEventPodiumsHtml } from './honor-podiums.js';
@@ -12,7 +13,6 @@ import { printWhenReady } from './print-theme.js';
 import { initSidebarGroups, syncSidebarGroups } from './sidebar-groups.js';
 import {initAthleticsEnrollment} from './athletics-enrollment.js';
 import { allowedAdminViews, canAccessAdminView, defaultAdminView } from './admin-role-views.js';
-import { myAssignedMatches, loadEligibleOperators, getMatchOperators, assignMatchOperators } from './match-assignments.js';
 import {
   createManualMatch,
   createPlatformBackup,
@@ -23,7 +23,6 @@ import {
   generateMatchesForSport,
   generateSemifinals,
   listMatchesForAdmin,
-  loadMatchStaff,
   loadPlatformBackups,
   loadPlayersByTeam,
   loadSportConfig,
@@ -151,7 +150,7 @@ const state = {
 };
 const MOBILE_MENU_BREAKPOINT = 1024;
 const REPORT_COMPACT_KEY = 'itsoscup_report_compact';
-const ADMIN_VIEW_IDS = new Set(['dashboard', 'operations', 'reports', 'matches', 'venues', 'archive', 'telegram', 'sports', 'teams', 'events', 'settings']);
+const ADMIN_VIEW_IDS = new Set(['dashboard', 'guida', 'operations', 'reports', 'matches', 'venues', 'archive', 'telegram', 'sports', 'teams', 'events', 'settings']);
 
 function canOpenAdminView(viewId) {
   return ADMIN_VIEW_IDS.has(viewId) && canAccessAdminView(state.admin?.ruolo, viewId);
@@ -570,7 +569,6 @@ function buildMatchActionItems(match) {
     actions.push(`<button class="match-action-item" data-action="start-live" data-id="${match.id}" type="button"><i class="fa-solid fa-play"></i><span>Apri partita</span></button>`);
     if (canManageAll(state.admin?.ruolo)) actions.push(`<button class="match-action-item" data-action="edit-match" data-id="${match.id}" type="button"><i class="fa-solid fa-pen"></i><span>Modifica</span></button>`);
   }
-  if (canManageAll(state.admin?.ruolo)) actions.push(`<button class="match-action-item" data-action="assign-match-staff" data-id="${match.id}" type="button"><i class="fa-solid fa-user-check"></i><span>Assegna segnapunti</span></button>`);
   if (isFinished) {
     actions.push(`<button class="match-action-item" data-action="download-match-report" data-id="${match.id}" type="button"><i class="fa-solid fa-file-pdf"></i><span>Scarica referto</span></button>`);
     if (canManageAll(state.admin?.ruolo)) {
@@ -584,21 +582,6 @@ function buildMatchActionItems(match) {
   }
 
   return actions;
-}
-
-async function openAssignmentDialog(matchId) {
-  if (!canManageAll(state.admin?.ruolo)) return;
-  const match = state.adminMatches.find(m=>Number(m.id)===Number(matchId));
-  if (!match) throw new Error('Partita non trovata');
-  const [operators, assigned] = await Promise.all([loadEligibleOperators(),getMatchOperators(matchId)]);
-  getEl('assign-match-id').value=String(matchId);
-  getEl('assign-match-label').textContent=getMatchTeamsLabel(match);
-  for (const [role,elid] of [['scorekeeper','assign-match-scorekeeper'],['supervisor','assign-match-supervisor']]) {
-    const control=getEl(elid);
-    control.innerHTML='<option value="">Da assegnare</option>'+operators.map(a=>`<option value="${escapeHtml(a.id)}">${escapeHtml(a.nome || a.email || 'Operatore')} (${escapeHtml(a.email||'')})</option>`).join('');
-    control.value=assigned.find(a=>a.role===role)?.admin_id||'';
-  }
-  openModal('modal-assign-match-staff');
 }
 
 function renderMatchActionsMenu(match) {
@@ -771,7 +754,6 @@ function buildMatchReportModel(match, reportData) {
     awayPlayers,
     stats: [...statsByPlayer.values()],
     signatures: ['home', 'away'].map((side) => reportData.signaturesByMatchSide.get(`${Number(match.id)}:${side}`)).filter(Boolean),
-    staff: ['referee', 'scorekeeper', 'field_manager', 'supervisor'].map((role) => reportData.staffByMatchRole.get(`${Number(match.id)}:${role}`)).filter(Boolean),
     eventLog: storedEvents.length ? storedEvents : snapshotEvents,
     eventLogUnavailable: reportData.eventsUnavailable && !snapshotEvents.length,
     notes: match.live_payload?.offline_notes ?? '',
@@ -1489,6 +1471,7 @@ async function switchView(viewId, { fromNavigation = false } = {}) {
   else window.history.pushState({ view: viewId }, '', url);
 
   if (viewId === 'dashboard') loadDashboardStats();
+  if (viewId === 'guida') await loadAdminGuida();
   if (viewId === 'operations') await loadRegiaOperations();
   if (viewId === 'sports') loadSportsTable();
   if (viewId === 'teams') {
@@ -1589,6 +1572,12 @@ function applyRolePermissions() {
   });
 
   // Hide the entire list item so restricted roles do not see empty menu gaps.
+  document.querySelectorAll('[data-guida-link]').forEach((link) => {
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      switchView('guida').catch((error) => showToast(error.message, 'error'));
+    });
+  });
   document.querySelectorAll('.sidebar-link[data-view]').forEach((button) => {
     const permitted = allowed.has(button.dataset.view);
     button.classList.toggle('hidden', !permitted);
@@ -2723,10 +2712,6 @@ async function loadMatchesTable() {
   };
 
   let rows = await listMatchesForAdmin(filters);
-  if (state.admin?.ruolo === 'match_manager') {
-    const mine = await myAssignedMatches();
-    rows = rows.filter(match => mine.has(Number(match.id)));
-  }
   const statusFilter = String(filters.status ?? 'all');
   state.adminMatches = statusFilter === 'all'
     ? rows
@@ -2784,10 +2769,6 @@ function openMatchDetail(matchId) {
         <div><dt>Postazione</dt><dd>${escapeHtml(match.assigned_device?.label ?? match.assigned_device_id ?? 'Non assegnata')}</dd></div>
         <div><dt>Note</dt><dd>${escapeHtml(match.schedule_notes || '-')}</dd></div>
       </dl>
-      <section class="match-detail-staff">
-        <h3>Staff partita</h3>
-        <div id="match-detail-staff-list" class="staff-chip-grid"><div class="empty-state">Caricamento staff...</div></div>
-      </section>
       <section class="match-detail-operations">
         <div class="match-detail-section-head">
           <h3>Stato e check-in</h3>
@@ -2816,7 +2797,6 @@ function openMatchDetail(matchId) {
     </div>
   `;
   openModal('modal-match-detail');
-  renderMatchDetailStaff(match.id).catch(() => undefined);
   renderMatchDetailOperations(match).catch((error) => {
     const target = getEl('match-detail-checkins');
     if (target) target.innerHTML = `<div class="empty-state">${escapeHtml(error.message)}</div>`;
@@ -4082,42 +4062,10 @@ async function populateMatchTeams(sportId) {
   awaySelect.disabled = false;
 }
 
-async function renderMatchDetailStaff(matchId) {
-  const target = getEl('match-detail-staff-list');
-  if (!target) return;
-
-  try {
-    const staff = await loadMatchStaff(matchId);
-    const items = [
-      ['Arbitro', staff.referee?.name],
-      ['Segnapunti', staff.scorekeeper?.name],
-      ['Responsabile campo', staff.field_manager?.name],
-      ['Docente supervisore', staff.supervisor?.name],
-    ];
-
-    target.innerHTML = items
-      .map(
-        ([label, value]) => `
-        <div class="staff-chip">
-          <span>${escapeHtml(label)}</span>
-          <strong>${escapeHtml(value || 'Da assegnare')}</strong>
-        </div>
-      `
-      )
-      .join('');
-  } catch (error) {
-    target.innerHTML = `<div class="empty-state">${escapeHtml(error.message)}</div>`;
-  }
-}
-
 function getCheckinDefinitions(match) {
   return [
     { role: 'home_team', label: `Capitano ${match?.home?.name ?? 'casa'}`, teamId: match?.home_team_id },
     { role: 'away_team', label: `Capitano ${match?.away?.name ?? 'ospite'}`, teamId: match?.away_team_id },
-    { role: 'referee', label: 'Arbitro', teamId: null },
-    { role: 'scorekeeper', label: 'Segnapunti', teamId: null },
-    { role: 'field_manager', label: 'Responsabile campo', teamId: null },
-    { role: 'supervisor', label: 'Docente supervisore', teamId: null },
   ];
 }
 
@@ -5416,19 +5364,6 @@ function bindCoreActions() {
     event.currentTarget.disabled = true;
     initAdminJotformAssistant();
   });
-  getEl('form-assign-match-staff')?.addEventListener('submit', async event => {
-    event.preventDefault();
-    if (!canManageAll(state.admin?.ruolo)) return;
-    const submit=event.target.querySelector('[type=submit]');
-    if(submit) submit.disabled=true;
-    try {
-      await assignMatchOperators(getEl('assign-match-id').value, getEl('assign-match-scorekeeper').value, getEl('assign-match-supervisor').value);
-      closeModal('modal-assign-match-staff');
-      showToast('Segnapunti e supervisore assegnati.','success');
-      await loadMatchesTable();
-    } catch(error) { showToast(error.message,'error'); }
-    finally { if(submit)submit.disabled=false; }
-  });
   bindRankingRulesDrag();
   bindReportDensityToggle();
 
@@ -5872,7 +5807,6 @@ function bindCoreActions() {
 
     closeMatchActionMenus();
     if (action === 'start-live') return goToLive(id);
-    if (action === 'assign-match-staff') { openAssignmentDialog(id).catch(error=>showToast(error.message,'error'));return; }
     if (action === 'edit-match') {
       const match = state.adminMatches.find((item) => Number(item.id) === id);
       if (match) {

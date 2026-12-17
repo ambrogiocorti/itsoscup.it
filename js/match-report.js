@@ -10,7 +10,6 @@ const dateTime = (value) => {
 };
 const duration = (value) => `${Math.floor(number(value) / 60)}:${String(Math.floor(number(value) % 60)).padStart(2, '0')}`;
 const eventLabels = { score: 'Punto / rete', presence: 'Presenza', foul: 'Fallo', yellow_card: 'Giallo', red_card: 'Rosso', two_minute: 'Esclusione 2 minuti', seven_meter: 'Tiro da 7 metri', timeout: 'Timeout', substitution: 'Sostituzione', period: 'Periodo / set', note: 'Nota', timer_start: 'Avvio cronometro', timer_stop: 'Pausa cronometro', timer_set: 'Correzione tempo' };
-const staffLabels = [['referee', 'Arbitro'], ['scorekeeper', 'Segnapunti'], ['field_manager', 'Responsabile campo'], ['supervisor', 'Docente supervisore']];
 
 export const MATCH_REPORT_CSS = `
 @page { size: A4 portrait; margin: 10mm; }
@@ -254,7 +253,7 @@ export function renderMatchReport(input) {
       <div class="match-report-brand"><strong>ITSOS<span>Cup</span></strong><span class="match-report-kicker">${escape(modeLabel)} · #${escape(match.id || model.matchId || '-')}</span></div>
       <header class="match-report-heading"><div><h1>${escape(title)}</h1><p>${escape(match.sport?.name || 'Torneo')} · ${escape(match.round_name || 'Fase da definire')}</p></div><div class="match-report-score">${score}<small>${paper ? 'Risultato finale' : model.mode === 'final' ? 'Risultato finale' : 'Risultato corrente'}</small></div></header>
       <section class="match-report-meta" aria-label="Dati della partita">${[['Campo', match.venue?.name || 'Da definire'], ['Inizio previsto', dateTime(match.scheduled_start)], ['Fine prevista', dateTime(match.scheduled_end)], ['Chiusura', paper ? '________________' : match.finished_at ? dateTime(match.finished_at) : 'Da confermare'], ['Durata / periodo', paper ? '________ / ________' : `${duration(payload.duration ?? match.duration)} · ${phase} ${number(payload.quarter || 1)}`], ['Timeout casa / ospite', paper ? '________ / ________' : `${number(payload.timeouts?.home)} / ${number(payload.timeouts?.away)}`]].map(([label, value]) => `<div><span>${label}</span><strong>${escape(value)}</strong></div>`).join('')}</section>
-      <section class="match-report-staff" aria-label="Personale di gara">${staffLabels.map(([key, label]) => `<div><span>${label}</span><strong>${escape(model.staff[key] || (paper ? '________________' : 'Da indicare'))}</strong></div>`).join('')}</section>
+
       <div class="match-report-rosters">${renderRoster(model, 'home')}${renderRoster(model, 'away')}</div>
       <p class="match-report-legend"><strong>Legenda:</strong> nome in grassetto = capitano · X = presente · <span class="match-report-mvp" aria-hidden="true">&#9733;</span> = MVP${paper ? ' (selezionare accanto al nome)' : ''} · cella presenza vuota = ${paper ? 'assente o da compilare' : 'assente'}.</p>
       ${paper ? '' : outOfSchemeSanctions(model)}
