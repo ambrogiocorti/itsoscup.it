@@ -9,7 +9,7 @@ const dateTime = (value) => {
   return new Intl.DateTimeFormat('it-IT', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Rome' }).format(new Date(value));
 };
 const duration = (value) => `${Math.floor(number(value) / 60)}:${String(Math.floor(number(value) % 60)).padStart(2, '0')}`;
-const eventLabels = { score: 'Punto / rete', presence: 'Presenza', foul: 'Fallo', yellow_card: 'Giallo', red_card: 'Rosso', two_minute: 'Esclusione 2 minuti', seven_meter: 'Tiro da 7 metri', timeout: 'Timeout', substitution: 'Sostituzione', period: 'Periodo / set', note: 'Nota', timer_start: 'Avvio cronometro', timer_stop: 'Pausa cronometro', timer_set: 'Correzione tempo' };
+const eventLabels = { score: 'Punto / rete', presence: 'Presenza', foul: 'Fallo', yellow_card: 'Giallo', red_card: 'Rosso', two_minute: 'Esclusione 2 minuti', seven_meter: 'Tiro da 7 metri', timeout: 'Timeout', substitution: 'Sostituzione', period: 'Periodo / set', note: 'Nota', timer_start: 'Avvio cronometro', timer_stop: 'Pausa cronometro', timer_set: 'Correzione tempo', score_correction: 'Correzione punteggio', match_start: 'Inizio partita', match_end: 'Fine partita' };
 
 export const MATCH_REPORT_CSS = `
 @page { size: A4 portrait; margin: 10mm; }

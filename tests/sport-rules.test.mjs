@@ -54,3 +54,10 @@ test('volleyball sets are not timed and the period clock restarts on the next pe
  assert.match(live,/if \(next !== state\.quarter\) state\.periodStart = state\.duration;/);
  assert.match(live,/period_start: state\.periodStart/);
 });
+
+test('match chronology fills itself from live actions',()=>{
+ const live=read('js/main-live.js');
+ for(const type of ['score','score_correction','period','match_start','foul','yellow_card','red_card','timeout','match_end'])
+  assert.match(live,new RegExp(`logAutoEvent\\('${type}'`),type);
+ assert.match(read('js/main-admin.js'),/eventLog: snapshotEvents\.length \? snapshotEvents : storedEvents/);
+});

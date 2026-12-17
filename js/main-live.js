@@ -407,7 +407,9 @@ function getPlayerById(playerId) {
 
 function renderLiveEventControls() {
   const enabled = isAdvancedLiveEventsEnabled();
-  getEl('live-events-card')?.classList.toggle('hidden', !enabled);
+  // La cronologia automatica si vede sempre; il modulo per eventi a mano solo con gli eventi avanzati.
+  getEl('live-events-card')?.classList.remove('hidden');
+  document.querySelector('#live-events-card .live-event-form')?.classList.toggle('sport-off', !enabled);
   if (!enabled) return;
 
   const teamSelect = getEl('live-event-team');
@@ -432,6 +434,32 @@ function renderLiveEventControls() {
     players.map((player) => `<option value="${player.id}">${escapeHtml(player.full_name)}</option>`).join('');
 }
 
+// Cronologia automatica: ogni azione del live (punti, falli, cartellini, timeout,
+// inizio partita e cambio periodo) aggiunge una riga con il minuto e il parziale.
+function getCurrentMinute() {
+  return Math.floor(Math.max(0, Number(state.duration) || 0) / 60) + 1;
+}
+
+function logAutoEvent(type, { team = null, playerId = null, notes = '' } = {}) {
+  const teamId = team === 'home' ? state.match?.home_team_id : team === 'away' ? state.match?.away_team_id : null;
+  const player = playerId ? getPlayerById(playerId) : null;
+  state.eventLog.push({
+    event_type: type,
+    auto: true,
+    team_id: teamId ?? player?.team_id ?? null,
+    team_name: getTeamNameById(teamId ?? player?.team_id) ?? null,
+    player_id: playerId ?? null,
+    player_name: player?.full_name ?? null,
+    minute: getCurrentMinute(),
+    period: state.quarter,
+    home_score: state.homeScore,
+    away_score: state.awayScore,
+    notes,
+    created_at: new Date().toISOString(),
+  });
+  renderLiveEvents();
+}
+
 function formatLiveEventType(type) {
   const labels = {
     score: 'Punto/Rete',
@@ -443,6 +471,10 @@ function formatLiveEventType(type) {
     two_minute: 'Esclusione 2 minuti',
     seven_meter: 'Tiro da 7 metri',
     note: 'Nota',
+    score_correction: 'Correzione punteggio',
+    match_start: 'Inizio partita',
+    period: 'Nuovo periodo',
+    match_end: 'Fine partita',
   };
   return labels[type] ?? type;
 }
@@ -472,6 +504,8 @@ function normalizePersistedLiveEvent(event) {
 async function hydratePersistedLiveEvents() {
   if (!isAdvancedLiveEventsEnabled() || state.offlineMode) return;
   try {
+    // Il registro salvato nel live (con gli eventi automatici) ha la precedenza.
+    if (state.eventLog.length) return;
     const rows = await loadLiveMatchEvents(state.matchId);
     if (rows.length) {
       state.eventLog = rows.map(normalizePersistedLiveEvent);
@@ -518,7 +552,8 @@ async function addLiveEventFromForm() {
         ? state.match.away?.name ?? 'Ospite'
         : null;
   const player = getPlayerById(playerId);
-  const minuteValue = Number(getEl('live-event-minute')?.value || 0);
+  const minuteRaw = getEl('live-event-minute')?.value;
+  const minuteValue = minuteRaw === '' || minuteRaw == null ? getCurrentMinute() : Number(minuteRaw);
 
   const selectedType=getEl('live-event-type')?.value??'note';
   if(['two_minute','seven_meter'].includes(selectedType)){
@@ -944,10 +979,17 @@ function updateScore(team, delta) {
   if (!state.editable) return;
 
   if (delta > 0) state.clockStarted = true;
+  const before = team === 'home' ? state.homeScore : state.awayScore;
   if (team === 'home') {
     state.homeScore = Math.max(0, state.homeScore + delta);
   } else {
     state.awayScore = Math.max(0, state.awayScore + delta);
+  }
+  const applied = (team === 'home' ? state.homeScore : state.awayScore) - before;
+  if (applied > 0) {
+    logAutoEvent('score', { team, notes: isBasketMatch() ? `+${applied}` : '' });
+  } else if (applied < 0) {
+    logAutoEvent('score_correction', { team, notes: String(applied) });
   }
 
   renderHeader();
@@ -959,7 +1001,9 @@ function nextQuarter() {
   const next = Math.min(getPeriods(), state.quarter + 1);
   // Il cronometro del nuovo periodo riparte da qui: il tempo totale resta visibile.
   if (next !== state.quarter) state.periodStart = state.duration;
+  const changed = next !== state.quarter;
   state.quarter = next;
+  if (changed) logAutoEvent('period', { notes: `${getPeriodLabel(getSportType())} ${next}` });
   renderHeader();
   autosaveSnapshot();
 }
@@ -984,7 +1028,10 @@ function startTimer() {
   }
   const firstStart = !state.clockStarted;
   state.clockStarted = true;
-  if (firstStart) autosaveSnapshot();
+  if (firstStart) {
+    if (!state.eventLog.some((event) => event.event_type === 'match_start')) logAutoEvent('match_start');
+    autosaveSnapshot();
+  }
   state.timerInterval = window.setInterval(() => {
     if (getPeriods() > 1 && quarterLimit > 0 && periodElapsed() >= quarterLimit) {
       stopTimer();
@@ -1053,6 +1100,7 @@ function addFoul(playerId) {
     entry.played = true;
     entry.is_mvp_vote = false;
   }
+  logAutoEvent('foul', { playerId, notes: `${entry.fouls}° fallo${entry.fouls >= maxFouls ? ' · espulso' : ''}` });
   renderRosters();
 
   if (entry.fouls >= maxFouls) {
@@ -1069,6 +1117,7 @@ function addYellowCard(playerId) {
   if (isPlayerExpelled(entry)) return;
   const maxYellowCards = getMaxYellowCards();
   entry.yellow_cards = Math.min(maxYellowCards, Number(entry.yellow_cards ?? 0) + 1);
+  logAutoEvent('yellow_card', { playerId, notes: entry.yellow_cards >= maxYellowCards ? 'Espulso' : '' });
   if (entry.yellow_cards >= maxYellowCards) {
     entry.played = true;
     entry.is_mvp_vote = false;
@@ -1085,6 +1134,7 @@ function addRedCard(playerId) {
   if (isPlayerExpelled(entry)) return;
   const maxRedCards = getMaxRedCards();
   entry.red_cards = Math.min(maxRedCards, Number(entry.red_cards ?? 0) + 1);
+  logAutoEvent('red_card', { playerId, notes: 'Espulso' });
   entry.played = true;
   entry.is_mvp_vote = false;
   renderRosters();
@@ -1093,7 +1143,7 @@ function addRedCard(playerId) {
 }
 
 function useTimeout(team) {
-  if (!state.editable || !isBasketMatch()) return;
+  if (!state.editable) return;
   const limit = getTimeoutLimit();
   if (limit <= 0) return;
   const current = Number(state.timeouts?.[team] ?? 0);
@@ -1102,6 +1152,7 @@ function useTimeout(team) {
     return;
   }
   state.timeouts[team] = current + 1;
+  logAutoEvent('timeout', { team, notes: `${current + 1}° timeout` });
   renderHeader();
   autosaveSnapshot();
 }
@@ -1312,6 +1363,7 @@ async function submitFinalizationWithSignatures() {
   }
 
   stopTimer();
+  if (!state.eventLog.some((event) => event.event_type === 'match_end')) logAutoEvent('match_end');
 
   const result = await finalizeLiveMatch({
     matchId: state.matchId,
@@ -1675,8 +1727,8 @@ function startLiveTour({ force = false } = {}) {
     },
     {
       selector: '#live-events-card',
-      title: 'Cronologia opzionale',
-      text: 'Se attivata dalle impostazioni, qui registri eventi minuto per minuto, sostituzioni e andamento progressivo.',
+      title: 'Cronologia partita',
+      text: 'Si compila da sola: inizio, punti, falli, cartellini, timeout e cambi di periodo con minuto e parziale. Con gli eventi avanzati attivi puoi aggiungere anche sostituzioni e note.',
     },
     {
       selector: '#btn-finalize-match',
