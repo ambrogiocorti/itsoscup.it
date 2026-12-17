@@ -40,6 +40,7 @@ export const SPORT_RULES = {
     scoreSteps: [1],
     scoreUnit: 'Punti',
     period: { label: 'Set', count: 3 },
+    timedPeriods: false, // i set finiscono a punti, non a tempo
     timeouts: 2,
     fouls: false,
     cards: false,

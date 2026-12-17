@@ -45,6 +45,7 @@ const state = {
   timeouts: { home: 0, away: 0 },
   quarter: 1,
   duration: 0,
+  periodStart: 0,
   timerInterval: null,
   lockRefreshInterval: null,
   lockVersion: 0,
@@ -599,6 +600,7 @@ function buildLivePayload() {
     },
     duration: state.duration,
     quarter: state.quarter,
+    period_start: state.periodStart,
     stats_snapshot: buildStatsPayload(),
     event_log: state.eventLog,
     clock_started: Boolean(state.clockStarted),
@@ -668,6 +670,7 @@ function applyEmergencyDraft(draft) {
   };
   state.duration = Number(payload.duration ?? state.duration);
   state.quarter = Number(payload.quarter ?? state.quarter);
+  state.periodStart = Number(payload.period_start ?? state.periodStart ?? 0);
   state.eventLog = Array.isArray(payload?.event_log) ? payload.event_log : state.eventLog;
 
   const snapshotStats = Array.isArray(payload?.stats_snapshot) ? payload.stats_snapshot : [];
@@ -710,6 +713,7 @@ function hydrateFromLiveCache(cacheEntry) {
   state.awayScore = Number(payload.away_score ?? state.match?.away_score ?? 0);
   state.duration = Number(payload.duration ?? state.match?.duration ?? 0);
   state.quarter = Number(payload.quarter ?? state.match?.quarter ?? 1);
+  state.periodStart = Number(payload.period_start ?? 0);
   state.timeouts = {
     home: Number(payload?.timeouts?.home ?? 0),
     away: Number(payload?.timeouts?.away ?? 0),
@@ -915,6 +919,7 @@ function applyRemoteMatchUpdate(nextMatch) {
   };
   state.duration = Number(payload.duration ?? nextMatch.duration ?? state.duration);
   state.quarter = Number(payload.quarter ?? nextMatch.quarter ?? state.quarter);
+  state.periodStart = Number(payload.period_start ?? state.periodStart ?? 0);
   state.eventLog = Array.isArray(payload?.event_log) ? payload.event_log : state.eventLog;
   state.lockVersion = Number(nextMatch.lock_version ?? state.lockVersion);
   const snapshotStats = Array.isArray(payload?.stats_snapshot) ? payload.stats_snapshot : [];
@@ -951,7 +956,10 @@ function updateScore(team, delta) {
 
 function nextQuarter() {
   if (!state.editable || getPeriods() <= 1) return;
-  state.quarter = Math.min(getPeriods(), state.quarter + 1);
+  const next = Math.min(getPeriods(), state.quarter + 1);
+  // Il cronometro del nuovo periodo riparte da qui: il tempo totale resta visibile.
+  if (next !== state.quarter) state.periodStart = state.duration;
+  state.quarter = next;
   renderHeader();
   autosaveSnapshot();
 }
@@ -965,12 +973,20 @@ function prevQuarter() {
 
 function startTimer() {
   if (!state.editable || state.timerInterval) return;
-  const quarterLimit = Math.max(0, Number(state.config?.quarter_duration_sec ?? 0));
+  // Limite di tempo per periodo solo negli sport a tempo (non nella pallavolo, dove i set finiscono a punti).
+  const quarterLimit = getSportRules(getSportType()).timedPeriods === false
+    ? 0
+    : Math.max(0, Number(state.config?.quarter_duration_sec ?? 0));
+  const periodElapsed = () => state.duration - Math.min(state.periodStart || 0, state.duration);
+  if (getPeriods() > 1 && quarterLimit > 0 && periodElapsed() >= quarterLimit) {
+    showToast(`Tempo del ${getPeriodLabel(getSportType()).toLowerCase()} terminato: passa al ${getPeriodLabel(getSportType()).toLowerCase()} successivo.`, 'error');
+    return;
+  }
   const firstStart = !state.clockStarted;
   state.clockStarted = true;
   if (firstStart) autosaveSnapshot();
   state.timerInterval = window.setInterval(() => {
-    if (getPeriods() > 1 && quarterLimit > 0 && state.duration >= quarterLimit) {
+    if (getPeriods() > 1 && quarterLimit > 0 && periodElapsed() >= quarterLimit) {
       stopTimer();
       showToast(`Tempo del ${getPeriodLabel(getSportType()).toLowerCase()} terminato.`, 'success');
       return;
@@ -992,6 +1008,7 @@ function resetTimer() {
   if (!state.editable) return;
   stopTimer();
   state.duration = 0;
+  state.periodStart = 0;
   getEl('live-timer').textContent = formatDuration(0);
   autosaveSnapshot();
 }
@@ -1514,6 +1531,7 @@ async function hydrateFromDatabase() {
   state.awayScore = Number(payload.away_score ?? match.away_score ?? 0);
   state.duration = Number(payload.duration ?? match.duration ?? 0);
   state.quarter = Number(payload.quarter ?? match.quarter ?? 1);
+  state.periodStart = Number(payload.period_start ?? 0);
   state.timeouts = {
     home: Number(payload?.timeouts?.home ?? 0),
     away: Number(payload?.timeouts?.away ?? 0),

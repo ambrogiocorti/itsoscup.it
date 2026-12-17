@@ -46,3 +46,11 @@ test('match status is automatic',()=>{
  assert.match(sql,/new\.operational_status := 'official'/);
  assert.match(sql,/itsos-match-reminders/);
 });
+
+test('volleyball sets are not timed and the period clock restarts on the next period',()=>{
+ assert.equal(getSportRules('pallavolo').timedPeriods,false);
+ assert.notEqual(getSportRules('basket').timedPeriods,false);
+ const live=read('js/main-live.js');
+ assert.match(live,/if \(next !== state\.quarter\) state\.periodStart = state\.duration;/);
+ assert.match(live,/period_start: state\.periodStart/);
+});
