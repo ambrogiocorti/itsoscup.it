@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {getSportRules,applySportDefaults,getPeriodCount} from '../js/sport-rules.js';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+
+test('score buttons follow the sport',()=>{
+ assert.deepEqual(getSportRules('calcio').scoreSteps,[1]);
+ assert.deepEqual(getSportRules('pallamano').scoreSteps,[1]);
+ assert.deepEqual(getSportRules('pallavolo').scoreSteps,[1]);
+ assert.deepEqual(getSportRules('basket').scoreSteps,[1,2,3]);
+});
+
+test('timeouts, fouls, cards and periods follow the sport',()=>{
+ assert.equal(getSportRules('calcio').timeouts,0);
+ assert.ok(getSportRules('basket').timeouts>0);
+ assert.ok(getSportRules('pallavolo').timeouts>0);
+ assert.equal(getSportRules('basket').fouls,true);
+ assert.equal(getSportRules('calcio').cards,true);
+ assert.equal(getSportRules('pallavolo').cards,false);
+ assert.equal(getSportRules('pallavolo').period.label,'Set');
+ assert.equal(getSportRules('basket').period.label,'Quarto');
+});
+
+test('saved tournament config wins over sport defaults',()=>{
+ const base={timeouts_per_team:2,quarters_count:4};
+ assert.equal(applySportDefaults('calcio',base,false).timeouts_per_team,0);
+ assert.equal(applySportDefaults('calcio',base,true).timeouts_per_team,2);
+ assert.equal(getPeriodCount('calcio',applySportDefaults('calcio',base,false)),2);
+});
+
+test('sport visibility does not use the class that setEditable resets',()=>{
+ const live=read('js/main-live.js');
+ assert.match(live,/classList\.toggle\('sport-off', delta > 0 && !rules\.scoreSteps\.includes\(delta\)\)/);
+ assert.doesNotMatch(live,/\[data-score-delta="2"\], \[data-score-delta="3"\]/);
+ assert.match(read('css/style.css'),/\.sport-off \{\n  display: none !important;/);
+});
+
+test('match status is automatic',()=>{
+ const live=read('js/main-live.js'),admin=read('js/main-admin.js'),sql=read('sql/068_stato_automatico_e_notifiche.sql');
+ assert.match(live,/clock_started: Boolean\(state\.clockStarted\)/);
+ assert.match(live,/state\.phase = 'awaiting_signatures'/);
+ assert.doesNotMatch(admin,/match-operational-status-select/);
+ assert.doesNotMatch(admin,/Rendi ufficiale<\/button>/);
+ assert.match(sql,/new\.operational_status := 'official'/);
+ assert.match(sql,/itsos-match-reminders/);
+});

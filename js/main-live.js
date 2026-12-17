@@ -29,6 +29,7 @@ import { startTourIfNeeded } from './onboarding.js';
 import { showWelcome } from './welcome.js?v=1';
 import { debounce, escapeHtml, formatDuration, getEl, showAppConfirm, showToast } from './utils.js';
 import { printFontsLink, printWhenReady } from './print-theme.js';
+import { getSportRules, getPeriodCount, getPeriodLabel } from './sport-rules.js';
 
 const state = {
   user: null,
@@ -61,6 +62,10 @@ const state = {
   emergencyNoticeShown: false,
   undoStack: [],
   savingRemote: false,
+  // La partita risulta "in corso" solo dopo il primo Start del tempo (o il primo punto).
+  clockStarted: false,
+  // 'awaiting_signatures' mentre è aperta la conferma dei capitani.
+  phase: null,
 };
 
 registerOfflineSupport();
@@ -179,14 +184,25 @@ function isPlayerExpelled(entry) {
   const fouls = Number(entry?.fouls ?? 0);
   const yellowCards = Number(entry?.yellow_cards ?? 0);
   const redCards = Number(entry?.red_cards ?? 0);
-  if (isSoccerMatch()) {
+  const rules = getRules();
+  if (rules.cards) {
     return redCards >= getMaxRedCards() || yellowCards >= getMaxYellowCards();
   }
-  return fouls >= getMaxFouls();
+  if (rules.fouls) return fouls >= getMaxFouls();
+  return false;
+}
+
+function getRules() {
+  return getSportRules(getSportType());
 }
 
 function getTimeoutLimit() {
-  return Math.max(0, Number(state.config?.timeouts_per_team ?? 2));
+  if (getRules().timeouts <= 0) return 0;
+  return Math.max(0, Number(state.config?.timeouts_per_team ?? getRules().timeouts));
+}
+
+function getPeriods() {
+  return getPeriodCount(getSportType(), state.config);
 }
 
 function getCaptain(side) {
@@ -217,7 +233,7 @@ function renderHeader() {
   getEl('live-home-score').textContent = String(state.homeScore);
   getEl('live-away-score').textContent = String(state.awayScore);
   getEl('live-timer').textContent = formatDuration(state.duration);
-  getEl('live-quarter').textContent = isHandballMatch() ? `Tempo ${Math.min(state.quarter,2)} / 2` : `Q${state.quarter}`;
+  getEl('live-quarter').textContent = `${getPeriodLabel(getSportType())} ${Math.min(state.quarter, getPeriods())} / ${getPeriods()}`;
   getEl('live-match-title').textContent = `${state.match.home?.name ?? 'Casa'} vs ${state.match.away?.name ?? 'Ospite'}`;
   getEl('live-match-meta').textContent = `${state.match.round_name ?? '-'} · ${state.match.sport?.name ?? '-'} · ${state.match.venue?.name ?? 'Campo da definire'} · ${getScheduleLabel()}`;
   const timeoutLimit = getTimeoutLimit();
@@ -330,8 +346,8 @@ function openEmergencyPaperReport() {
 function renderRosterTable(tableId, players) {
   const tbody = document.querySelector(`#${tableId} tbody`);
   if (!tbody) return;
-  const useFouls = !isSoccerMatch();
-  const useCards = isSoccerMatch();
+  const useFouls = getRules().fouls;
+  const useCards = getRules().cards;
 
   tbody.innerHTML = players
     .map((player) => {
@@ -354,9 +370,9 @@ function renderRosterTable(tableId, players) {
       <tr data-player-id="${player.id}" class="${expelled ? 'live-player-expelled' : ''}">
         <td class="text-center"><input type="checkbox" data-action="toggle-played" ${rowState.played ? 'checked' : ''} ${playedDisabled ? 'disabled' : ''}></td>
         <td><strong>${escapeHtml(player.full_name)}</strong>${player.is_captain ? ' <span class="badge badge-warning">Capitano</span>' : ''}</td>
-        <td class="text-center ${useFouls ? '' : 'hidden'}" data-col="fouls"><span class="${foulClass}" id="foul-${player.id}">${rowState.fouls}</span></td>
+        <td class="text-center ${useFouls ? '' : 'sport-off'}" data-col="fouls"><span class="${foulClass}" id="foul-${player.id}">${rowState.fouls}</span></td>
         <td class="text-center"><button class="${mvpActive}" data-action="toggle-mvp" title="${mvpEnabled ? 'Vota MVP' : 'MVP disabilitato nelle impostazioni torneo'}" ${mvpDisabled ? 'disabled' : ''}><i class="fa-solid fa-star"></i></button></td>
-        <td class="text-center ${useCards ? '' : 'hidden'}" data-col="cards">
+        <td class="text-center ${useCards ? '' : 'sport-off'}" data-col="cards">
           <div class="live-player-cards">
             <span class="card-pill yellow">Y ${rowState.yellow_cards}/${maxYellowCards}</span>
             <span class="card-pill red">R ${rowState.red_cards}/${maxRedCards}</span>
@@ -541,33 +557,23 @@ async function addLiveEventFromForm() {
 }
 
 function applySportSpecificControls() {
-  const isBasket = isBasketMatch();
-  const isVolley = isVolleyMatch();
-  const isSoccer = isSoccerMatch();
+  // Usa la classe sport-off (non hidden): setEditable() gestisce già "hidden"
+  // e prima rimetteva in vista i pulsanti +2/+3 anche nel calcio.
+  const rules = getRules();
+  const hasPeriods = getPeriods() > 1;
+  const hasTimeouts = getTimeoutLimit() > 0;
+  getEl('live-quarter')?.classList.toggle('sport-off', !hasPeriods);
+  getEl('quarter-controls')?.classList.toggle('sport-off', !hasPeriods);
+  getEl('timeouts-controls')?.classList.toggle('sport-off', !hasTimeouts);
+  getEl('timeout-limit-label')?.classList.toggle('sport-off', !hasTimeouts);
 
-  const quarterVisible = isBasket || isHandballMatch();
-  getEl('live-quarter')?.classList.toggle('hidden', !quarterVisible);
-  getEl('quarter-controls')?.classList.toggle('hidden', !quarterVisible);
-  getEl('timeouts-controls')?.classList.toggle('hidden', !(isBasket || isHandballMatch()));
-  getEl('timeout-limit-label')?.classList.toggle('hidden', !(isBasket || isHandballMatch()));
-
-  document.querySelectorAll('[data-score-delta="2"], [data-score-delta="3"]').forEach((btn) => {
-    btn.classList.toggle('hidden', !isBasket);
-  });
-  document.querySelectorAll('[data-score-delta="-1"]').forEach((btn) => {
-    btn.classList.toggle('hidden', false);
+  document.querySelectorAll('[data-score-delta]').forEach((btn) => {
+    const delta = Number(btn.dataset.scoreDelta);
+    btn.classList.toggle('sport-off', delta > 0 && !rules.scoreSteps.includes(delta));
   });
 
-  if (isVolley) {
-    getEl('live-match-meta').textContent = `${state.match.round_name ?? '-'} · ${state.match.sport?.name ?? '-'} · ${state.match.venue?.name ?? 'Campo da definire'} · Set`;
-  } else if (isSoccer || getSportType()==='pallamano') {
-    getEl('live-match-meta').textContent = `${state.match.round_name ?? '-'} · ${state.match.sport?.name ?? '-'} · ${state.match.venue?.name ?? 'Campo da definire'} · Goal`;
-  }
-
-  const showFouls = isBasket;
-  const showCards = isSoccer || isHandballMatch();
-  document.querySelectorAll('[data-col="fouls"]').forEach((el) => el.classList.toggle('hidden', !showFouls));
-  document.querySelectorAll('[data-col="cards"]').forEach((el) => el.classList.toggle('hidden', !showCards));
+  document.querySelectorAll('[data-col="fouls"]').forEach((el) => el.classList.toggle('sport-off', !rules.fouls));
+  document.querySelectorAll('[data-col="cards"]').forEach((el) => el.classList.toggle('sport-off', !rules.cards));
 
   const isFinished = Boolean(state.match?.is_finished);
   if (isFinished) {
@@ -575,10 +581,11 @@ function applySportSpecificControls() {
     getEl('live-lock-status').className = 'lock-banner locked';
     getEl('live-lock-status').textContent = 'Match già finalizzato: modalità sola lettura.';
   }
+  const periodLabel = getPeriodLabel(getSportType());
   document.querySelectorAll('#quarter-controls button').forEach(button => {
-    button.innerHTML = isHandballMatch()
-      ? (button.id==='btn-quarter-prev' ? '<i class="fa-solid fa-chevron-left"></i> Tempo' : 'Tempo <i class="fa-solid fa-chevron-right"></i>')
-      : (button.id==='btn-quarter-prev' ? '<i class="fa-solid fa-chevron-left"></i> Quarto' : 'Quarto <i class="fa-solid fa-chevron-right"></i>');
+    button.innerHTML = button.id==='btn-quarter-prev'
+      ? `<i class="fa-solid fa-chevron-left"></i> ${periodLabel}`
+      : `${periodLabel} <i class="fa-solid fa-chevron-right"></i>`;
   });
   renderLiveEvents();
 }
@@ -594,6 +601,8 @@ function buildLivePayload() {
     quarter: state.quarter,
     stats_snapshot: buildStatsPayload(),
     event_log: state.eventLog,
+    clock_started: Boolean(state.clockStarted),
+    phase: state.phase,
     device: getDeviceInfo(),
     updated_at: new Date().toISOString(),
   };
@@ -929,6 +938,7 @@ function applyRemoteMatchUpdate(nextMatch) {
 function updateScore(team, delta) {
   if (!state.editable) return;
 
+  if (delta > 0) state.clockStarted = true;
   if (team === 'home') {
     state.homeScore = Math.max(0, state.homeScore + delta);
   } else {
@@ -940,14 +950,14 @@ function updateScore(team, delta) {
 }
 
 function nextQuarter() {
-  if (!state.editable || !(isBasketMatch() || isHandballMatch())) return;
-  state.quarter = Math.min(isHandballMatch() ? 2 : Number(state.config.quarters_count ?? 4), state.quarter + 1);
+  if (!state.editable || getPeriods() <= 1) return;
+  state.quarter = Math.min(getPeriods(), state.quarter + 1);
   renderHeader();
   autosaveSnapshot();
 }
 
 function prevQuarter() {
-  if (!state.editable || !(isBasketMatch() || isHandballMatch())) return;
+  if (!state.editable || getPeriods() <= 1) return;
   state.quarter = Math.max(1, state.quarter - 1);
   renderHeader();
   autosaveSnapshot();
@@ -956,10 +966,13 @@ function prevQuarter() {
 function startTimer() {
   if (!state.editable || state.timerInterval) return;
   const quarterLimit = Math.max(0, Number(state.config?.quarter_duration_sec ?? 0));
+  const firstStart = !state.clockStarted;
+  state.clockStarted = true;
+  if (firstStart) autosaveSnapshot();
   state.timerInterval = window.setInterval(() => {
-    if ((isBasketMatch() || isHandballMatch()) && quarterLimit > 0 && state.duration >= quarterLimit) {
+    if (getPeriods() > 1 && quarterLimit > 0 && state.duration >= quarterLimit) {
       stopTimer();
-      showToast('Tempo del quarto terminato.', 'success');
+      showToast(`Tempo del ${getPeriodLabel(getSportType()).toLowerCase()} terminato.`, 'success');
       return;
     }
     state.duration += 1;
@@ -1124,10 +1137,17 @@ async function openFinalizeModal() {
   updateSignatureStatus('away');
   renderClosureChecklist();
   openModal('modal-finalize-signatures');
+  // Stato automatico: "In attesa firme" finché i capitani non confermano.
+  state.phase = 'awaiting_signatures';
+  autosaveSnapshot();
 }
 
-function closeFinalizeModal() {
+function closeFinalizeModal({ finalized = false } = {}) {
   closeModal('modal-finalize-signatures');
+  if (!finalized && state.phase === 'awaiting_signatures') {
+    state.phase = null;
+    autosaveSnapshot();
+  }
 }
 
 function renderClosureChecklist() {
@@ -1295,8 +1315,8 @@ async function submitFinalizationWithSignatures() {
 
   state.lockVersion = Number(result?.new_version ?? state.lockVersion + 1);
   clearEmergencyDraft();
-  showToast('Match finalizzato con firme capitani.', 'success');
-  closeFinalizeModal();
+  showToast('Partita conclusa e confermata.', 'success');
+  closeFinalizeModal({ finalized: true });
   setTimeout(() => {
     window.location.href = backTarget();
   }, 900);
@@ -1369,8 +1389,8 @@ function bindLiveControls() {
   });
   getEl('btn-timeout-home')?.addEventListener('click', () => useTimeout('home'));
   getEl('btn-timeout-away')?.addEventListener('click', () => useTimeout('away'));
-  getEl('btn-cancel-finalize-signatures')?.addEventListener('click', closeFinalizeModal);
-  getEl('btn-cancel-finalize-signatures-secondary')?.addEventListener('click', closeFinalizeModal);
+  getEl('btn-cancel-finalize-signatures')?.addEventListener('click', () => closeFinalizeModal());
+  getEl('btn-cancel-finalize-signatures-secondary')?.addEventListener('click', () => closeFinalizeModal());
   getEl('btn-confirm-finalize-signatures')?.addEventListener('click', () => {
     submitFinalizationWithSignatures().catch((error) => showToast(error.message, 'error'));
   });
@@ -1499,6 +1519,8 @@ async function hydrateFromDatabase() {
     away: Number(payload?.timeouts?.away ?? 0),
   };
   state.eventLog = Array.isArray(payload?.event_log) ? payload.event_log : [];
+  state.clockStarted = Boolean(payload?.clock_started) || match.status === 'live';
+  state.phase = null;
   state.lockVersion = Number(match.lock_version ?? 0);
 
   const snapshotStats = Array.isArray(payload?.stats_snapshot) ? payload.stats_snapshot : [];

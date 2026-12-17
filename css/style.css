@@ -2831,6 +2831,11 @@ body.dialog-open {
   display: none !important;
 }
 
+/* Funzioni della schermata live non previste dallo sport della partita. */
+.sport-off {
+  display: none !important;
+}
+
 .admin-shell {
   display: grid;
   min-height: 100vh;

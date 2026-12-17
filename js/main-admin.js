@@ -245,7 +245,7 @@ const CSV_MODE_META = {
 
 const SPORT_TYPE_LABELS = {
   calcio: 'Calcio',
-  basket: 'Basket',
+  basket: 'Pallacanestro',
   pallavolo: 'Pallavolo',
   pallamano: 'Pallamano',
   atletica: 'Atletica',
@@ -432,19 +432,14 @@ function getMatchCalendarStatus(match) {
   };
   if (forcedOperationalMap[operational]) return forcedOperationalMap[operational];
 
-  if (
-    match?.is_finished ||
-    ['finished', 'final'].includes(String(match?.status ?? '').trim()) ||
-    ['ended', 'awaiting_signatures', 'official'].includes(operational)
-  ) {
-    if (operational === 'awaiting_signatures') return { key: 'finished', label: 'Firme mancanti', badge: 'badge-warning' };
-    if (operational === 'ended') return { key: 'finished', label: 'Terminato', badge: 'badge-info' };
-    if (operational === 'official') return { key: 'finished', label: 'Ufficiale', badge: 'badge-success' };
+  // Stato automatico: Programmato → In corso (dal primo Start) → In attesa firme →
+  // Concluso (alla chiusura con la conferma dei capitani).
+  if (match?.is_finished || ['finished', 'final'].includes(String(match?.status ?? '').trim())) {
     return { key: 'finished', label: 'Concluso', badge: 'badge-success' };
   }
 
-  if (match?.status === 'live' || ['live', 'paused'].includes(operational)) {
-    if (operational === 'paused') return { key: 'in_progress', label: 'Pausa', badge: 'badge-warning' };
+  if (match?.status === 'live') {
+    if (operational === 'awaiting_signatures') return { key: 'in_progress', label: 'In attesa firme', badge: 'badge-warning' };
     return { key: 'in_progress', label: 'In corso', badge: 'badge-danger' };
   }
 
@@ -453,15 +448,6 @@ function getMatchCalendarStatus(match) {
   if (!start || !end || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
     return { key: 'unscheduled', label: 'Da programmare', badge: 'badge-warning' };
   }
-
-  const now = new Date();
-  if (start <= now && end >= now) {
-    return { key: 'in_progress', label: 'In corso', badge: 'badge-danger' };
-  }
-
-  if (operational === 'check_in') return { key: 'scheduled', label: 'Check-in', badge: 'badge-info' };
-  if (operational === 'ready') return { key: 'scheduled', label: 'Pronto', badge: 'badge-success' };
-  if (operational === 'unscheduled') return { key: 'unscheduled', label: 'Da programmare', badge: 'badge-warning' };
 
   return { key: 'scheduled', label: 'Programmato', badge: 'badge-info' };
 }
@@ -490,16 +476,6 @@ const OPERATIONAL_STATUS_LABELS = {
 
 function formatOperationalStatusLabel(status) {
   return OPERATIONAL_STATUS_LABELS[String(status ?? '').trim()] ?? 'Programmato';
-}
-
-function renderOperationalStatusOptions(currentStatus) {
-  const current = String(currentStatus ?? 'scheduled');
-  return Object.entries(OPERATIONAL_STATUS_LABELS)
-    .map(
-      ([value, label]) =>
-        `<option value="${value}" ${value === current ? 'selected' : ''}>${escapeHtml(label)}</option>`
-    )
-    .join('');
 }
 
 function getMatchTeamIds(match) {
@@ -2725,13 +2701,12 @@ function openMatchDetail(matchId) {
   if (!match) return;
 
   const status = getMatchCalendarStatus(match);
-  const currentOperationalStatus =
-    match.operational_status ??
-    (status.key === 'finished' ? 'official' : status.key === 'in_progress' ? 'live' : status.key);
   const teams = getMatchTeamsLabel(match);
   const schedule = formatScheduleRange(match);
   const score = match.is_finished ? `${match.home_score ?? 0} - ${match.away_score ?? 0}` : '- -';
   const canOpenLive = !match.is_finished && canEditMatches(state.admin?.ruolo);
+  const canChangeSchedule = canOpenLive && match.status !== 'live'
+    && !['postponed', 'cancelled'].includes(String(match.operational_status ?? ''));
   const actions = [
     canOpenLive
       ? `<button class="btn btn-primary" data-action="start-live" data-id="${match.id}" type="button"><i class="fa-solid fa-play"></i> Live</button>`
@@ -2748,9 +2723,6 @@ function openMatchDetail(matchId) {
       : '',
     match.is_finished && canManageAll(state.admin?.ruolo)
       ? `<button class="btn btn-warning" data-action="reopen-match" data-id="${match.id}" type="button"><i class="fa-solid fa-unlock-keyhole"></i> Riapri</button>`
-      : '',
-    match.is_finished && canAccessControlCenter(state.admin?.ruolo) && currentOperationalStatus !== 'official'
-      ? `<button class="btn btn-success" data-action="approve-official-match" data-id="${match.id}" type="button"><i class="fa-solid fa-certificate"></i> Rendi ufficiale</button>`
       : '',
   ].filter(Boolean);
 
@@ -2771,19 +2743,13 @@ function openMatchDetail(matchId) {
       </dl>
       <section class="match-detail-operations">
         <div class="match-detail-section-head">
-          <h3>Stato e check-in</h3>
+          <h3>Stato</h3>
           <span class="badge ${status.badge}">${escapeHtml(status.label)}</span>
         </div>
-        <div class="match-status-control" ${canEditMatches(state.admin?.ruolo) ? '' : 'hidden'}>
-          <select id="match-operational-status-select">
-            ${renderOperationalStatusOptions(currentOperationalStatus)}
-          </select>
-          <input id="match-operational-status-reason" type="text" placeholder="Motivo o nota operativa" />
-          <button class="btn btn-ghost btn-compact" data-action="set-match-operational-status" data-id="${match.id}" type="button">
-            <i class="fa-solid fa-rotate"></i> Aggiorna stato
-          </button>
-        </div>
-        <div id="match-detail-checkins" class="match-checkin-grid"><div class="empty-state">Caricamento check-in...</div></div>
+        <p class="muted">Lo stato cambia da solo: diventa «In corso» quando premi Start nella schermata Live, «In attesa firme» quando apri la conferma dei capitani e «Concluso» quando chiudi la partita.</p>
+        ${canChangeSchedule ? `<div class="match-status-control">
+          <button class="btn btn-ghost btn-compact" data-action="cancel-match" data-id="${match.id}" type="button"><i class="fa-solid fa-ban"></i> Annulla partita</button>
+        </div>` : ''}
         <div id="match-detail-status-history" class="status-history-list"></div>
       </section>
       <div class="match-detail-actions">${actions.join('')}</div>
@@ -4483,7 +4449,7 @@ function applySettingsVisibility(sport) {
   const format = sport?.format ?? '';
   const visibility = getSettingsVisibility(sportType, format);
   const sportTimeHeading = document.querySelector('[data-settings-group="basket_live"] .settings-section-title');
-  if(sportTimeHeading)sportTimeHeading.textContent = sportType==='pallamano' ? 'Tempi e timeout Pallamano' : 'Regole Basket Live';
+  if(sportTimeHeading)sportTimeHeading.textContent = sportType==='pallamano' ? 'Tempi e timeout Pallamano' : 'Regole Pallacanestro Live';
   const countRow=getEl('set-quarters')?.closest('.field');
   if(countRow)countRow.classList.toggle('hidden',sportType==='pallamano');
   const durationLabel=document.querySelector('label[for="set-quarter-duration"]');
@@ -5915,15 +5881,15 @@ function bindCoreActions() {
     if (!actionEl) return;
     const action = actionEl.dataset.action;
     const id = Number(actionEl.dataset.id);
-    if (action === 'set-match-operational-status') {
-      const status = getEl('match-operational-status-select')?.value || 'scheduled';
-      const reason = getEl('match-operational-status-reason')?.value || '';
-      setMatchOperationalStatus(id, status, reason)
-        .then(() => loadMatchesTable())
-        .then(() => {
-          const updated = getMatchById(id);
-          if (updated) openMatchDetail(id);
-          showToast('Stato operativo aggiornato.', 'success');
+    if (action === 'cancel-match') {
+      showAppConfirm('Annullare la partita? Arriverà una notifica.', { title: 'Annulla partita', confirmLabel: 'Conferma' })
+        .then((ok) => (ok ? setMatchOperationalStatus(id, 'cancelled', 'Partita annullata') : null))
+        .then((done) => {
+          if (done === null) return null;
+          return loadMatchesTable().then(() => {
+            if (getMatchById(id)) openMatchDetail(id);
+            showToast('Partita annullata.', 'success');
+          });
         })
         .catch((error) => showToast(error.message, 'error'));
       return;
