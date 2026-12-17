@@ -3,6 +3,7 @@ import {initAdminJotformAssistant} from './jotform-admin-assistant.js?v=20261020
 import {initAdminPreparation} from './admin-preparation.js';
 import {initCalendarQuality,scheduleCalendarQualityRefresh,getQualityMatch} from './admin-calendar-quality.js?v=1';
 import {initRosterSeal} from './roster-seal.js';
+import { getSettingsLockStatus, isSettingsUnlocked, lockSettingsNow, setSettingsPassword, verifySettingsPassword } from './settings-lock.js';
 import { loadAdminGuida } from './admin-guida.js?v=1';
 import { computeRegiaReadiness } from './regia-readiness.js';
 import { renderTemplateEditor } from './communication-templates-editor.js';
@@ -83,11 +84,8 @@ import {
   getOfflineStorageSummary,
   saveLiveMatchCacheAsync,
 } from './offline-store.js';
-import { getDeviceInfo, promptDeviceLabel } from './device.js';
 import {
   loadPlatformSettingsMap,
-  loadRegisteredDevices,
-  registerCurrentDevice,
   savePlatformSetting,
   validatePreEvent,
   verifyPlatformMigrations,
@@ -103,13 +101,11 @@ import {
   loadPublicNotifications,
   loadSystemHealthChecks,
   approveMatchOfficial,
-  assignMatchDevice,
   deletePublicNotification,
   saveCommunicationTemplate,
   savePublicNotification,
   saveSystemHealthCheck,
   setVenueOperationalStatus,
-  updateRegisteredDeviceAdmin,
   setMatchOperationalStatus,
   upsertMatchCheckin,
 } from './platform-ops.js?v=51';
@@ -145,7 +141,6 @@ const state = {
   issueReports: [],
   issueReportsError: null,
   migrationVerification: null,
-  registeredDevices: [],
   regiaSnapshot: null,
 };
 const MOBILE_MENU_BREAKPOINT = 1024;
@@ -927,7 +922,6 @@ async function prepareMatchesForOffline() {
     showToast(`Preparati offline ${cached}/${targets.length} match. Cache totale: ${totalCached}. Alcuni match non sono stati salvati.`, 'error');
     return;
   }
-  await registerCurrentDevice({ offlineMatchCount: totalCached, isOfflineReady: totalCached > 0 }).catch(() => null);
   showToast(`Modalita offline pronta: ${cached} match salvati su questo dispositivo. Cache totale: ${totalCached}.`, 'success');
 }
 
@@ -999,11 +993,6 @@ function startAdminTour({ force = false } = {}) {
       text: 'Da qui passi tra dashboard, report, calendario, campi, albo, comunicazioni, tornei, squadre, atletica e impostazioni.',
     },
     {
-      selector: '#sidebar-device-card',
-      title: 'Nome dispositivo',
-      text: 'La postazione viene nominata al primo accesso e poi resta bloccata, cosi il registro modifiche riconosce sempre lo stesso dispositivo.',
-    },
-    {
       selector: '#link-reports',
       title: 'Report',
       text: 'Consulta ranking, presenze, fair play e dati esportabili. I referti PDF dei match conclusi si scaricano dal calendario.',
@@ -1046,21 +1035,14 @@ function startAdminTour({ force = false } = {}) {
   ], { force });
 }
 
-// Un solo benvenuto: nome postazione, installazione, notifiche e giro guidato facoltativo.
+// Un solo benvenuto: installazione, notifiche e giro guidato facoltativo.
 function offerAdminWelcome() {
   const role = state.admin?.ruolo;
   const key = role === 'match_manager' ? 'admin_match_manager' : role === 'report_viewer' ? 'admin_report_viewer' : 'admin';
-  const onDeviceNamed = () => {
-    updateSidebarDeviceLabel();
-    registerCurrentDevice().catch(() => null);
-  };
-  const shown = showWelcome({
+  showWelcome({
     audience: 'staff',
-    askDeviceName: true,
-    onDeviceNamed,
     tour: { key, start: () => startAdminTour({ force: true }) },
   });
-  if (!shown && !getDeviceInfo().isNamed) promptDeviceLabel().then(onDeviceNamed).catch(() => null);
 }
 
 function formatAuditAction(action) {
@@ -1189,14 +1171,6 @@ function formatAuditActor(entry) {
   if (actorLabel && !isUuid(actorLabel)) return actorLabel;
   if (deviceLabel) return deviceLabel;
   return 'Postazione non registrata';
-}
-
-function updateSidebarDeviceLabel() {
-  const device = getDeviceInfo();
-  const target = getEl('sidebar-device-label');
-  if (target) target.textContent = device.label;
-  const card = getEl('sidebar-device-card');
-  if (card) card.title = `Dispositivo: ${device.label}\nID tecnico: ${device.id}`;
 }
 
 function formatCalendarDayKey(value) {
@@ -1670,28 +1644,6 @@ async function refreshSportsState() {
 async function refreshVenuesState() {
   state.venues = await loadVenues({ includeInactive: true });
   renderVenueOptions();
-  renderDeviceOptions();
-}
-
-async function refreshDevicesState() {
-  state.registeredDevices = await loadRegisteredDevices();
-  renderDeviceOptions();
-}
-
-function renderDeviceOptions() {
-  const select = getEl('select-match-device');
-  if (!select) return;
-  const options = (state.registeredDevices ?? [])
-    .filter((device) => !device.is_revoked && !device.is_blocked)
-    .map((device) => {
-      const label = device.label || device.device_id;
-      const suffix = device.assigned_venue_id
-        ? ` · ${state.venues.find((venue) => Number(venue.id) === Number(device.assigned_venue_id))?.name ?? 'campo assegnato'}`
-        : '';
-      return `<option value="${escapeHtml(device.device_id)}">${escapeHtml(label + suffix)}</option>`;
-    })
-    .join('');
-  select.innerHTML = `<option value="">-- Non assegnata --</option>${options}`;
 }
 
 function formatDashboardNumber(value) {
@@ -1810,40 +1762,20 @@ function formatRegiaStatusLabel(status) {
   return labels[status] ?? 'Disponibile';
 }
 
-function formatDeviceStatus(device) {
-  if (device?.is_revoked) return { label: 'Revocato', badge: 'badge-danger' };
-  if (device?.is_blocked) return { label: 'Bloccato', badge: 'badge-danger' };
-  const lastSeen = device?.last_seen_at || device?.last_sync_at;
-  const ageMinutes = lastSeen ? (Date.now() - new Date(lastSeen).getTime()) / 60000 : Infinity;
-  if (!Number.isFinite(ageMinutes) || ageMinutes > 30) return { label: 'Da verificare', badge: 'badge-warning' };
-  return { label: 'Attivo', badge: 'badge-success' };
-}
-
 function renderRegiaMetric(id, value) {
   const el = getEl(id);
   if (el) el.textContent = formatDashboardNumber(value ?? 0);
 }
 
-function isDeviceCritical(device) {
-  if (!device) return false;
-  if (device.is_revoked || device.is_blocked) return true;
-  const lastSeen = device.last_sync_at || device.last_seen_at;
-  if (!lastSeen) return true;
-  const ageMinutes = (Date.now() - new Date(lastSeen).getTime()) / 60000;
-  return Number.isFinite(ageMinutes) && ageMinutes > 30;
-}
-
 function getRegiaEventMode(snapshot = {}) {
   const matches = snapshot?.matches ?? {};
   const venues = snapshot?.venues ?? [];
-  const devices = snapshot?.devices ?? [];
   const issues = snapshot?.issues ?? [];
   const closedVenue = venues.some((venue) => ['temporarily_closed', 'maintenance', 'unavailable'].includes(venue.status ?? venue.operational_status));
-  const criticalDevices = devices.filter(isDeviceCritical).length;
   if (Number(matches.paused ?? 0) > 0) {
     return { label: 'Sospensione attiva', icon: 'fa-pause', tone: 'danger' };
   }
-  if (closedVenue || criticalDevices || issues.length || Number(matches.delayed ?? 0) > 0 || Number(matches.unscheduled ?? 0) > 0) {
+  if (closedVenue || issues.length || Number(matches.delayed ?? 0) > 0 || Number(matches.unscheduled ?? 0) > 0) {
     return { label: 'Da verificare', icon: 'fa-triangle-exclamation', tone: 'warning' };
   }
   return { label: 'Operativo', icon: 'fa-circle-check', tone: 'success' };
@@ -1899,7 +1831,6 @@ function renderRegiaChecklist(rows) {
 function buildRegiaActionQueue(snapshot = {}, checklist = []) {
   const items = [];
   const matches = snapshot?.matches ?? {};
-  const devices = snapshot?.devices ?? [];
   const venues = snapshot?.venues ?? [];
   const issues = snapshot?.issues ?? [];
   const delayed = snapshot?.delayed_matches ?? [];
@@ -1951,19 +1882,6 @@ function buildRegiaActionQueue(snapshot = {}, checklist = []) {
       });
     });
 
-  devices
-    .filter(isDeviceCritical)
-    .forEach((device) => {
-      const status = formatDeviceStatus(device);
-      items.push({
-        severity: device.is_revoked || device.is_blocked ? 'danger' : 'warning',
-        icon: 'fa-laptop',
-        title: device.label || 'Postazione senza nome',
-        detail: device.anomaly_note || (device.is_revoked || device.is_blocked ? status.label : !device.is_offline_ready ? 'Offline da preparare' : 'Nessun aggiornamento negli ultimi 30 minuti'),
-        entityType: 'device',
-        entityId: device.device_id,
-      });
-    });
 
   issues.forEach((issue) => {
     items.push({
@@ -2048,51 +1966,6 @@ function renderRegiaVenues(venues = []) {
     : '<div class="empty-state">Nessun campo configurato.</div>';
 }
 
-function renderRegiaDevices(devices = []) {
-  const target = getEl('regia-devices-panel');
-  if (!target) return;
-  if (!devices.length) {
-    target.innerHTML = '<div class="empty-state">Nessuna postazione registrata. Apri la piattaforma da ogni dispositivo per registrarlo.</div>';
-    return;
-  }
-
-  target.innerHTML = `
-    <table class="regia-device-table">
-      <thead><tr><th>Postazione</th><th>Campo</th><th>Operatore</th><th>Ultimo accesso</th><th>Stato</th><th>Azioni</th></tr></thead>
-      <tbody>
-        ${devices
-          .map((device) => {
-            const status = formatDeviceStatus(device);
-            const venueOptions = [
-              '<option value="">Nessun campo</option>',
-              ...state.venues.map((venue) => `<option value="${venue.id}" ${Number(device.assigned_venue_id) === Number(venue.id) ? 'selected' : ''}>${escapeHtml(venue.name)}</option>`),
-            ].join('');
-            return `
-              <tr data-device-id="${escapeHtml(device.device_id)}">
-                <td>
-                  <strong>${escapeHtml(device.label || 'Dispositivo non nominato')}</strong>
-                  <small>${escapeHtml(String(device.device_id).slice(0, 8))}</small>
-                </td>
-                <td><select data-device-field="venue" aria-label="Campo di ${escapeHtml(device.label || 'postazione')}">${venueOptions}</select></td>
-                <td><input data-device-field="operator" type="text" value="${escapeHtml(device.operator_name ?? '')}" placeholder="Operatore" aria-label="Operatore di ${escapeHtml(device.label || 'postazione')}" /></td>
-                <td>${escapeHtml(formatReportDateTime(device.last_sync_at ?? device.last_seen_at))}</td>
-                <td><span class="badge ${status.badge}">${escapeHtml(status.label)}</span></td>
-                <td>
-                  <div class="table-actions">
-                    <button class="icon-btn edit" data-action="save-regia-device" title="Salva postazione" aria-label="Salva postazione"><i class="fa-solid fa-floppy-disk"></i></button>
-                    <button class="icon-btn ${device.is_blocked ? 'edit' : 'delete'}" data-action="toggle-regia-device-block" title="${device.is_blocked ? 'Sblocca' : 'Blocca'} dispositivo" aria-label="${device.is_blocked ? 'Sblocca' : 'Blocca'} dispositivo"><i class="fa-solid ${device.is_blocked ? 'fa-unlock' : 'fa-ban'}"></i></button>
-                    <button class="icon-btn delete" data-action="revoke-regia-device" title="Revoca dispositivo" aria-label="Revoca dispositivo"><i class="fa-solid fa-plug-circle-xmark"></i></button>
-                  </div>
-                </td>
-              </tr>
-            `;
-          })
-          .join('')}
-      </tbody>
-    </table>
-  `;
-}
-
 function renderRegiaDelays(delays = []) {
   const target = getEl('regia-delays-panel');
   if (!target) return;
@@ -2144,7 +2017,6 @@ function renderRegiaAnalytics(snapshot) {
   if (!target) return;
   const matches = snapshot?.matches ?? {};
   const venues = snapshot?.venues ?? [];
-  const devices = snapshot?.devices ?? [];
   const finished = Number(matches.finished ?? 0);
   const total = Number(matches.total ?? 0);
   const completion = total ? Math.round((finished / total) * 100) : 0;
@@ -2154,7 +2026,6 @@ function renderRegiaAnalytics(snapshot) {
       <div><span>Match totali</span><strong>${formatDashboardNumber(matches.total)}</strong></div>
       <div><span>Ufficiali</span><strong>${formatDashboardNumber(matches.official)}</strong></div>
       <div><span>Campi attivi</span><strong>${formatDashboardNumber(venues.filter((venue) => venue.active !== false).length)}</strong></div>
-      <div><span>Dispositivi attivi</span><strong>${formatDashboardNumber(devices.filter((device) => !device.is_revoked && !device.is_blocked).length)}</strong></div>
       <div><span>Problemi aperti</span><strong>${formatDashboardNumber((snapshot?.issues ?? []).length)}</strong></div>
       <div><span>Match sospesi</span><strong>${formatDashboardNumber(matches.paused)}</strong></div>
       <div><span>Avanzamento evento</span><strong>${completion}%</strong></div>
@@ -2185,13 +2056,6 @@ function handleRegiaActionNavigation(actionEl) {
     return;
   }
 
-  if (type === 'device') {
-    const details = getEl('regia-devices-details');
-    if (details) details.open = true;
-    getEl('regia-devices-panel')?.scrollIntoView({ block: 'center' });
-    return;
-  }
-
   if (type === 'issue') {
     const details = getEl('regia-issues-details');
     if (details) details.open = true;
@@ -2217,9 +2081,7 @@ async function loadRegiaOperations() {
     validatePreEvent(null).catch(() => []),
   ]);
   state.regiaSnapshot = snapshot ?? {};
-  state.registeredDevices = snapshot?.devices ?? state.registeredDevices ?? [];
   const matches = snapshot?.matches ?? {};
-  const devices = snapshot?.devices ?? [];
   const issues = snapshot?.issues ?? [];
   renderRegiaHeroStatus(snapshot);
   renderRegiaMetric('regia-count-finished', matches.finished);
@@ -2228,16 +2090,13 @@ async function loadRegiaOperations() {
   renderRegiaMetric('regia-count-delayed', matches.delayed);
   renderRegiaMetric('regia-count-unscheduled', matches.unscheduled);
   renderRegiaMetric('regia-count-paused', matches.paused);
-  renderRegiaMetric('regia-count-device-alerts', devices.filter(isDeviceCritical).length);
   renderRegiaMetric('regia-count-issues', issues.length);
   renderRegiaActionQueue(snapshot, checklist);
   renderRegiaChecklist(checklist);
   renderRegiaVenues(snapshot?.venues ?? []);
-  renderRegiaDevices(devices);
   renderRegiaDelays(snapshot?.delayed_matches ?? []);
   renderRegiaIssues(issues);
   renderRegiaAnalytics(snapshot);
-  renderDeviceOptions();
 }
 
 async function handleRegiaVenueStatusChange(select) {
@@ -2258,74 +2117,6 @@ async function handleRegiaVenueStatusChange(select) {
   await setVenueOperationalStatus(venueId, select.value, reason);
   await Promise.all([refreshVenuesState(), loadRegiaOperations()]);
   showToast('Stato campo aggiornato.', 'success');
-}
-
-async function handleSaveRegiaDevice(row) {
-  if (!canAccessControlCenter(state.admin?.ruolo)) return;
-  const deviceId = row?.dataset.deviceId;
-  if (!deviceId) return;
-  const current = (state.regiaSnapshot?.devices ?? []).find((device) => String(device.device_id) === String(deviceId)) ?? {};
-  await updateRegisteredDeviceAdmin({
-    deviceId,
-    assignedVenueId: row.querySelector('[data-device-field="venue"]')?.value || null,
-    operatorName: row.querySelector('[data-device-field="operator"]')?.value || '',
-    isRevoked: Boolean(current.is_revoked),
-    isBlocked: Boolean(current.is_blocked),
-    anomalyNote: current.anomaly_note ?? '',
-  });
-  await loadRegiaOperations();
-  showToast('Postazione aggiornata.', 'success');
-}
-
-async function handleToggleRegiaDeviceBlock(row) {
-  if (!canAccessControlCenter(state.admin?.ruolo)) return;
-  const deviceId = row?.dataset.deviceId;
-  if (!deviceId) return;
-  const current = (state.regiaSnapshot?.devices ?? []).find((device) => String(device.device_id) === String(deviceId)) ?? {};
-  const shouldBlock = !current.is_blocked;
-  const reason = shouldBlock
-    ? await showAppPrompt('Motivo blocco dispositivo:', {
-        title: 'Blocca dispositivo',
-        inputLabel: 'Motivo',
-        placeholder: 'Es. postazione non autorizzata',
-        confirmLabel: 'Blocca',
-      })
-    : '';
-  if (reason === null) return;
-  await updateRegisteredDeviceAdmin({
-    deviceId,
-    assignedVenueId: current.assigned_venue_id ?? null,
-    assignedAdminId: current.assigned_admin_id ?? null,
-    operatorName: current.operator_name ?? '',
-    isRevoked: Boolean(current.is_revoked),
-    isBlocked: shouldBlock,
-    anomalyNote: reason || current.anomaly_note || '',
-  });
-  await loadRegiaOperations();
-  showToast(shouldBlock ? 'Dispositivo bloccato.' : 'Dispositivo sbloccato.', 'success');
-}
-
-async function handleRevokeRegiaDevice(row) {
-  if (!canAccessControlCenter(state.admin?.ruolo)) return;
-  const deviceId = row?.dataset.deviceId;
-  if (!deviceId) return;
-  if (!(await showAppConfirm('Revocare questa postazione? Non verra piu considerata operativa.', {
-    title: 'Revoca dispositivo',
-    tone: 'danger',
-    confirmLabel: 'Revoca',
-  }))) return;
-  const current = (state.regiaSnapshot?.devices ?? []).find((device) => String(device.device_id) === String(deviceId)) ?? {};
-  await updateRegisteredDeviceAdmin({
-    deviceId,
-    assignedVenueId: current.assigned_venue_id ?? null,
-    assignedAdminId: current.assigned_admin_id ?? null,
-    operatorName: current.operator_name ?? '',
-    isRevoked: true,
-    isBlocked: Boolean(current.is_blocked),
-    anomalyNote: 'Revocato dal Super Admin',
-  });
-  await loadRegiaOperations();
-  showToast('Dispositivo revocato.', 'success');
 }
 
 async function refreshSystemHealth() {
@@ -2738,7 +2529,6 @@ function openMatchDetail(matchId) {
         <div><dt>Fase</dt><dd>${escapeHtml(match.round_name ?? '-')}</dd></div>
         <div><dt>Slot</dt><dd>${escapeHtml(schedule)}</dd></div>
         <div><dt>Campo</dt><dd>${escapeHtml(match.venue?.name ?? 'Campo da definire')}</dd></div>
-        <div><dt>Postazione</dt><dd>${escapeHtml(match.assigned_device?.label ?? match.assigned_device_id ?? 'Non assegnata')}</dd></div>
         <div><dt>Note</dt><dd>${escapeHtml(match.schedule_notes || '-')}</dd></div>
       </dl>
       <section class="match-detail-operations">
@@ -4204,8 +3994,6 @@ async function openMatchModal(match = null) {
   getEl('select-home-team').value = match?.home_team_id ? String(match.home_team_id) : '';
   getEl('select-away-team').value = match?.away_team_id ? String(match.away_team_id) : '';
   getEl('select-match-venue').value = match?.venue_id ? String(match.venue_id) : '';
-  const deviceSelect = getEl('select-match-device');
-  if (deviceSelect) deviceSelect.value = match?.assigned_device_id ?? '';
 
   if (match?.scheduled_start) {
     const start = new Date(match.scheduled_start);
@@ -4234,7 +4022,6 @@ function buildMatchFormPayload() {
     awayTeamId: Number(getEl('select-away-team').value || 0),
     roundName: getEl('select-match-phase').value,
     venueId: Number(getEl('select-match-venue').value || 0) || null,
-    assignedDeviceId: getEl('select-match-device')?.value || null,
     scheduledStart: hasSchedule ? combineLocalDateTime(date, startTime) : null,
     scheduledEnd: hasSchedule ? combineLocalDateTime(date, endTime) : null,
     scheduleNotes: getEl('input-match-notes')?.value ?? '',
@@ -4274,13 +4061,6 @@ async function handleSaveMatch(event) {
     savedMatch = await createManualMatch(payload);
   }
   const savedMatchId = Number(payload.matchId || savedMatch?.id || 0);
-  if (canAccessControlCenter(state.admin?.ruolo) && savedMatchId) {
-    const originalDeviceId = String(originalMatch?.assigned_device_id ?? '');
-    const nextDeviceId = String(payload.assignedDeviceId ?? '');
-    if (originalDeviceId !== nextDeviceId) {
-      await assignMatchDevice(savedMatchId, nextDeviceId, payload.matchId ? 'Aggiornamento postazione match' : 'Assegnazione postazione match');
-    }
-  }
   closeModal('modal-match');
   await loadMatchesTable();
   if (payload.matchId && shouldSendVariationTelegram) {
@@ -4739,13 +4519,64 @@ async function saveSettingsForSport() {
   showToast('Impostazioni salvate.', 'success');
 }
 
+// Password delle Impostazioni Superadmin (sql/069, js/settings-lock.js).
+async function unlockSuperSettings(lockStatus) {
+  if (!lockStatus.available || !lockStatus.hasPassword || isSettingsUnlocked()) return true;
+  const password = await showAppPrompt('Queste impostazioni sono protette. Inserisci la password delle Impostazioni Superadmin.', {
+    title: 'Impostazioni protette',
+    inputType: 'password',
+    inputLabel: 'Password',
+    confirmLabel: 'Apri',
+  });
+  if (password === null) return false;
+  if (await verifySettingsPassword(password)) return true;
+  showToast('Password errata: le impostazioni restano chiuse.', 'error');
+  return false;
+}
+
+function renderSettingsLockSection(lockStatus) {
+  const section = getEl('settings-lock-section');
+  if (!section) return;
+  const status = getEl('settings-lock-status');
+  const currentField = getEl('settings-lock-current-field');
+  ['settings-lock-current', 'settings-lock-new', 'settings-lock-confirm'].forEach((id) => {
+    const input = getEl(id);
+    if (input) input.value = '';
+  });
+  if (!lockStatus.available) {
+    status.textContent = 'Per attivare la password va prima aggiornato il database (file sql/069).';
+    section.querySelectorAll('input, button').forEach((el) => { el.disabled = true; });
+    return;
+  }
+  section.querySelectorAll('input, button').forEach((el) => { el.disabled = false; });
+  currentField?.classList.toggle('hidden', !lockStatus.hasPassword);
+  getEl('btn-settings-lock-now')?.classList.toggle('hidden', !lockStatus.hasPassword);
+  status.textContent = lockStatus.hasPassword
+    ? 'Password attiva: chi apre queste impostazioni deve inserirla. Resta sbloccata per 30 minuti su questo browser.'
+    : 'Nessuna password impostata: chiunque entri come Super Admin può modificare queste impostazioni. Scegline una qui sotto.';
+}
+
+async function handleSettingsLockSave() {
+  const current = getEl('settings-lock-current')?.value ?? '';
+  const next = getEl('settings-lock-new')?.value ?? '';
+  const confirm = getEl('settings-lock-confirm')?.value ?? '';
+  if (next.length < 6) throw new Error('La nuova password deve avere almeno 6 caratteri.');
+  if (next !== confirm) throw new Error('Le due password nuove non coincidono.');
+  await setSettingsPassword(current, next);
+  renderSettingsLockSection({ available: true, hasPassword: true });
+  showToast('Password delle impostazioni salvata.', 'success');
+}
+
 async function openSuperSettingsModal() {
   if (!canManageAll(state.admin?.ruolo)) {
     showToast('Solo un Super Admin può aprire queste impostazioni.', 'error');
     return;
   }
+  const lockStatus = await getSettingsLockStatus().catch(() => ({ available: false, hasPassword: false }));
+  if (!(await unlockSuperSettings(lockStatus))) return;
   const platformSettings = await loadPlatformSettingsMap().catch(() => ({}));
   fillSuperSettingsForm(platformSettings);
+  renderSettingsLockSection(lockStatus);
   openModal('modal-super-settings');
   await Promise.all([
     renderPlatformBackupsList().catch((error) => showToast(error.message, 'error')),
@@ -5390,20 +5221,6 @@ function bindCoreActions() {
     if (!select) return;
     handleRegiaVenueStatusChange(select).catch((error) => showToast(error.message, 'error'));
   });
-  getEl('regia-devices-panel')?.addEventListener('click', (event) => {
-    const actionEl = event.target.closest('[data-action]');
-    if (!actionEl) return;
-    const row = actionEl.closest('[data-device-id]');
-    if (actionEl.dataset.action === 'save-regia-device') {
-      handleSaveRegiaDevice(row).catch((error) => showToast(error.message, 'error'));
-    }
-    if (actionEl.dataset.action === 'toggle-regia-device-block') {
-      handleToggleRegiaDeviceBlock(row).catch((error) => showToast(error.message, 'error'));
-    }
-    if (actionEl.dataset.action === 'revoke-regia-device') {
-      handleRevokeRegiaDevice(row).catch((error) => showToast(error.message, 'error'));
-    }
-  });
   getEl('regia-action-queue-panel')?.addEventListener('click', (event) => {
     const actionEl = event.target.closest('.regia-action-item');
     if (!actionEl) return;
@@ -5437,6 +5254,14 @@ function bindCoreActions() {
 
   getEl('btn-save-settings')?.addEventListener('click', () => {
     saveSettingsForSport().catch((error) => showToast(error.message, 'error'));
+  });
+  getEl('btn-settings-lock-save')?.addEventListener('click', () => {
+    handleSettingsLockSave().catch((error) => showToast(error.message, 'error'));
+  });
+  getEl('btn-settings-lock-now')?.addEventListener('click', () => {
+    lockSettingsNow();
+    closeModal('modal-super-settings');
+    showToast('Impostazioni Superadmin bloccate.', 'success');
   });
   getEl('btn-open-super-settings')?.addEventListener('click', () => {
     openSuperSettingsModal().catch((error) => showToast(error.message, 'error'));
@@ -6038,8 +5863,6 @@ async function init() {
   document.body.classList.remove('auth-pending');
   getEl('admin-name').textContent = formatAdminDisplayName(state.admin);
   getEl('admin-role').textContent = formatRoleLabel(state.admin?.ruolo);
-  updateSidebarDeviceLabel();
-  registerCurrentDevice().catch(() => null);
 
   bindSidebar();
   bindMobileSidebar();
@@ -6053,7 +5876,7 @@ async function init() {
     return;
   }
 
-  await Promise.all([refreshSportsState(), refreshVenuesState(), refreshDevicesState()]);
+  await Promise.all([refreshSportsState(), refreshVenuesState()]);
   // Render the integrated selectors immediately; later dashboard requests must not delay them.
   initIntegratedAdmin({ role: state.admin?.ruolo, sports: state.sports })
     .catch((error) => {

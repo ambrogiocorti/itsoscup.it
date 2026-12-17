@@ -125,6 +125,7 @@
   body .sidebar-group-toggle{color:var(--tb-muted)}
   body .sidebar-group-toggle:hover{background:var(--tb-panel-2);color:var(--tb-text)}
   body .sidebar-group-toggle>i:first-child,body .sidebar-group.has-active>.sidebar-group-toggle>i:first-child{color:var(--tb-accent)}
+  body .sidebar-menu-grouped>li>.sidebar-link:not(.active):not([aria-current="page"])>i:first-child{color:var(--tb-accent)}
   body .sidebar-submenu{border-left-color:var(--tb-line)}
 
   /* Fasce di intestazione delle pagine (prima gradiente blu) */

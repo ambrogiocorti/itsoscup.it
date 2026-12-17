@@ -109,7 +109,9 @@ assert(!adminIndexHtml.includes('id="regia-automation-panel"'), 'Centro Operativ
 assert(!adminIndexHtml.includes('Automazioni operative'), 'Centro Operativo must not show the automation panel title');
 assert(adminIndexHtml.includes('id="regia-mode-badge"'), 'Centro Operativo must show event mode');
 assert(adminIndexHtml.includes('id="regia-last-refresh"'), 'Centro Operativo must show last refresh time');
-assert(adminIndexHtml.includes('id="select-match-device"'), 'match modal must allow Super Admin to assign a device');
+assert(!adminIndexHtml.includes('id="select-match-device"'), 'device assignment was removed: no device field in the match modal');
+assert(!adminIndexHtml.includes('id="regia-devices-panel"'), 'device list was removed from the Centro di controllo');
+assert(!read('js/main-admin.js').includes('registerCurrentDevice'), 'admin must not register devices any more');
 assert(adminIndexHtml.includes('id="public-notification-expires"'), 'public notifications must support expiration date');
 assert(!adminIndexHtml.includes('value="regia"'), 'admin user form must not expose Regia role');
 assert(read('js/platform-ops.js').includes('loadRegiaOperationalSnapshot'), 'platform ops must load Regia operational snapshot');

@@ -50,10 +50,10 @@
     <link rel="stylesheet" href="css/redesign.css?v=20261111" />
     <link rel="stylesheet" href="css/admin-calendar-quality.css?v=2" />
   <link rel="stylesheet" href="css/print-letterhead.css?v=2"><script src="js/print-letterhead.js?v=1" defer></script>
-<link rel="stylesheet" href="css/admin-refresh.css?v=1">
+<link rel="stylesheet" href="css/admin-refresh.css?v=2">
     <link rel="stylesheet" href="/vendor/fonts-tabellone/fonts.css" />
     <link rel="stylesheet" href="/css/tabellone-auto.css?v=3" />
-    <link rel="stylesheet" href="/css/tabellone-site.css?v=3" />
+    <link rel="stylesheet" href="/css/tabellone-site.css?v=4" />
     <link rel="stylesheet" href="/css/tabellone-print.css?v=2" />
     <link rel="stylesheet" href="/css/palestra.css?v=2" />
 </head>
@@ -81,10 +81,6 @@
         <div class="sidebar-user">
           <div class="sidebar-user-name" id="admin-name">Amministratore</div>
           <div class="sidebar-user-role" id="admin-role">Ruolo non assegnato</div>
-          <div class="sidebar-device" id="sidebar-device-card" title="Dispositivo riconosciuto">
-            <i class="fa-solid fa-laptop"></i>
-            <span id="sidebar-device-label">Dispositivo</span>
-          </div>
         </div>
 
         <ul class="sidebar-menu sidebar-menu-grouped">
@@ -105,12 +101,7 @@
               <li><button class="sidebar-link" data-view="events" id="link-events"><i class="fa-solid fa-person-running"></i> Atletica</button></li>
             </ul>
           </li>
-          <li class="sidebar-group" data-sidebar-group="competition">
-            <button class="sidebar-group-toggle" type="button" aria-expanded="false" aria-controls="sidebar-group-competition"><i class="fa-solid fa-flag-checkered" aria-hidden="true"></i><span>Gestione gare</span><i class="fa-solid fa-chevron-down sidebar-group-chevron" aria-hidden="true"></i></button>
-            <ul class="sidebar-submenu" id="sidebar-group-competition">
-              <li><button class="sidebar-link" data-view="matches" id="link-matches"><i class="fa-solid fa-calendar"></i> Calendario</button></li>
-            </ul>
-          </li>
+          <li><button class="sidebar-link" data-view="matches" id="link-matches"><i class="fa-solid fa-calendar"></i> Calendario</button></li>
           <li class="sidebar-group" data-sidebar-group="communication">
             <button class="sidebar-group-toggle" type="button" aria-expanded="false" aria-controls="sidebar-group-communication"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i><span>Comunicazioni</span><i class="fa-solid fa-chevron-down sidebar-group-chevron" aria-hidden="true"></i></button>
             <ul class="sidebar-submenu" id="sidebar-group-communication">
@@ -118,18 +109,8 @@
               <li><button class="sidebar-link" data-view="archive" id="link-archive"><i class="fa-solid fa-landmark"></i> Albo</button></li>
             </ul>
           </li>
-          <li class="sidebar-group" data-sidebar-group="analysis">
-            <button class="sidebar-group-toggle" type="button" aria-expanded="false" aria-controls="sidebar-group-analysis"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i><span>Analisi</span><i class="fa-solid fa-chevron-down sidebar-group-chevron" aria-hidden="true"></i></button>
-            <ul class="sidebar-submenu" id="sidebar-group-analysis">
-              <li><button class="sidebar-link" data-view="reports" id="link-reports"><i class="fa-solid fa-chart-line"></i> Report</button></li>
-            </ul>
-          </li>
-          <li class="sidebar-group" data-sidebar-group="settings">
-            <button class="sidebar-group-toggle" type="button" aria-expanded="false" aria-controls="sidebar-group-settings"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Impostazioni</span><i class="fa-solid fa-chevron-down sidebar-group-chevron" aria-hidden="true"></i></button>
-            <ul class="sidebar-submenu" id="sidebar-group-settings">
-              <li><button class="sidebar-link" data-view="settings" id="link-settings"><i class="fa-solid fa-gears"></i> Impostazioni</button></li>
-            </ul>
-          </li>
+          <li><button class="sidebar-link" data-view="reports" id="link-reports"><i class="fa-solid fa-chart-line"></i> Report</button></li>
+          <li><button class="sidebar-link" data-view="settings" id="link-settings"><i class="fa-solid fa-gears"></i> Impostazioni</button></li>
         </ul>
 
         <div class="sidebar-logout"><button type="button" data-open-push-preferences><i class="fa-solid fa-bell" aria-hidden="true"></i> Preferenze notifiche</button>
@@ -326,13 +307,6 @@
               </div>
               <div class="card-body" id="regia-delays-panel">
                 <div class="empty-state">Caricamento ritardi…</div>
-              </div>
-            </details>
-
-            <details class="card regia-detail-card regia-wide-card" id="regia-devices-details">
-              <summary><i class="fa-solid fa-laptop" aria-hidden="true"></i><span>Postazioni e dispositivi<span class="regia-detail-hint">Assegnazioni, ultimo accesso e autorizzazioni</span></span><span class="regia-panel-count"><span id="regia-count-device-alerts">—</span> da verificare</span></summary>
-              <div class="card-body table-wrap" id="regia-devices-panel">
-                <div class="empty-state">Caricamento dispositivi…</div>
               </div>
             </details>
 
@@ -1041,7 +1015,6 @@
           <section class="match-modal-section">
             <h3>Campo e orario</h3>
             <div class="field"><label for="select-match-venue">Campo</label><select id="select-match-venue"><option value="">-- Da definire --</option></select></div>
-            <div class="field" data-requires-control-center><label for="select-match-device">Postazione</label><select id="select-match-device"><option value="">-- Non assegnata --</option></select></div>
             <div class="match-time-grid">
               <div class="field"><label for="input-match-date">Data</label><input id="input-match-date" type="date" placeholder="gg/mm/aaaa" /></div>
               <div class="field"><label for="input-match-start">Ora inizio</label><input id="input-match-start" type="time" placeholder="--:--" /></div>
@@ -1065,6 +1038,19 @@
       <div class="modal-box super-settings-modal">
         <div class="modal-header"><h2 style="margin: 0">Impostazioni Superadmin</h2><button class="close-btn" data-modal-close="modal-super-settings">&times;</button></div>
         <div class="inline-grid">
+          <section class="settings-section" id="settings-lock-section">
+            <h3 class="settings-section-title">Password delle impostazioni</h3>
+            <p class="muted setting-help" id="settings-lock-status">Controllo della password in corso…</p>
+            <div class="inline-grid cols-3">
+              <div class="field" id="settings-lock-current-field"><label for="settings-lock-current">Password attuale</label><input id="settings-lock-current" type="password" autocomplete="current-password" /></div>
+              <div class="field"><label for="settings-lock-new">Nuova password</label><input id="settings-lock-new" type="password" autocomplete="new-password" minlength="6" placeholder="Almeno 6 caratteri" /></div>
+              <div class="field"><label for="settings-lock-confirm">Ripeti la nuova password</label><input id="settings-lock-confirm" type="password" autocomplete="new-password" /></div>
+            </div>
+            <div class="admin-users-actions">
+              <button class="btn btn-primary" id="btn-settings-lock-save" type="button"><i class="fa-solid fa-key"></i> Salva password</button>
+              <button class="btn btn-ghost" id="btn-settings-lock-now" type="button"><i class="fa-solid fa-lock"></i> Chiudi e blocca</button>
+            </div>
+          </section>
           <section class="settings-section">
             <h3 class="settings-section-title">Classifica e Conflitti</h3>
             <div class="inline-grid cols-2">
@@ -1112,7 +1098,7 @@
 
           <section class="settings-section">
             <div class="settings-section-header">
-              <h3 class="settings-section-title">Admin e Postazioni</h3>
+              <h3 class="settings-section-title">Admin</h3>
               <button class="btn btn-ghost btn-compact" id="btn-refresh-admin-users" type="button">
                 <i class="fa-solid fa-rotate"></i> Aggiorna
               </button>
@@ -1134,7 +1120,6 @@
                         <option value="super_admin">Superadmin</option>
                       </select>
                     </div>
-                    <div class="field" style="grid-column: 1 / -1"><label for="admin-user-device">Postazione associata</label><input id="admin-user-device" type="text" placeholder="Es. Tablet Palestra Grande" /></div>
                     <div class="admin-users-actions" style="grid-column: 1 / -1">
                       <button class="btn btn-primary" type="submit"><i class="fa-solid fa-floppy-disk"></i> Salva admin</button>
                       <button class="btn btn-ghost" id="btn-reset-admin-user-form" type="button">Pulisci</button>
@@ -1144,10 +1129,10 @@
               </article>
 
               <article class="card">
-                <div class="card-header"><i class="fa-solid fa-users-gear"></i> Utenti e postazioni</div>
+                <div class="card-header"><i class="fa-solid fa-users-gear"></i> Utenti</div>
                 <div class="card-body table-wrap">
                   <table class="admin-users-table">
-                    <thead><tr><th>Utente</th><th>Email</th><th>Ruolo</th><th>Postazioni</th><th>Ultimo accesso</th><th>Azioni</th></tr></thead>
+                    <thead><tr><th>Utente</th><th>Email</th><th>Ruolo</th><th>Ultimo accesso</th><th>Azioni</th></tr></thead>
                     <tbody id="table-admin-users-body">
                       <tr><td colspan="5" class="admin-users-empty">Caricamento admin...</td></tr>
                     </tbody>
@@ -1345,7 +1330,7 @@
     <script type="module">
       window.__adminBootStarted = true;
       window.__setAdminGuardStatus?.('Caricamento modulo admin...');
-      import('./js/main-admin.js?v=74').catch((error) => {
+      import('./js/main-admin.js?v=75').catch((error) => {
         console.error('Admin module load failed:', error);
         const message = error?.message || String(error || 'Errore sconosciuto');
         window.__setAdminGuardStatus?.(
