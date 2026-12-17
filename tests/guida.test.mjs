@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { pickDay, nextMatch, romeDay } from '../js/palestra-logic.js';
+import { readFileSync, existsSync } from 'node:fs';
+import { pickDay, nextMatch, romeDay, isDesktopDevice } from '../js/guida-logic.js';
 
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const m = (id, start, extra = {}) => ({ id, scheduled_start: start, is_finished: false, status: 'scheduled', ...extra });
@@ -27,14 +27,30 @@ test('nextMatch prefers a live match, then the first unfinished one', () => {
   assert.equal(nextMatch([m(1, 'a', { is_finished: true })]), null);
 });
 
-test('guided page and live banner are wired', () => {
-  const html = read('palestra.html');
-  for (const id of ['step-login', 'step-gym', 'step-match', 'gym-buttons', 'next-match', 'day-list']) assert.match(html, new RegExp(`id="${id}"`));
-  assert.match(read('js/palestra-guida.js'), /live\.html\?match=\$\{/);
+test('guided procedure lives in the admin Dashboard, not in a separate page', () => {
+  assert.equal(existsSync(new URL('../palestra.html', import.meta.url)), false);
+  const html = read('admin/index.html');
+  assert.match(html, /id="view-guida"/);
+  assert.match(html, /data-view="guida"/);
+  assert.match(html, /id="btn-open-guida"/);
+  for (const id of ['guida-step-gym', 'guida-step-match', 'guida-gym-buttons', 'guida-next-match', 'guida-day-list']) assert.match(html, new RegExp(`id="${id}"`));
+  assert.match(read('js/admin-guida.js'), /live\.html\?match=\$\{/);
+  assert.match(read('js/main-admin.js'), /viewId === 'guida'\) await loadAdminGuida\(\)/);
   const live = read('js/main-live.js');
   assert.match(live, /guida'\) === '1'/);
-  assert.match(live, /'palestra\.html'/);
-  assert.match(read('admin/index.html'), /href="\/palestra\.html"/);
+  assert.match(live, /'admin\?view=guida'/);
+});
+
+test('captains confirm with a checkbox on a computer, sign on touch screens', () => {
+  const fake = (fine, coarse, touchPoints) => ({ navigator: { maxTouchPoints: touchPoints }, matchMedia: (q) => ({ matches: q === '(pointer: fine)' ? fine : q === '(any-pointer: coarse)' ? coarse : false }) });
+  assert.equal(isDesktopDevice(fake(true, false, 0)), true);
+  assert.equal(isDesktopDevice(fake(false, true, 5)), false);
+  assert.equal(isDesktopDevice(fake(true, false, 10)), false);
+  assert.equal(isDesktopDevice({}), false);
+  const html = read('live.html');
+  assert.match(html, /data-confirm-signature="home"/);
+  assert.match(html, /data-confirm-signature="away"/);
+  assert.match(read('js/main-live.js'), /confirmationImage\(getCaptain\(side\)/);
 });
 
 test('referee, scorekeeper and supervisor fields are gone', () => {

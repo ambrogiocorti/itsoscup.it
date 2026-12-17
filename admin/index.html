@@ -55,6 +55,7 @@
     <link rel="stylesheet" href="/css/tabellone-auto.css?v=3" />
     <link rel="stylesheet" href="/css/tabellone-site.css?v=3" />
     <link rel="stylesheet" href="/css/tabellone-print.css?v=2" />
+    <link rel="stylesheet" href="/css/palestra.css?v=2" />
 </head>
   <body class="admin-page auth-pending">
     <div class="admin-auth-guard" role="status" aria-live="polite">
@@ -91,6 +92,7 @@
             <button class="sidebar-group-toggle" type="button" aria-expanded="false" aria-controls="sidebar-group-overview"><i class="fa-solid fa-gauge-high" aria-hidden="true"></i><span>Panoramica</span><i class="fa-solid fa-chevron-down sidebar-group-chevron" aria-hidden="true"></i></button>
             <ul class="sidebar-submenu" id="sidebar-group-overview">
               <li><button class="sidebar-link" data-view="dashboard" id="link-dashboard"><i class="fa-solid fa-house"></i> Dashboard</button></li>
+              <li><button class="sidebar-link" data-view="guida" id="link-guida"><i class="fa-solid fa-person-chalkboard"></i> Procedura guidata</button></li>
               <li><button class="sidebar-link" data-view="operations" id="link-operations" data-requires-control-center><i class="fa-solid fa-tower-broadcast"></i> Centro di controllo</button></li>
             </ul>
           </li>
@@ -145,6 +147,7 @@
               <p class="page-subtitle">Lo stato dei tornei e le prossime cose da fare.</p>
             </div>
             <div class="top-row-actions">
+              <a class="btn btn-primary" href="/admin?view=guida" data-guida-link id="btn-open-guida"><i class="fa-solid fa-person-chalkboard"></i> Procedura guidata</a>
               <button class="btn btn-ghost" id="btn-new-team" data-open-team-modal data-requires-admin-write><i class="fa-solid fa-users"></i> Nuova squadra</button>
               <button class="btn btn-primary" id="btn-new-match" data-open-match-modal data-requires-admin-write><i class="fa-solid fa-plus"></i> Nuova partita</button>
             </div>
@@ -157,7 +160,6 @@
               <p>Prepara il calendario, organizza le squadre e segui l'andamento dei tornei da un unico posto.</p>
               <div class="itsos-dashboard-hero-actions">
                 <a class="btn itsos-hero-button" href="/admin?view=matches"><i class="fa-solid fa-calendar-days" aria-hidden="true"></i> Vai al calendario <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
-                <a class="itsos-hero-text-link" href="/palestra.html">Procedura palestra <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
                 <a class="itsos-hero-text-link" href="/admin?view=operations">Centro di controllo <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
               </div>
             </div>
@@ -216,6 +218,46 @@
               </section>
             </aside>
           </div>
+        </section>
+
+        <section id="view-guida" class="view-section">
+          <div class="top-row">
+            <div>
+              <h1 class="page-title">Procedura guidata</h1>
+              <p class="page-subtitle">Per chi è in palestra: scegli la palestra, completa le squadre se serve e segna la partita.</p>
+            </div>
+          </div>
+          <ol class="palestra-steps" aria-label="Passaggi">
+            <li data-step="1">Palestra</li><li data-step="2">Squadre</li><li data-step="3">Partita</li><li data-step="4">Fine</li>
+          </ol>
+          <section class="palestra-card" id="guida-step-gym" hidden>
+            <h2>In quale palestra sei?</h2>
+            <p>Scegli la palestra in cui ti trovi. Vedrai solo le partite di oggi di quella palestra, in ordine.</p>
+            <div class="palestra-gyms" id="guida-gym-buttons"></div>
+          </section>
+          <section class="palestra-card" id="guida-step-match" hidden>
+            <div class="palestra-row">
+              <h2 id="guida-match-title">Prossima partita</h2>
+              <button class="btn btn-ghost" type="button" id="guida-change-gym"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> Cambia palestra</button>
+            </div>
+            <p id="guida-day-note" class="palestra-note"></p>
+            <div id="guida-next-match"></div>
+            <details class="palestra-help">
+              <summary>Come si segna una partita? (leggi una volta)</summary>
+              <ol>
+                <li><strong>Squadre:</strong> se una squadra non ha ancora i nomi, scrivili qui sopra (uno per riga) e scegli il capitano.</li>
+                <li><strong>Avvia:</strong> premi <em>Apri e segna la partita</em>.</li>
+                <li><strong>Presenze:</strong> spunta la casella accanto a chi gioca davvero.</li>
+                <li><strong>Punti:</strong> usa i pulsanti <em>+1</em> (e <em>+2</em>/<em>+3</em> nella pallacanestro) sotto la squadra che segna. Se sbagli, premi <em>-1</em>.</li>
+                <li><strong>Fine:</strong> premi <em>Chiudi partita</em> (bandierina a scacchi). Dal computer basta spuntare la conferma dei due capitani; da telefono o tablet i capitani firmano sullo schermo. Poi premi <em>Conferma risultato</em>.</li>
+                <li><strong>Avanti:</strong> torni qui da solo e compare la partita successiva.</li>
+              </ol>
+              <p>Senza Internet: premi <em>Stampa</em> in alto per il referto di carta e scrivi a mano il risultato.</p>
+            </details>
+            <h3 class="palestra-sub">Tutte le partite del giorno</h3>
+            <ol id="guida-day-list" class="palestra-list"></ol>
+          </section>
+          <p id="guida-status" class="palestra-status" role="status" aria-live="polite"></p>
         </section>
 
         <section id="view-operations" class="view-section">
@@ -423,7 +465,7 @@
           <div class="top-row">
             <h1 class="page-title">Calendario Match</h1>
             <div class="top-row-actions">
-              <a class="btn btn-ghost" href="/palestra.html" title="Procedura guidata per chi segna i punti in palestra"><i class="fa-solid fa-person-chalkboard"></i> Procedura palestra</a>
+              <a class="btn btn-ghost" href="/admin?view=guida" data-guida-link title="Procedura guidata per chi segna i punti in palestra"><i class="fa-solid fa-person-chalkboard"></i> Procedura guidata</a>
               <a class="btn btn-primary" href="tournament-tools.html" data-requires-admin-write title="Pianificazione intelligente, verifiche e attestati"><i class="fa-solid fa-wand-magic-sparkles"></i> Pianifica calendario</a>
               <button class="btn btn-ghost" id="btn-download-finished-match-reports" type="button"><i class="fa-solid fa-file-pdf"></i> Tutti i referti</button>
               <button class="btn btn-ghost icon-only-action" id="btn-toggle-matches-view" type="button" aria-pressed="false" title="Vista calendario" aria-label="Vista calendario">
@@ -1303,7 +1345,7 @@
     <script type="module">
       window.__adminBootStarted = true;
       window.__setAdminGuardStatus?.('Caricamento modulo admin...');
-      import('./js/main-admin.js?v=73').catch((error) => {
+      import('./js/main-admin.js?v=74').catch((error) => {
         console.error('Admin module load failed:', error);
         const message = error?.message || String(error || 'Errore sconosciuto');
         window.__setAdminGuardStatus?.(

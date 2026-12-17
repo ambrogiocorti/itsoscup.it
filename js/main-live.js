@@ -1,4 +1,5 @@
-﻿import { APP_CONFIG } from './app-config.js';
+﻿import { isDesktopDevice } from './guida-logic.js';
+import { APP_CONFIG } from './app-config.js';
 import { canEditMatches, requireAdmin } from './auth.js';
 import { validateMatchClosure, createUndoSnapshot, applyUndoSnapshot } from './live-safety.js';
 import { db, run, usePrivatePlayerNames } from './db.js';
@@ -1118,6 +1119,7 @@ async function openFinalizeModal() {
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
   });
+  setupSignatureMode();
   updateSignatureStatus('home');
   updateSignatureStatus('away');
   renderClosureChecklist();
@@ -1143,7 +1145,7 @@ function renderClosureChecklist() {
 function updateSignatureStatus(side) {
   const status = getEl(`signature-${side}-status`);
   if (!status) return;
-  status.textContent = state.signatures[side] ? 'Firma acquisita' : 'Firma richiesta';
+  status.textContent = state.signatures[side] ? (USE_CHECKBOX_SIGNATURES ? 'Confermato' : 'Firma acquisita') : (USE_CHECKBOX_SIGNATURES ? 'Conferma richiesta' : 'Firma richiesta');
   status.className = `signature-status ${state.signatures[side] ? 'ready' : ''}`;
   renderClosureChecklist();
 }
@@ -1658,10 +1660,45 @@ function offerLiveWelcome() {
   if (!shown && !getDeviceInfo().isNamed) promptDeviceLabel().catch(() => null);
 }
 
+const USE_CHECKBOX_SIGNATURES = isDesktopDevice();
+
+// La conferma con spunta viene salvata come immagine (il database richiede un'immagine di firma).
+function confirmationImage(name) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 520; canvas.height = 170;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 520, 170);
+  ctx.fillStyle = '#0f172a';
+  ctx.font = 'bold 22px sans-serif'; ctx.fillText('Confermato dal capitano', 20, 50);
+  ctx.font = '20px sans-serif'; ctx.fillText(String(name || '').slice(0, 40), 20, 90);
+  ctx.font = '14px sans-serif';
+  ctx.fillText('Conferma da computer · ' + new Date().toLocaleString('it-IT', { timeZone: 'Europe/Rome' }), 20, 130);
+  return canvas.toDataURL('image/png');
+}
+
+function setupSignatureMode() {
+  document.querySelectorAll('.signature-panel').forEach((panel) => {
+    panel.querySelector('.signature-canvas')?.toggleAttribute('hidden', USE_CHECKBOX_SIGNATURES);
+    panel.querySelector('[data-clear-signature]')?.toggleAttribute('hidden', USE_CHECKBOX_SIGNATURES);
+    const label = panel.querySelector('.signature-confirm');
+    if (label) label.hidden = !USE_CHECKBOX_SIGNATURES;
+  });
+  document.querySelectorAll('[data-confirm-signature]').forEach((box) => {
+    box.checked = false;
+    if (box.dataset.bound) return;
+    box.dataset.bound = '1';
+    box.addEventListener('change', () => {
+      const side = box.dataset.confirmSignature;
+      state.signatures[side] = box.checked ? confirmationImage(getCaptain(side)?.full_name) : null;
+      updateSignatureStatus(side);
+    });
+  });
+}
+
 const GUIDA_MODE = new URLSearchParams(window.location.search).get('guida') === '1';
 
 function backTarget() {
-  return GUIDA_MODE ? 'palestra.html' : 'admin';
+  return GUIDA_MODE ? 'admin?view=guida' : 'admin';
 }
 
 function renderGuidaBanner() {
@@ -1670,23 +1707,23 @@ function renderGuidaBanner() {
   banner.id = 'live-guida';
   banner.className = 'live-guida';
   banner.innerHTML = `<div class="palestra-row"><strong><i class="fa-solid fa-person-chalkboard" aria-hidden="true"></i> Procedura guidata</strong>
-    <a class="btn btn-ghost btn-compact" href="palestra.html"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Torna alla palestra</a></div>
+    <a class="btn btn-ghost btn-compact" href="admin?view=guida"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Torna alla procedura</a></div>
     <ol>
       <li>Spunta le <strong>presenze</strong> di chi gioca.</li>
       <li>Segna i punti con <strong>+1</strong> (o +2/+3) sotto la squadra che segna; <strong>-1</strong> corregge.</li>
-      <li>A fine partita premi <strong>Chiudi partita</strong> (bandierina), fai firmare i capitani e premi <strong>Conferma risultato</strong>.</li>
+      <li>A fine partita premi <strong>Chiudi partita</strong> (bandierina), ${USE_CHECKBOX_SIGNATURES ? 'spunta la conferma dei due capitani' : 'fai firmare i capitani sullo schermo'} e premi <strong>Conferma risultato</strong>.</li>
     </ol>`;
   const shell = document.querySelector('.live-shell');
   shell?.insertBefore(banner, shell.firstElementChild?.nextSibling || null);
   const back = document.getElementById('btn-back-admin');
   if (back) {
-    back.title = 'Torna alla palestra';
-    back.setAttribute('aria-label', 'Torna alla palestra');
+    back.title = 'Torna alla procedura guidata';
+    back.setAttribute('aria-label', 'Torna alla procedura guidata');
   }
 }
 
 async function init() {
-  const guard = await requireAdmin({ redirectTo: GUIDA_MODE ? './?accedi=palestra' : './' });
+  const guard = await requireAdmin({ redirectTo: './' });
   if (!guard.allowed) return;
 
   state.user = guard.user;

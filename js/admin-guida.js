@@ -1,24 +1,23 @@
-// Procedura guidata per chi è in palestra: sceglie la palestra, vede la prossima
-// partita del giorno, inserisce i nomi se mancano e apre la schermata dei punti.
-import { getCurrentUser, getAdminProfile, canEditMatches } from './auth.js';
-import { db, run, usePrivatePlayerNames } from './db.js';
+// Procedura guidata (Dashboard admin > Procedura guidata): chi è in palestra sceglie la
+// palestra, vede la prossima partita del giorno, inserisce i nomi se mancano e apre i punti.
+import { db, run } from './db.js';
 import { listMatchesForAdmin, loadPlayersByTeam, saveTeam } from './matches.js';
 import { escapeHtml } from './utils.js';
-import { romeDay, romeTime, pickDay, nextMatch } from './palestra-logic.js';
+import { romeDay, romeTime, pickDay, nextMatch } from './guida-logic.js';
 
 const GYM_KEY = 'itsos-palestra-scelta';
 const $ = (id) => document.getElementById(id);
-const state = { venues: [], venueId: 0, matches: [], admin: null };
+const state = { venues: [], venueId: 0 };
 
-function status(msg, bad = false) { $('status').textContent = msg; $('status').classList.toggle('is-error', bad); }
-function show(id) { for (const s of ['step-login', 'step-gym', 'step-match']) $(s).hidden = s !== id; }
-function markStep(n) { document.querySelectorAll('.palestra-steps li').forEach((li) => li.classList.toggle('is-current', Number(li.dataset.step) === n)); }
+function status(msg, bad = false) { $('guida-status').textContent = msg; $('guida-status').classList.toggle('is-error', bad); }
+function show(id) { for (const s of ['guida-step-gym', 'guida-step-match']) $(s).hidden = s !== id; }
+function markStep(n) { document.querySelectorAll('#view-guida .palestra-steps li').forEach((li) => li.classList.toggle('is-current', Number(li.dataset.step) === n)); }
 const dayLabel = (day) => new Date(day + 'T12:00:00Z').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
 
 function renderGyms() {
   markStep(1);
-  show('step-gym');
-  $('gym-buttons').innerHTML = state.venues.map((v) => `
+  show('guida-step-gym');
+  $('guida-gym-buttons').innerHTML = state.venues.map((v) => `
     <button class="palestra-gym" type="button" data-venue="${Number(v.id)}">
       <strong>${escapeHtml(v.name)}</strong><span>${escapeHtml(v.description || '')}</span>
     </button>`).join('') || '<p>Nessuna palestra configurata.</p>';
@@ -56,16 +55,16 @@ function fillCaptains(form) {
 async function renderMatches() {
   const venue = state.venues.find((v) => Number(v.id) === state.venueId);
   if (!venue) return renderGyms();
-  show('step-match');
+  show('guida-step-match');
   status('Caricamento partite…');
   const all = await listMatchesForAdmin({ venueId: state.venueId });
   const { day, isToday, matches } = pickDay(all, romeDay(new Date()));
   const next = nextMatch(matches);
-  $('match-title').textContent = venue.name + (venue.description ? ' · ' + venue.description : '');
-  $('day-note').textContent = !day ? 'Nessuna partita programmata in questa palestra.'
+  $('guida-match-title').textContent = venue.name + (venue.description ? ' · ' + venue.description : '');
+  $('guida-day-note').textContent = !day ? 'Nessuna partita programmata in questa palestra.'
     : isToday ? 'Partite di oggi, ' + dayLabel(day) + '.'
     : 'Oggi non ci sono partite qui. Ecco quelle di ' + dayLabel(day) + '.';
-  $('day-list').innerHTML = matches.map((m) => `
+  $('guida-day-list').innerHTML = matches.map((m) => `
     <li class="${m === next ? 'is-next' : ''} ${m.is_finished ? 'is-done' : ''}">
       <span>${romeTime(m.scheduled_start)}</span>
       <strong>${escapeHtml(m.home?.name || '?')} – ${escapeHtml(m.away?.name || '?')}</strong>
@@ -73,7 +72,7 @@ async function renderMatches() {
     </li>`).join('');
   if (!next) {
     markStep(4);
-    $('next-match').innerHTML = matches.length
+    $('guida-next-match').innerHTML = matches.length
       ? '<div class="palestra-done"><i class="fa-solid fa-flag-checkered" aria-hidden="true"></i> Tutte le partite del giorno sono concluse. Grazie!</div>'
       : '';
     status('');
@@ -83,7 +82,7 @@ async function renderMatches() {
   const ready = !home.includes('is-missing') && !away.includes('is-missing');
   markStep(ready ? 3 : 2);
   const live = next.status === 'live' || next.operational_status === 'live';
-  $('next-match').innerHTML = `
+  $('guida-next-match').innerHTML = `
     <article class="palestra-next">
       <p class="palestra-when">${romeTime(next.scheduled_start)} · ${escapeHtml(next.sport?.name || '')} · ${escapeHtml(next.round_name || '')}</p>
       <h2>${escapeHtml(next.home?.name || '?')} <span>contro</span> ${escapeHtml(next.away?.name || '?')}</h2>
@@ -92,7 +91,7 @@ async function renderMatches() {
         ? `<a class="btn btn-primary palestra-big" href="live.html?match=${Number(next.id)}&guida=1"><i class="fa-solid fa-play" aria-hidden="true"></i> ${live ? 'Riprendi la partita' : 'Apri e segna la partita'}</a>`
         : '<p class="palestra-note">Completa le squadre qui sopra: poi comparirà il pulsante per iniziare.</p>'}
     </article>`;
-  $('next-match').querySelectorAll('form.palestra-roster').forEach((form) => {
+  $('guida-next-match').querySelectorAll('form.palestra-roster').forEach((form) => {
     fillCaptains(form);
     form.querySelector('textarea').addEventListener('input', () => fillCaptains(form));
     form.addEventListener('submit', async (e) => {
@@ -112,29 +111,27 @@ async function renderMatches() {
   status('');
 }
 
-async function init() {
-  const user = await getCurrentUser().catch(() => null);
-  if (!user) { markStep(1); show('step-login'); return; }
-  state.admin = await getAdminProfile(user.id).catch(() => null);
-  if (!state.admin || !canEditMatches(state.admin.ruolo)) { show('step-login'); status('Questo account non può segnare le partite.', true); return; }
-  usePrivatePlayerNames();
+let bound = false;
+
+// Chiamata ogni volta che si apre la vista "Procedura guidata".
+export async function loadAdminGuida() {
+  if (!$('guida-step-gym')) return;
+  if (!bound) {
+    bound = true;
+    $('guida-gym-buttons').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-venue]');
+      if (!b) return;
+      state.venueId = Number(b.dataset.venue);
+      try { localStorage.setItem(GYM_KEY, String(state.venueId)); } catch { /* facoltativo */ }
+      renderMatches().catch((error) => status(error.message, true));
+    });
+    $('guida-change-gym').addEventListener('click', () => { state.venueId = 0; renderGyms(); });
+  }
   const { data } = await run(db.from('venues').select('id,name,description,is_active').eq('is_active', true).order('name'), 'Palestre');
   state.venues = data || [];
-  $('gym-buttons').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-venue]');
-    if (!b) return;
-    state.venueId = Number(b.dataset.venue);
-    try { localStorage.setItem(GYM_KEY, String(state.venueId)); } catch { /* facoltativo */ }
-    renderMatches().catch((error) => status(error.message, true));
-  });
-  $('btn-change-gym').addEventListener('click', () => { state.venueId = 0; renderGyms(); });
-  const fromUrl = Number(new URLSearchParams(location.search).get('palestra') || 0);
   let saved = 0;
   try { saved = Number(localStorage.getItem(GYM_KEY) || 0); } catch { /* facoltativo */ }
-  state.venueId = [fromUrl, saved].find((id) => state.venues.some((v) => Number(v.id) === id)) || 0;
+  state.venueId = state.venues.some((v) => Number(v.id) === state.venueId) ? state.venueId
+    : (state.venues.some((v) => Number(v.id) === saved) ? saved : 0);
   if (state.venueId) await renderMatches(); else renderGyms();
-}
-
-if (typeof document !== 'undefined' && document.getElementById('step-gym')) {
-  init().catch((error) => status(error.message, true));
 }

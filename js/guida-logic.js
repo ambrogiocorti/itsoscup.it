@@ -19,3 +19,11 @@ export function pickDay(matches, today) {
 export function nextMatch(dayMatches) {
   return dayMatches.find((m) => m.status === 'live' || m.operational_status === 'live') || dayMatches.find((m) => !m.is_finished) || null;
 }
+
+// Da computer (mouse, nessun touch) firmare col mouse è scomodo: i capitani confermano con una spunta.
+// Da telefono o tablet resta la firma sullo schermo.
+export function isDesktopDevice(win = globalThis.window) {
+  if (!win?.matchMedia) return false;
+  const touch = Number(win.navigator?.maxTouchPoints || 0) > 0 || win.matchMedia('(any-pointer: coarse)').matches;
+  return win.matchMedia('(pointer: fine)').matches && !touch;
+}

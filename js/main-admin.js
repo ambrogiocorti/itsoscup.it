@@ -3,6 +3,7 @@ import {initAdminJotformAssistant} from './jotform-admin-assistant.js?v=20261020
 import {initAdminPreparation} from './admin-preparation.js';
 import {initCalendarQuality,scheduleCalendarQualityRefresh,getQualityMatch} from './admin-calendar-quality.js?v=1';
 import {initRosterSeal} from './roster-seal.js';
+import { loadAdminGuida } from './admin-guida.js?v=1';
 import { computeRegiaReadiness } from './regia-readiness.js';
 import { renderTemplateEditor } from './communication-templates-editor.js';
 import { getEventPodiums, renderEventPodiumsHtml } from './honor-podiums.js';
@@ -149,7 +150,7 @@ const state = {
 };
 const MOBILE_MENU_BREAKPOINT = 1024;
 const REPORT_COMPACT_KEY = 'itsoscup_report_compact';
-const ADMIN_VIEW_IDS = new Set(['dashboard', 'operations', 'reports', 'matches', 'venues', 'archive', 'telegram', 'sports', 'teams', 'events', 'settings']);
+const ADMIN_VIEW_IDS = new Set(['dashboard', 'guida', 'operations', 'reports', 'matches', 'venues', 'archive', 'telegram', 'sports', 'teams', 'events', 'settings']);
 
 function canOpenAdminView(viewId) {
   return ADMIN_VIEW_IDS.has(viewId) && canAccessAdminView(state.admin?.ruolo, viewId);
@@ -1470,6 +1471,7 @@ async function switchView(viewId, { fromNavigation = false } = {}) {
   else window.history.pushState({ view: viewId }, '', url);
 
   if (viewId === 'dashboard') loadDashboardStats();
+  if (viewId === 'guida') await loadAdminGuida();
   if (viewId === 'operations') await loadRegiaOperations();
   if (viewId === 'sports') loadSportsTable();
   if (viewId === 'teams') {
@@ -1570,6 +1572,12 @@ function applyRolePermissions() {
   });
 
   // Hide the entire list item so restricted roles do not see empty menu gaps.
+  document.querySelectorAll('[data-guida-link]').forEach((link) => {
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      switchView('guida').catch((error) => showToast(error.message, 'error'));
+    });
+  });
   document.querySelectorAll('.sidebar-link[data-view]').forEach((button) => {
     const permitted = allowed.has(button.dataset.view);
     button.classList.toggle('hidden', !permitted);

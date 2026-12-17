@@ -1310,9 +1310,6 @@ function bindLogin() {
   document.getElementById('admin-access-btn')?.addEventListener('click', () => {
     openModal('modal-login');
   });
-  // Arrivo dalla procedura guidata in palestra: apre subito l'accesso e poi ci riporta.
-  const afterLogin = new URLSearchParams(window.location.search).get('accedi') === 'palestra' ? 'palestra.html' : 'admin';
-  if (afterLogin === 'palestra.html') openModal('modal-login');
 
   document.getElementById('login-cancel-btn')?.addEventListener('click', () => {
     closeModal('modal-login');
@@ -1333,7 +1330,7 @@ function bindLogin() {
 
     try {
       await signInAdmin(email, password);
-      window.location.href = afterLogin;
+      window.location.href = 'admin';
     } catch (error) {
       showToast(error.message, 'error');
     }

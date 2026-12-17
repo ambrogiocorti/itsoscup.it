@@ -9,7 +9,7 @@
 .palestra-steps li::before { content: counter(pstep) ". "; }
 .palestra-steps li.is-current { opacity: 1; background: var(--color-primary, #2563eb); color: #fff; border-color: transparent; }
 .palestra-card { background: var(--color-surface, #fff); border-radius: 16px; padding: 20px; box-shadow: 0 6px 24px rgba(0,0,0,.08); margin-bottom: 16px; }
-.palestra-card h1 { font-size: 1.4rem; margin: 0 0 8px; }
+.palestra-card h1, .palestra-card h2 { font-size: 1.4rem; margin: 0 0 8px; }
 .palestra-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .palestra-note { color: var(--color-text-soft, #4b5563); margin: 4px 0 14px; }
 .palestra-big { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 64px; font-size: 1.2rem; font-weight: 800; border-radius: 14px; margin-top: 12px; text-decoration: none; }
@@ -23,7 +23,7 @@
 .palestra-team { border-radius: 12px; padding: 12px; border: 1px solid rgba(0,0,0,.1); }
 .palestra-team.is-ok { background: rgba(22,163,74,.08); border-color: rgba(22,163,74,.4); }
 .palestra-team.is-missing { background: rgba(234,179,8,.10); border-color: rgba(234,179,8,.5); }
-.palestra-team h3 { margin: 0 0 6px; font-size: 1.05rem; }
+.palestra-team h3, .palestra-next h2 { margin: 0 0 6px; font-size: 1.05rem; }
 .palestra-roster textarea { width: 100%; min-height: 120px; font: inherit; padding: 8px; border-radius: 8px; border: 1px solid rgba(0,0,0,.2); box-sizing: border-box; }
 .palestra-roster select { width: 100%; margin: 6px 0; padding: 8px; border-radius: 8px; }
 .palestra-roster textarea.is-error, .palestra-roster select.is-error { border-color: var(--color-danger, #dc2626); }
@@ -43,3 +43,8 @@
 .live-guida { margin: 8px 12px; padding: 10px 14px; border-radius: 12px; background: rgba(37,99,235,.10); border: 1px solid rgba(37,99,235,.35); font-size: .95rem; }
 .live-guida ol { margin: 6px 0 0; padding-left: 20px; }
 .live-guida .palestra-row strong { font-size: 1rem; }
+
+/* Conferma capitani con spunta (da computer) */
+.signature-canvas[hidden], .signature-confirm[hidden], [data-clear-signature][hidden] { display: none !important; }
+.signature-confirm { display: flex; align-items: center; gap: 10px; padding: 14px; border: 2px dashed rgba(37,99,235,.45); border-radius: 12px; font-weight: 600; cursor: pointer; }
+.signature-confirm input { width: 24px; height: 24px; }
