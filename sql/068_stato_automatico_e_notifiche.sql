@@ -32,7 +32,7 @@ alter table public.itsos_push_events add column if not exists telegram_error tex
 
 -- ---------------------------------------------------------------------------
 -- 1. Aprire il live non cambia lo stato
-create or replace function public.acquire_match_lock(match_id bigint, ttl_seconds integer)
+create or replace function public.acquire_match_lock(match_id bigint, ttl_seconds integer default 90)
 returns table(success boolean, lock_owner uuid, lock_expires_at timestamptz, lock_version integer, status text, message text)
 language plpgsql security definer set search_path = public as $$
 declare
