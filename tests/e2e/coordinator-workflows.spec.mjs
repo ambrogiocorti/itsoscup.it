@@ -90,7 +90,7 @@ test('historical analytics and closeout are read only for a scoped admin',async(
  await mockAdmin(page);
  await page.goto('/tournament-insights.html');
  await expect(page.locator('#insights-metrics>div')).toHaveCount(4);
- await expect(page.locator('#insights-rows')).toContainText('Pallacanestro');
+ await expect(page.locator('#insights-rows')).toContainText('Basket');
  await page.goto('/tournament-closeout.html?sport=42');
  await expect(page.getByRole('heading',{name:'Controllo finale del torneo'})).toBeVisible();
  await expect(page.locator('#closeout-overview > div')).toHaveCount(3);

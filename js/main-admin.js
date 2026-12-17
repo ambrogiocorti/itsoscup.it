@@ -240,7 +240,7 @@ const CSV_MODE_META = {
 
 const SPORT_TYPE_LABELS = {
   calcio: 'Calcio',
-  basket: 'Pallacanestro',
+  basket: 'Basket',
   pallavolo: 'Pallavolo',
   pallamano: 'Pallamano',
   atletica: 'Atletica',
@@ -4238,7 +4238,7 @@ function applySettingsVisibility(sport) {
   const format = sport?.format ?? '';
   const visibility = getSettingsVisibility(sportType, format);
   const sportTimeHeading = document.querySelector('[data-settings-group="basket_live"] .settings-section-title');
-  if(sportTimeHeading)sportTimeHeading.textContent = sportType==='pallamano' ? 'Tempi e timeout Pallamano' : 'Regole Pallacanestro Live';
+  if(sportTimeHeading)sportTimeHeading.textContent = sportType==='pallamano' ? 'Tempi e timeout Pallamano' : 'Regole Basket Live';
   const countRow=getEl('set-quarters')?.closest('.field');
   if(countRow)countRow.classList.toggle('hidden',sportType==='pallamano');
   const durationLabel=document.querySelector('label[for="set-quarter-duration"]');

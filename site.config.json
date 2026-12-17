@@ -12,23 +12,23 @@
   "supabaseAnonKey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5hbHhmc2JqZWlucHRqZmx2bmRwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU1ODQxNDYsImV4cCI6MjA5MTE2MDE0Nn0.VfSsd_KeeTdS2bxqF-MGm8JgandjZF3J8a4PS5NL6kk",
   "assetsDir": "",
   "organizer": {
-    "name": "",
-    "address": "",
-    "taxCode": "",
-    "email": "",
-    "pec": "",
-    "dpoContact": ""
+    "name": "Istituto di Istruzione Secondaria Superiore ITSOS Marie Curie",
+    "address": "Via Masaccio 4, 20063 Cernusco sul Naviglio (MI)",
+    "taxCode": "91546890152",
+    "email": "MITD400008@istruzione.it",
+    "pec": "MITD400008@pec.istruzione.it",
+    "dpoContact": "Luca Corbellini c/o Studio AG.I.COM. S.r.l., Via XXV Aprile 12, 20070 San Zenone al Lambro (MI), email dpo@agicomstudio.it"
   },
   "provider": {
-    "name": "",
+    "name": "Ambrogio Corti",
     "address": "",
     "taxCode": "",
-    "email": ""
+    "email": "corti.ambro@gmail.com"
   },
   "hosting": {
     "siteHost": "GitHub Pages (GitHub Inc.)",
     "databaseHost": "Supabase Inc.",
-    "databaseRegion": ""
+    "databaseRegion": "Unione Europea (Irlanda)"
   },
-  "legalUpdatedAt": "2026-12-09"
+  "legalUpdatedAt": "2026-12-17"
 }
