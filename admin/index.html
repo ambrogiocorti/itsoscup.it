@@ -1132,9 +1132,9 @@
                 <div class="card-header"><i class="fa-solid fa-users-gear"></i> Utenti</div>
                 <div class="card-body table-wrap">
                   <table class="admin-users-table">
-                    <thead><tr><th>Utente</th><th>Email</th><th>Ruolo</th><th>Ultimo accesso</th><th>Azioni</th></tr></thead>
+                    <thead><tr><th>Utente</th><th>Email</th><th>Ruolo</th><th>Palestra</th><th>Ultimo accesso</th><th>Azioni</th></tr></thead>
                     <tbody id="table-admin-users-body">
-                      <tr><td colspan="5" class="admin-users-empty">Caricamento admin...</td></tr>
+                      <tr><td colspan="6" class="admin-users-empty">Caricamento admin...</td></tr>
                     </tbody>
                   </table>
                 </div>
@@ -1330,7 +1330,7 @@
     <script type="module">
       window.__adminBootStarted = true;
       window.__setAdminGuardStatus?.('Caricamento modulo admin...');
-      import('./js/main-admin.js?v=75').catch((error) => {
+      import('./js/main-admin.js?v=76').catch((error) => {
         console.error('Admin module load failed:', error);
         const message = error?.message || String(error || 'Errore sconosciuto');
         window.__setAdminGuardStatus?.(

@@ -35,7 +35,7 @@ test('guided procedure lives in the admin Dashboard, not in a separate page', ()
   assert.match(html, /id="btn-open-guida"/);
   for (const id of ['guida-step-gym', 'guida-step-match', 'guida-gym-buttons', 'guida-next-match', 'guida-day-list']) assert.match(html, new RegExp(`id="${id}"`));
   assert.match(read('js/admin-guida.js'), /live\.html\?match=\$\{/);
-  assert.match(read('js/main-admin.js'), /viewId === 'guida'\) await loadAdminGuida\(\)/);
+  assert.match(read('js/main-admin.js'), /viewId === 'guida'\) await loadAdminGuida\(/);
   const live = read('js/main-live.js');
   assert.match(live, /guida'\) === '1'/);
   assert.match(live, /'admin\?view=guida'/);

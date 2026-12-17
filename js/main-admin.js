@@ -1,4 +1,4 @@
-import { requireAdmin, signOutAdmin, canEditMatches, canManageAll, canAccessControlCenter } from './auth.js';
+import { requireAdmin, signOutAdmin, canEditMatches, canManageAll, canAccessControlCenter, getLockedVenueId } from './auth.js';
 import {initAdminJotformAssistant} from './jotform-admin-assistant.js?v=20261020';
 import {initAdminPreparation} from './admin-preparation.js';
 import {initCalendarQuality,scheduleCalendarQualityRefresh,getQualityMatch} from './admin-calendar-quality.js?v=1';
@@ -1422,7 +1422,7 @@ async function switchView(viewId, { fromNavigation = false } = {}) {
   else window.history.pushState({ view: viewId }, '', url);
 
   if (viewId === 'dashboard') loadDashboardStats();
-  if (viewId === 'guida') await loadAdminGuida();
+  if (viewId === 'guida') await loadAdminGuida({ lockedVenueId: getLockedVenueId(state.admin) });
   if (viewId === 'operations') await loadRegiaOperations();
   if (viewId === 'sports') loadSportsTable();
   if (viewId === 'teams') {
@@ -1635,6 +1635,14 @@ function renderVenueOptions() {
       .join('');
     el.innerHTML = `${includeAll ? '<option value="all">Tutti</option>' : '<option value="">-- Da definire --</option>'}${options}`;
   });
+  // Account di palestra: il filtro Campo resta fisso sulla sua palestra.
+  const lockedVenueId = getLockedVenueId(state.admin);
+  const venueFilter = getEl('filter-match-venue');
+  if (venueFilter && lockedVenueId) {
+    venueFilter.value = String(lockedVenueId);
+    venueFilter.disabled = true;
+    venueFilter.title = 'Questo account vede solo le partite della sua palestra.';
+  }
 }
 
 async function refreshSportsState() {
@@ -2474,7 +2482,7 @@ async function loadMatchesTable() {
   const filters = {
     teamSearch: getEl('filter-match-team')?.value ?? '',
     sportId: getEl('filter-match-sport')?.value ?? 'all',
-    venueId: getEl('filter-match-venue')?.value ?? 'all',
+    venueId: getLockedVenueId(state.admin) ?? getEl('filter-match-venue')?.value ?? 'all',
     phase: getEl('filter-match-phase')?.value ?? 'all',
     status: getEl('filter-match-status')?.value ?? 'all',
   };

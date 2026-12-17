@@ -7,7 +7,7 @@ import { romeDay, romeTime, pickDay, nextMatch } from './guida-logic.js';
 
 const GYM_KEY = 'itsos-palestra-scelta';
 const $ = (id) => document.getElementById(id);
-const state = { venues: [], venueId: 0 };
+const state = { venues: [], venueId: 0, lockedVenueId: null };
 
 function status(msg, bad = false) { $('guida-status').textContent = msg; $('guida-status').classList.toggle('is-error', bad); }
 function show(id) { for (const s of ['guida-step-gym', 'guida-step-match']) $(s).hidden = s !== id; }
@@ -114,8 +114,10 @@ async function renderMatches() {
 let bound = false;
 
 // Chiamata ogni volta che si apre la vista "Procedura guidata".
-export async function loadAdminGuida() {
+export async function loadAdminGuida({ lockedVenueId = null } = {}) {
   if (!$('guida-step-gym')) return;
+  state.lockedVenueId = lockedVenueId ? Number(lockedVenueId) : null;
+  $('guida-change-gym').hidden = Boolean(state.lockedVenueId);
   if (!bound) {
     bound = true;
     $('guida-gym-buttons').addEventListener('click', (e) => {
@@ -125,10 +127,19 @@ export async function loadAdminGuida() {
       try { localStorage.setItem(GYM_KEY, String(state.venueId)); } catch { /* facoltativo */ }
       renderMatches().catch((error) => status(error.message, true));
     });
-    $('guida-change-gym').addEventListener('click', () => { state.venueId = 0; renderGyms(); });
+    $('guida-change-gym').addEventListener('click', () => {
+      if (state.lockedVenueId) return;
+      state.venueId = 0; renderGyms();
+    });
   }
   const { data } = await run(db.from('venues').select('id,name,description,is_active').eq('is_active', true).order('name'), 'Palestre');
   state.venues = data || [];
+  // Account di palestra: niente scelta, si apre direttamente la sua palestra.
+  if (state.lockedVenueId) {
+    state.venues = state.venues.filter((v) => Number(v.id) === state.lockedVenueId);
+    state.venueId = state.lockedVenueId;
+    return renderMatches();
+  }
   let saved = 0;
   try { saved = Number(localStorage.getItem(GYM_KEY) || 0); } catch { /* facoltativo */ }
   state.venueId = state.venues.some((v) => Number(v.id) === state.venueId) ? state.venueId

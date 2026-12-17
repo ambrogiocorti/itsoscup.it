@@ -29,7 +29,7 @@ export async function getAdminProfile(userId) {
     const { data } = await run(
       db
         .from('admins')
-        .select('id, nome, email, ruolo')
+        .select('*')
         .eq('id', userId)
         .maybeSingle(),
       'Caricamento profilo admin'
@@ -104,6 +104,14 @@ export async function signOutAdmin() {
   if (error) {
     throw new Error(error.message);
   }
+}
+
+// Account di palestra (sql/071): un "Gestione gare" con una palestra assegnata
+// vede e gestisce solo le partite di quella palestra. Il database applica lo stesso limite.
+export function getLockedVenueId(admin) {
+  if (admin?.ruolo !== ROLES.MATCH_MANAGER) return null;
+  const venueId = Number(admin?.assigned_venue_id || 0);
+  return venueId > 0 ? venueId : null;
 }
 
 export function canEditMatches(role) {
