@@ -22,6 +22,9 @@
 --      falli né per le correzioni con -1);
 --    - "Risultato finale" resta solo sull'app, come prima.
 --    Gli avvisi automatici nella pagina della classe seguono la stessa regola.
+-- 6. Rinvio automatico: una partita mai iniziata un'ora dopo la fine prevista
+--    diventa "Rinviata". L'annullamento resta un pulsante.
+-- 7. Tolto lo spostamento automatico delle partite dopo una chiusura in ritardo.
 
 -- ---------------------------------------------------------------------------
 -- Colonne per l'invio al canale Telegram
@@ -212,63 +215,74 @@ $$;
 
 create or replace function private.itsos_queue_match_push()
 returns trigger language plpgsql security definer set search_path = '' as $$
+-- Testi in stile app sportive (OneFootball): titolo = cosa è successo + punteggio,
+-- testo = dettagli. Un salvataggio = una notifica: +3 nella pallacanestro è UNA notifica.
 declare
   v_kind text; v_key text; v_title text; v_body text; v_tg text; v_href text;
   v_l jsonb;
   h public.teams; a public.teams; s public.sports;
+  v_home text; v_away text; v_score text; v_icon text; v_minute text;
+  v_dh integer; v_da integer;
 begin
   if TG_OP = 'INSERT' then return new; end if;
   v_l := private.itsos_match_label(new);
   select * into h from public.teams where id = new.home_team_id;
   select * into a from public.teams where id = new.away_team_id;
   select * into s from public.sports where id = new.sport_id;
+  v_home := coalesce(h.name, 'Casa');
+  v_away := coalesce(a.name, 'Ospite');
+  v_score := concat(v_home, ' ', coalesce(new.home_score, 0), '-', coalesce(new.away_score, 0), ' ', v_away);
+  v_icon := case s.sport_type when 'calcio' then '⚽' when 'basket' then '🏀'
+                              when 'pallavolo' then '🏐' when 'pallamano' then '🤾' else '🏆' end;
+  v_minute := case when coalesce(new.duration, 0) > 0 then concat(new.duration / 60 + 1, '''') else null end;
+  v_dh := coalesce(new.home_score, 0) - coalesce(old.home_score, 0);
+  v_da := coalesce(new.away_score, 0) - coalesce(old.away_score, 0);
 
   if new.is_finished = true and (old.is_finished is distinct from true
       or new.home_score is distinct from old.home_score or new.away_score is distinct from old.away_score) then
     v_kind := 'result';
     v_key := concat('match-', new.id, '-result-', coalesce(new.home_score, 0), '-', coalesce(new.away_score, 0));
-    v_title := 'Risultato finale';
-    v_body := concat(v_l->>'sport', ' · ', v_l->>'teams', ': ', coalesce(new.home_score, 0), ' - ', coalesce(new.away_score, 0));
+    v_title := concat('🏁 Finale: ', v_score);
+    v_body := concat(v_l->>'sport', ' · ', v_l->>'venue');
     v_tg := null;
   elsif new.status = 'live' and old.status is distinct from 'live' and not coalesce(new.is_finished, false) then
     v_kind := 'live';
     v_key := concat('match-', new.id, '-live');
-    v_title := 'Partita iniziata';
-    v_body := concat(v_l->>'teams', ' è appena iniziata · ', v_l->>'sport', ' · ', v_l->>'venue');
-    v_tg := concat('🟢 Partita iniziata', chr(10), v_l->>'sport', chr(10), v_l->>'teams', chr(10), v_l->>'venue');
-  elsif new.status = 'live' and not coalesce(new.is_finished, false)
-      and (coalesce(new.home_score, 0) > coalesce(old.home_score, 0)
-        or coalesce(new.away_score, 0) > coalesce(old.away_score, 0)) then
+    v_title := concat(v_icon, ' Si parte! ', v_home, ' - ', v_away);
+    v_body := concat(v_l->>'sport', ' · ', v_l->>'venue', ' · Segui la partita in diretta');
+  elsif new.status = 'live' and not coalesce(new.is_finished, false) and (v_dh > 0 or v_da > 0) then
     -- Un punto/gol segnato (non i falli, non le correzioni con -1).
     v_kind := 'score';
     v_key := concat('match-', new.id, '-score-', coalesce(new.home_score, 0), '-', coalesce(new.away_score, 0));
-    v_title := concat(case when coalesce(new.home_score, 0) > coalesce(old.home_score, 0)
-                           then coalesce(h.name, 'Casa') else coalesce(a.name, 'Ospite') end,
-                      case when s.sport_type in ('calcio', 'pallamano') then ' segna' else ' fa punto' end);
-    v_body := concat(coalesce(h.name, 'Casa'), ' ', coalesce(new.home_score, 0), ' - ',
-                     coalesce(new.away_score, 0), ' ', coalesce(a.name, 'Ospite'), ' · ', v_l->>'sport');
-    v_tg := concat('🔔 ', v_title, chr(10), v_body);
+    if s.sport_type in ('calcio', 'pallamano') then
+      v_title := concat(v_icon, ' GOL! ', v_score);
+      v_body := concat('Segna ', case when v_dh > 0 then v_home else v_away end);
+    elsif s.sport_type = 'basket' then
+      v_title := concat(v_icon, ' ', v_score);
+      v_body := concat('+', greatest(v_dh, v_da), ' per ', case when v_dh > 0 then v_home else v_away end);
+    else
+      v_title := concat(v_icon, ' ', v_score);
+      v_body := concat('Punto ', case when v_dh > 0 then v_home else v_away end);
+    end if;
+    if v_dh > 0 and v_da > 0 then v_body := 'Punteggio aggiornato'; end if;
+    v_body := concat(v_body, case when v_minute is not null then concat(' · ', v_minute) else '' end, ' · ', v_l->>'sport');
   elsif new.operational_status in ('postponed', 'cancelled')
       and new.operational_status is distinct from old.operational_status then
     v_kind := new.operational_status;
     v_key := concat('match-', new.id, '-', new.operational_status, '-', extract(epoch from clock_timestamp())::bigint);
-    v_title := case when new.operational_status = 'postponed' then 'Partita rinviata' else 'Partita annullata' end;
-    v_body := concat(v_l->>'teams', ' (', v_l->>'sport', ', ', v_l->>'day', ' ore ', v_l->>'time', ') ',
-      case when new.operational_status = 'postponed' then 'è rinviata. Il nuovo orario sarà comunicato.' else 'è annullata.' end);
-    v_tg := concat(case when new.operational_status = 'postponed' then '⏸️ ' else '❌ ' end, v_title, chr(10),
-      v_l->>'sport', chr(10), v_l->>'teams', chr(10),
-      case when new.operational_status = 'postponed' then 'Il nuovo orario sarà comunicato.' else '' end);
+    v_title := concat(case when new.operational_status = 'postponed' then '⏸️ Rinviata: ' else '❌ Annullata: ' end, v_home, ' - ', v_away);
+    v_body := concat(v_l->>'sport', ' · era alle ', v_l->>'time', ' del ', v_l->>'day',
+      case when new.operational_status = 'postponed' then ' · Nuovo orario in arrivo' else '' end);
   elsif private.itsos_schedule_change_is_relevant(old, new) then
     v_kind := 'schedule';
     v_key := concat('match-', new.id, '-schedule-', extract(epoch from clock_timestamp())::bigint);
-    v_title := 'Orario cambiato';
-    v_body := concat(v_l->>'teams', ': ora alle ', v_l->>'time', ' del ', v_l->>'day', ' · ', v_l->>'venue');
-    v_tg := concat('🕒 Orario cambiato', chr(10), v_l->>'sport', chr(10), v_l->>'teams', chr(10),
-      'Nuovo orario: ', v_l->>'day', ' ore ', v_l->>'time', ' · ', v_l->>'venue');
+    v_title := concat('🕒 Nuovo orario: ', v_home, ' - ', v_away);
+    v_body := concat(v_l->>'day', ' ore ', v_l->>'time', ' · ', v_l->>'venue', ' · ', v_l->>'sport');
   else
     return new;
   end if;
 
+  if v_kind <> 'result' then v_tg := concat(v_title, chr(10), v_body); end if;
   v_href := concat('/?sport=', new.sport_id, '&match=', new.id);
   insert into public.itsos_push_events(source, event_key, title, body, href, team_ids, telegram_text)
   values ('team', v_key, left(v_title, 80), left(v_body, 190), v_href,
@@ -303,16 +317,26 @@ begin
     values (
       'team',
       concat('match-', v_match.id, '-reminder-', to_char(v_match.scheduled_start at time zone 'Europe/Rome', 'YYYYMMDD')),
-      'Tra 10 minuti in campo',
-      concat(v_l->>'teams', ' alle ', v_l->>'time', ' in ', v_l->>'venue', ': presentatevi in campo.'),
+      left(concat('⏰ Tra 10 minuti: ', v_l->>'teams'), 80),
+      concat('Ore ', v_l->>'time', ' · ', v_l->>'venue', ' · Squadre in campo!'),
       concat('/?sport=', v_match.sport_id, '&match=', v_match.id),
       array[v_match.home_team_id, v_match.away_team_id],
-      concat('⏰ Tra 10 minuti in campo', chr(10), v_l->>'sport', chr(10), v_l->>'teams', chr(10),
-        'Ore ', v_l->>'time', ' · ', v_l->>'venue', chr(10), 'Le squadre si presentino in campo.')
+      concat('⏰ Tra 10 minuti: ', v_l->>'teams', chr(10),
+        'Ore ', v_l->>'time', ' · ', v_l->>'venue', ' · ', v_l->>'sport', chr(10), 'Squadre in campo!')
     )
     on conflict (event_key) do nothing;
     if found then v_count := v_count + 1; end if;
   end loop;
+  -- Rinvio automatico: una partita mai iniziata un'ora dopo la fine prevista
+  -- diventa "Rinviata" (e parte la notifica). L'annullamento resta manuale.
+  update public.matches m
+  set operational_status = 'postponed'
+  where m.scheduled_end < now() - interval '1 hour'
+    and m.scheduled_end > now() - interval '1 day'
+    and not coalesce(m.is_finished, false)
+    and m.started_at is null
+    and coalesce(m.status, 'scheduled') not in ('live', 'cancelled', 'finished')
+    and coalesce(m.operational_status, '') not in ('postponed', 'cancelled');
   return v_count;
 end;
 $$;
@@ -385,6 +409,15 @@ begin
   return new;
 end
 $$;
+
+-- ---------------------------------------------------------------------------
+-- Ritardi: niente più spostamento automatico delle partite successive quando
+-- una partita viene chiusa dopo l'orario (la chiusura arriva dopo le firme dei
+-- capitani, quindi spostava gli orari quasi a ogni partita). I ritardi veri si
+-- correggono a mano con «Modifica». Per riattivarlo:
+--   create trigger trg_late_finish_autoshift after update of is_finished, finished_at on public.matches
+--   for each row execute function public.trigger_late_finish_autoshift();
+drop trigger if exists trg_late_finish_autoshift on public.matches;
 
 -- Controllo finale: deve mostrare il job "itsos-match-reminders"
 select jobname, schedule, active from cron.job order by jobname;
