@@ -24,7 +24,7 @@
 --    Gli avvisi automatici nella pagina della classe seguono la stessa regola.
 -- 6. Rinvio automatico: una partita mai iniziata un'ora dopo la fine prevista
 --    diventa "Rinviata". L'annullamento resta un pulsante.
--- 7. Tolto lo spostamento automatico delle partite dopo una chiusura in ritardo.
+-- 7. Le partite successive si spostano solo per chiusure oltre 10 minuti di ritardo.
 
 -- ---------------------------------------------------------------------------
 -- Colonne per l'invio al canale Telegram
@@ -411,13 +411,38 @@ end
 $$;
 
 -- ---------------------------------------------------------------------------
--- Ritardi: niente più spostamento automatico delle partite successive quando
--- una partita viene chiusa dopo l'orario (la chiusura arriva dopo le firme dei
--- capitani, quindi spostava gli orari quasi a ogni partita). I ritardi veri si
--- correggono a mano con «Modifica». Per riattivarlo:
---   create trigger trg_late_finish_autoshift after update of is_finished, finished_at on public.matches
---   for each row execute function public.trigger_late_finish_autoshift();
-drop trigger if exists trg_late_finish_autoshift on public.matches;
+-- Ritardi: le partite successive della stessa palestra si spostano in avanti
+-- solo se una partita viene chiusa più di 10 minuti dopo la fine prevista
+-- (prima bastava 1 minuto, cioè quasi sempre per via delle firme dei capitani).
+create or replace function public.trigger_late_finish_autoshift()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if coalesce(old.is_finished, false) = false
+    and coalesce(new.is_finished, false) = true
+    and new.finished_at is not null
+    and new.scheduled_end is not null
+    and new.finished_at > new.scheduled_end + interval '10 minutes' then
+    begin
+      perform public.apply_late_finish_autoshift(
+        new.id,
+        'Slittamento automatico dopo chiusura live in ritardo',
+        10,
+        180
+      );
+    exception
+      when others then
+        begin
+          insert into public.audit_log (entity_type, entity_id, action, actor_id, actor_label, reason, after_data)
+          values ('match', new.id, 'late_finish_autoshift_failed', auth.uid(), 'Sistema', sqlerrm,
+                  jsonb_build_object('match_id', new.id));
+        exception
+          when others then null;
+        end;
+    end;
+  end if;
+  return new;
+end;
+$$;
 
 -- Controllo finale: deve mostrare il job "itsos-match-reminders"
 select jobname, schedule, active from cron.job order by jobname;
