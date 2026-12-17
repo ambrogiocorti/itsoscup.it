@@ -943,6 +943,9 @@ kbd{border:1px solid var(--tb-line);background:var(--tb-panel);color:var(--tb-te
 .sidebar-group.has-active>.sidebar-group-toggle{color:var(--tb-text)}
 .sidebar-group.has-active>.sidebar-group-toggle>i:first-child{color:var(--tb-accent)}
 .sidebar-submenu{border-left:1px solid var(--tb-line)}
+.sidebar-menu-grouped>li>.sidebar-link{color:var(--tb-text)}
+.sidebar-menu-grouped>li>.sidebar-link>i:first-child{color:var(--tb-accent)}
+.sidebar-menu-grouped>li>.sidebar-link.active>i:first-child{color:var(--tb-accent)}
 .dash-hero-stats .stat-card{background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.22)!important;color:var(--tb-text)}
 .dash-hero-stats .stat-label{color:var(--tb-text)!important}
 .dash-hero-stats .stat-value{color:var(--tb-text)!important}

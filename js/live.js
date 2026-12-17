@@ -33,6 +33,21 @@ function requireDirectTableFallback(context) {
   );
 }
 
+
+async function loadGlobalLiveSettings() {
+  try {
+    const { data, error } = await db
+      .from('platform_settings')
+      .select('value')
+      .eq('key', 'global_live_settings')
+      .maybeSingle();
+    if (error) return null;
+    return data?.value ?? null;
+  } catch (_error) {
+    return null;
+  }
+}
+
 export async function loadLiveMatch(matchId) {
   const { data } = await run(
     db
@@ -46,6 +61,12 @@ export async function loadLiveMatch(matchId) {
   const savedConfig = await loadSportConfig(data.sport_id);
   // Nessuna configurazione salvata per il torneo: usa le regole dello sport.
   const config = applySportDefaults(data?.sport?.sport_type, savedConfig, savedConfig?.id != null);
+  // "Registra eventi live avanzati" si attiva nelle Impostazioni generali: vale per tutti
+  // i tornei, anche quelli creati dopo l'ultimo salvataggio (senza riga in sport_config).
+  const globalLive = await loadGlobalLiveSettings();
+  if (globalLive && typeof globalLive.advanced_live_events_enabled === 'boolean') {
+    config.advanced_live_events_enabled = config.advanced_live_events_enabled || globalLive.advanced_live_events_enabled;
+  }
   const isSoccer = String(data?.sport?.sport_type ?? '').toLowerCase() === 'calcio';
   const untouchedConfig =
     String(config?.created_at ?? '') !== '' &&

@@ -22,10 +22,11 @@ test('timeouts, fouls, cards and periods follow the sport',()=>{
  assert.equal(getSportRules('basket').period.label,'Quarto');
 });
 
-test('saved tournament config wins over sport defaults',()=>{
+test('sport periods and timeouts always follow the sport rules',()=>{
  const base={timeouts_per_team:2,quarters_count:4};
  assert.equal(applySportDefaults('calcio',base,false).timeouts_per_team,0);
- assert.equal(applySportDefaults('calcio',base,true).timeouts_per_team,2);
+ assert.equal(applySportDefaults('calcio',base,true).timeouts_per_team,0);
+ assert.equal(applySportDefaults('basket',{...base,max_fouls:3},true).max_fouls,3);
  assert.equal(getPeriodCount('calcio',applySportDefaults('calcio',base,false)),2);
 });
 

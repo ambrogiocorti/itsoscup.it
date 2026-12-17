@@ -27,6 +27,9 @@ kbd{display:inline-block;padding:1px 6px;border:1px solid #cbd5e1;border-bottom-
 .sidebar-submenu li{margin:0}
 .sidebar-submenu .sidebar-link{min-height:36px;padding:7px 10px;font-size:.88rem}
 @media (prefers-reduced-motion:reduce){.sidebar-submenu,.sidebar-group-chevron{transition:none}}
+.sidebar-menu-grouped>li>.sidebar-link{color:#cbd5e1;font-size:.9rem;font-weight:750}
+.sidebar-menu-grouped>li>.sidebar-link>i:first-child{color:#7ea2dc}
+.sidebar-menu-grouped>li>.sidebar-link.active>i:first-child{color:#93c5fd}
 
 /* ---------- Dashboard ---------- */
 .dash-top{align-items:flex-end}

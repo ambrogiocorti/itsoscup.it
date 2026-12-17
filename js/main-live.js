@@ -23,7 +23,7 @@ import {
   queueLiveSnapshotOperation,
   saveLiveMatchCacheAsync,
 } from './offline-store.js';
-import { getDeviceInfo, promptDeviceLabel } from './device.js';
+import { getDeviceInfo } from './device.js';
 import { createLiveMatchEvent, loadLiveMatchEvents } from './platform-ops.js?v=51';
 import { startTourIfNeeded } from './onboarding.js';
 import { showWelcome } from './welcome.js?v=1';
@@ -1674,12 +1674,10 @@ function startLiveTour({ force = false } = {}) {
 }
 
 function offerLiveWelcome() {
-  const shown = showWelcome({
+  showWelcome({
     audience: 'staff',
-    askDeviceName: true,
     tour: { key: 'live', start: () => startLiveTour({ force: true }) },
   });
-  if (!shown && !getDeviceInfo().isNamed) promptDeviceLabel().catch(() => null);
 }
 
 const USE_CHECKBOX_SIGNATURES = isDesktopDevice();

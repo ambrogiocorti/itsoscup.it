@@ -46,18 +46,13 @@ export function createAdminUsersPanel({ canManageAll = () => false } = {}) {
     const body = getEl('table-admin-users-body');
     if (!body) return;
     if (!panelState.admins.length) {
-      body.innerHTML = '<tr><td colspan="6" class="admin-users-empty">Nessun admin configurato.</td></tr>';
+      body.innerHTML = '<tr><td colspan="5" class="admin-users-empty">Nessun admin configurato.</td></tr>';
       return;
     }
 
     body.innerHTML = panelState.admins
       .map((admin) => {
         const device = getAdminPrimaryDevice(admin);
-        const deviceList = (admin.devices ?? []).length
-          ? `<div class="admin-user-device-list">${admin.devices
-              .map((item) => `<span><i class="fa-solid fa-laptop"></i> ${escapeHtml(item.label ?? 'Dispositivo non nominato')}</span>`)
-              .join('')}</div>`
-          : '<span class="muted">Nessuna</span>';
         return `
           <tr>
             <td>
@@ -69,7 +64,6 @@ export function createAdminUsersPanel({ canManageAll = () => false } = {}) {
             <td>${escapeHtml(admin.email ?? '-')}</td>
             <td><span class="badge badge-success">${escapeHtml(formatRoleLabel(admin.ruolo))}</span></td>
             <td>${escapeHtml(admin.last_sign_in_at ? formatDateTime(admin.last_sign_in_at) : 'Mai registrato')}</td>
-            <td>${deviceList}</td>
             <td>
               <div class="table-actions">
                 <button class="icon-btn edit" data-action="edit-admin-user" data-id="${escapeHtml(admin.id)}" data-device-id="${escapeHtml(device?.device_id ?? '')}" title="Modifica admin" aria-label="Modifica admin"><i class="fa-solid fa-pen"></i></button>
@@ -85,7 +79,7 @@ export function createAdminUsersPanel({ canManageAll = () => false } = {}) {
   function renderUnavailable(message = 'Gestione admin non disponibile. Verifica deploy della funzione manage-admin-user.') {
     const body = getEl('table-admin-users-body');
     if (!body) return;
-    body.innerHTML = `<tr><td colspan="6" class="admin-users-empty">${escapeHtml(message)}</td></tr>`;
+    body.innerHTML = `<tr><td colspan="5" class="admin-users-empty">${escapeHtml(message)}</td></tr>`;
   }
 
   async function load() {
@@ -124,7 +118,6 @@ export function createAdminUsersPanel({ canManageAll = () => false } = {}) {
       email: getEl('admin-user-email').value,
       ruolo: getEl('admin-user-role').value,
       password: getEl('admin-user-password').value,
-      deviceId: getEl('admin-user-device').value || null,
     };
 
     await saveAdminUser(payload);

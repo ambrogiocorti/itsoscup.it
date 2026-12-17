@@ -62,12 +62,21 @@ export function getSportRules(sportType) {
   return SPORT_RULES[String(sportType ?? '').trim().toLowerCase()] ?? FALLBACK_RULES;
 }
 
+// Valori che dipendono dal regolamento dello sport (tempi e timeout):
+// vincono sempre, anche se il torneo ha una riga in sport_config, perché
+// salvare le Impostazioni crea la riga con valori generici (4 tempi, 2 timeout).
+const STRUCTURAL_KEYS = ['quarters_count', 'timeouts_per_team'];
+
 // Unisce le regole dello sport con la configurazione del torneo.
-// hasSavedConfig = true se il torneo ha una riga in sport_config.
+// hasSavedConfig = true se il torneo ha una riga in sport_config: in quel caso
+// falli e cartellini restano quelli salvati, tempi e timeout seguono lo sport.
 export function applySportDefaults(sportType, config = {}, hasSavedConfig = false) {
   const rules = getSportRules(sportType);
-  if (hasSavedConfig) return { ...config };
-  return { ...config, ...rules.defaults };
+  if (!hasSavedConfig) return { ...config, ...rules.defaults };
+  const structural = Object.fromEntries(
+    STRUCTURAL_KEYS.filter((key) => key in rules.defaults).map((key) => [key, rules.defaults[key]])
+  );
+  return { ...config, ...structural };
 }
 
 export function getPeriodCount(sportType, config = {}) {

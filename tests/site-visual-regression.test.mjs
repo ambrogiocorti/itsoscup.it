@@ -48,7 +48,7 @@ test('control center prioritizes live metrics, actions and collapsible supportin
   const html=read('admin/index.html');
   const ops=html.split('<section id="view-operations"')[1]?.split('<section id="view-reports"')[0];
   assert.ok(ops,'Control center view must exist');
-  for(const id of ['regia-count-live','regia-count-scheduled','regia-count-finished','regia-count-delayed','regia-action-queue-panel','regia-venues-panel','regia-devices-details','regia-issues-details']) assert.ok(ops.includes('id="' + id + '"'),id);
+  for(const id of ['regia-count-live','regia-count-scheduled','regia-count-finished','regia-count-delayed','regia-action-queue-panel','regia-venues-panel','regia-issues-details']) assert.ok(ops.includes('id="' + id + '"'),id);
   assert.match(ops,/<details class="card regia-detail-card/);
 });
 
