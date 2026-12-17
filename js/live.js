@@ -2,6 +2,7 @@
 import { db, run, runRpc, subscribeTable } from './db.js';
 import { loadSportConfig } from './matches.js';
 import { getDeviceInfo } from './device.js';
+import { applySportDefaults } from './sport-rules.js';
 
 function normalizeRpcResult(result) {
   if (Array.isArray(result)) {
@@ -42,7 +43,9 @@ export async function loadLiveMatch(matchId) {
     'Caricamento match live'
   );
 
-  const config = await loadSportConfig(data.sport_id);
+  const savedConfig = await loadSportConfig(data.sport_id);
+  // Nessuna configurazione salvata per il torneo: usa le regole dello sport.
+  const config = applySportDefaults(data?.sport?.sport_type, savedConfig, savedConfig?.id != null);
   const isSoccer = String(data?.sport?.sport_type ?? '').toLowerCase() === 'calcio';
   const untouchedConfig =
     String(config?.created_at ?? '') !== '' &&

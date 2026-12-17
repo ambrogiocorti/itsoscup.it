@@ -1,30 +1,19 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-test('guidance reuses real business operations and no longer generates matches',()=>{
- const js=read('js/setup-wizard.js');
- for(const name of ['requireAdmin','saveSport','loadMatchesBySport','mountOperationalSidebar'])assert.ok(js.includes(name));
- assert.doesNotMatch(js,/generateMatchesForSport|setup-generate/);
- assert.doesNotMatch(read('tournament-setup.html'),/setup-generate|Crea incontri/);
+test('the old guided setup and training pages are gone',()=>{
+ for(const page of ['tournament-setup.html','tournament-demo.html'])assert.doesNotMatch(read('admin/index.html'),new RegExp('href="'+page.replace('.','\\.')+'"'));
  assert.doesNotMatch(read('admin/index.html'),/btn-generate-matches/);
- assert.match(read('tournament-setup.html'),/data-operational-sidebar/);
 });
 test('the dashboard checklist is read only and links to existing operations',()=>{
  const js=read('js/admin-preparation.js');
  assert.doesNotMatch(js,/\.update\(|\.insert\(|\.delete\(|\.rpc\(/);
- assert.match(read('admin/index.html'),/href="tournament-setup.html"/);
  assert.match(read('js/main-admin.js'),/initAdminPreparation/);
 });
 
-test('training and historical insights require authentication and expose no write API',()=>{
- for(const file of ['tournament-demo.html','tournament-insights.html']){
-  assert.match(read(file),/data-operational-sidebar/);
- }
- assert.match(read('js/tournament-demo.js'),/requireAdmin/);
+test('historical insights require authentication and expose no write API',()=>{
+ assert.match(read('tournament-insights.html'),/data-operational-sidebar/);
  assert.match(read('js/tournament-insights.js'),/requireAdmin/);
- for(const file of ['js/tournament-demo.js','js/tournament-insights.js']){
-  assert.doesNotMatch(read(file),/\.insert\(|\.update\(|\.delete\(|db\.rpc\(/);
- }
- assert.match(read('admin/index.html'),/href="tournament-demo.html"/);
+ assert.doesNotMatch(read('js/tournament-insights.js'),/\.insert\(|\.update\(|\.delete\(|db\.rpc\(/);
  assert.match(read('admin/index.html'),/href="tournament-insights.html"/);
 });
 test('final roster approval and athletics enrollment are independent guarded workflows',()=>{
@@ -78,10 +67,3 @@ test('security releases and migrations are described for school successors',()=>
  assert.match(runbook,/Problemi aperti rilevati dagli advisor Supabase/);
 });
 
-test('tournament name field has clear label, accessible help and focus styling',()=>{
- const page=read('tournament-setup.html'),css=read('css/setup-wizard.css');
- assert.match(page,/id="setup-name"[^>]*aria-describedby="setup-name-help"/);
- assert.match(page,/id="setup-name-help"/);
- assert.match(page,/class="setup-name-control"/);
- assert.match(css,/\.setup-page \.setup-name-control:focus-within/);
-});

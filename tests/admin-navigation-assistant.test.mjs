@@ -26,7 +26,6 @@ test('third-party assistant loads only in the guide or on explicit request',()=>
  assert.doesNotMatch(mainAdmin,/classList\.add\('active'\);\n\s*initAdminJotformAssistant\(\)/);
  assert.match(admin,/id="btn-start-jotform"/);
  assert.match(read('js/operational-sidebar.js'),/coordinator-guide-page'\)\)initAdminJotformAssistant\(\)/);
- assert.doesNotMatch(read('offline-workspace.html'),/offline-admin-jotform\.js/);
  assert.equal(JOTFORM_AGENT_SCRIPT_URL,'https://cdn.jotfor.ms/agent/embedjs/01a158834f78700087a259d6a403ec77e377/embed.js');
  assert.doesNotMatch(admin,/cdn\.jotfor\.ms\/agent\/embedjs/);
  assert.doesNotMatch(read('index.html'),/jotform-admin-assistant/);

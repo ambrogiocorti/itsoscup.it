@@ -24,8 +24,23 @@ Deno.serve(async req=>{
   webpush.setVapidDetails(cfg?.subject||'mailto:info@itsoscup.it',vapidPublic,vapidPrivate);
   const {data:events,error:eventsError}=await db.rpc('itsos_claim_push_events',{p_limit:10});
   if(eventsError)return reply({error:eventsError.message},500);
-  let sent=0,failed=0;
+  let sent=0,failed=0,telegram=0;
+  const tgToken=Deno.env.get('TELEGRAM_BOT_TOKEN'),tgChat=Deno.env.get('TELEGRAM_CHAT_ID');
   for(const event of events||[]){
+    // Canale Telegram: partita iniziata, promemoria 10 minuti, rinvii e cambi orario.
+    // Un solo tentativo per evento, così un errore di Telegram non blocca le notifiche dell'app.
+    if(event.telegram_text&&!event.telegram_sent_at){
+      let tgError:string|null=null;
+      if(!tgToken||!tgChat){tgError='TELEGRAM_BOT_TOKEN o TELEGRAM_CHAT_ID mancanti'}
+      else{
+        try{
+          const res=await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`,{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({chat_id:tgChat,text:String(event.telegram_text).slice(0,3500),disable_web_page_preview:true})});
+          if(!res.ok)tgError=`Telegram ${res.status}: ${(await res.text()).slice(0,300)}`;else telegram++;
+        }catch(err){tgError=String((err as Error)?.message||err).slice(0,300)}
+      }
+      await db.from('itsos_push_events').update({telegram_sent_at:new Date().toISOString(),telegram_error:tgError}).eq('id',event.id);
+    }
     const {data:all,error:subsError}=await db.from('itsos_push_subscriptions').select('id,endpoint,p256dh,auth_secret,preference,team_ids').limit(1000);
     if(subsError){failed++;await db.from('itsos_push_events').update({claimed_at:null}).eq('id',event.id);continue}
     const targets=(all||[]).filter(s=>s.preference==='all'||(s.preference==='limited'&&event.source==='team'&&(event.team_ids||[]).some((t:number)=>s.team_ids?.includes(t))));
@@ -52,5 +67,5 @@ Deno.serve(async req=>{
     }
     await db.from('itsos_push_events').update(retry?{claimed_at:null}:{delivered_at:new Date().toISOString()}).eq('id',event.id);
   }
-  return reply({processed:events?.length||0,sent,failed});
+  return reply({processed:events?.length||0,sent,failed,telegram});
 });

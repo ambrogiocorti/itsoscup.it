@@ -32,18 +32,6 @@ test('home and team headers use the same icon-free title and no subtitle', () =>
   const main = read('js/main-index.js');
   assert.doesNotMatch(main, /DEFAULT_SUBTITLE|public-subtitle/);
 });
-test('offline workspace keeps the authentic sidebar and guided transfer stages', () => {
-  const html = read('offline-workspace.html');
-  const css = read('css/offline-workspace.css');
-  assert.match(html, /id="admin-sidebar"/);
-  assert.match(html, /class="sidebar-menu"/);
-  for (const view of ['dashboard','operations','reports','matches','venues','archive','telegram','sports','teams','events','settings']) {
-    assert.ok(html.includes('?view=' + view), 'Missing native navigation ' + view);
-  }
-  for (const anchor of ['#key-preparation','#key-collection','#key-confirmation']) assert.ok(html.includes(anchor));
-  assert.match(css, /\.offline-workspace-page \.sidebar/);
-  assert.match(css, /\.offline-skip-link:focus/);
-});
 
 test('admin reports show filters, column selector, density toggle, contextual print', () => {
   const html = read('admin/index.html');

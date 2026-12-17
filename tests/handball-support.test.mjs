@@ -8,11 +8,14 @@ test('handball is an approved team sport with tournament creation option',()=>{
  assert.equal(SPORT_LABELS.pallamano,'Pallamano');
  assert.match(read('admin/index.html'), /<option value="pallamano">Pallamano<\/option>/);
 });
-test('handball live exposes two periods and timeouts, including finalization',()=>{
+test('handball live exposes two periods and timeouts, including finalization',async()=>{
  const live=read('js/main-live.js');
+ const {getSportRules}=await import('../js/sport-rules.js');
+ const rules=getSportRules('pallamano');
+ assert.equal(rules.period.count,2);
+ assert.equal(rules.period.label,'Tempo');
+ assert.ok(rules.timeouts>0);
  assert.match(live,/function isHandballMatch/);
- assert.match(live,/isBasket \|\| isHandballMatch\(\)/);
- assert.match(live,/isHandballMatch\(\) \? 2/);
  assert.match(live,/\['calcio', 'basket', 'pallavolo', 'pallamano'\]/);
 });
 test('dashboard hero links to the actual admin routes',()=>{

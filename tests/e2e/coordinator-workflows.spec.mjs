@@ -54,54 +54,16 @@ async function mockAdmin(page,role='super_admin'){
  },{role});
 }
 
-test('setup wizard reuses the canonical sidebar and navigates the five real workflows',async({page})=>{
- await mockAdmin(page);
- await page.goto('/tournament-setup.html');
- await expect(page.locator('#admin-sidebar .sidebar-link').first()).toBeVisible();
- await expect(page.getByRole('heading',{name:'Prepara un nuovo torneo'})).toBeVisible();
- await page.locator('#setup-existing').selectOption('42');
- await expect(page.locator('#setup-create-form')).toBeHidden();
- await page.locator('#setup-next').click();
- await expect(page.locator('[data-panel="1"]')).toBeVisible();
- await expect(page.locator('#setup-deadline')).toContainText('Scadenza');
- await page.locator('#setup-next').click();
- await expect(page.locator('#setup-team-count')).toContainText('2 squadre');
- await page.locator('#setup-next').click();
- await expect(page.locator('#setup-match-count')).toContainText('1 incontri');
- await page.locator('#setup-next').click();
- await expect(page.locator('#setup-scheduled-count')).toContainText('1 su 1');
- expect(await page.evaluate(()=>window.__testWrites)).toEqual([]);
-});
-
-test('training simulator calculates illustrative data without creating database writes',async({page})=>{
- await mockAdmin(page);
- await page.goto('/tournament-demo.html');
- await expect(page.getByRole('heading',{name:'Prova ITSOSCup senza rischi'})).toBeVisible();
- await expect(page.locator('#demo-metrics > div')).toHaveCount(4);
- await page.locator('#demo-teams').selectOption('4');
- await page.locator('#demo-config button[type="submit"]').click();
- await expect(page.locator('#demo-schedule table')).toBeVisible();
- await page.locator('#demo-score button').click();
- await expect(page.locator('#demo-score-output')).toContainText('dimostrativo');
- expect(await page.evaluate(()=>window.__testWrites)).toEqual([]);
-});
-
 test('historical analytics and closeout are read only for a scoped admin',async({page})=>{
  await mockAdmin(page);
  await page.goto('/tournament-insights.html');
  await expect(page.locator('#insights-metrics>div')).toHaveCount(4);
- await expect(page.locator('#insights-rows')).toContainText('Basket');
+ await expect(page.locator('#insights-rows')).toContainText('Pallacanestro');
  await page.goto('/tournament-closeout.html?sport=42');
  await expect(page.getByRole('heading',{name:'Controllo finale del torneo'})).toBeVisible();
  await expect(page.locator('#closeout-overview > div')).toHaveCount(3);
  await expect(page.locator('#closeout-issues')).toContainText('Nessuna anomalia');
  expect(await page.evaluate(()=>window.__testWrites)).toEqual([]);
-});
-
-test('non-privileged role cannot create new tournaments in the wizard',async({page})=>{
- await mockAdmin(page,'report_viewer');
- await page.goto('/tournament-setup.html');
- await expect(page.locator('#setup-status')).toContainText('riservata al Super Admin');
 });
 
 test('existing admin calendar exposes read-only quality matrix beside the calendar button',async({page})=>{

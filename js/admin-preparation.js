@@ -44,7 +44,7 @@ async function refresh(){
    [approved,'Iscrizioni delle classi',registrationText,'admin?view=teams&tab=registrations'],
    [Boolean(sport.data?.roster_confirmed_at),'Rose definitive',sport.data?.roster_confirmed_at?'Confermate il '+new Date(sport.data.roster_confirmed_at).toLocaleString('it-IT'):'In attesa di conferma del Super Admin','admin?view=teams&tab=registrations'],
    [count>0,'Accoppiamenti',count+' partite create','admin?view=matches'],
-   [count>0&&scheduled===count,'Orari e campi',scheduled+'/'+count+' partite pianificate','tournament-tools.html?sport='+id]
+   [count>0&&scheduled===count,'Orari e campi',scheduled+'/'+count+' partite pianificate','admin?view=matches']
   ];
   const grid=document.createElement('div');grid.className='itsos-preparation-steps';
   steps.forEach(s=>grid.append(action(...s)));

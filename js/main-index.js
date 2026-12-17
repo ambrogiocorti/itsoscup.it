@@ -41,7 +41,7 @@ registerClientErrorLogger('public');
 
 const SPORT_TYPE_LABELS = {
   calcio: 'Calcio',
-  basket: 'Basket',
+  basket: 'Pallacanestro',
   pallavolo: 'Pallavolo',
   pallamano: 'Pallamano',
   atletica: 'Atletica',

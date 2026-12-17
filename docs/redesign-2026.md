@@ -19,7 +19,7 @@ fissa, riga gialla sotto l'intestazione, marchio ITSOS|CUP con la fascia gialla)
 - `css/print-letterhead.css`: intestazione dei report stampati dall'area organizzatori.
 - `js/print-theme.js`: colori, caratteri e `printWhenReady()` per le finestre di stampa
   (`print-kit.js`, referto d'emergenza in `main-live.js`, referti in `main-admin.js`).
-- `js/match-report.js`: niente import (viene copiato da solo nel pacchetto `desktop/key`).
+- `js/match-report.js`: niente import.
   Dopo ogni modifica a `MATCH_REPORT_CSS` rigenerare `css/match-report.css`, che deve coincidere.
 
 ### Tema chiaro e scuro (dicembre 2026)

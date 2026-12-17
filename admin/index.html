@@ -180,7 +180,6 @@
                   <div class="itsos-preparation-picker"><label for="itsos-preparation-sport">Torneo</label><select id="itsos-preparation-sport"><option value="">Caricamento…</option></select></div>
                 </div>
                 <div id="itsos-preparation-checklist" role="status" aria-live="polite">Controllo dei dati in corso…</div>
-                <a href="tournament-setup.html" class="btn btn-ghost dash-guided"><i class="fa-solid fa-list-check" aria-hidden="true"></i> Apri la configurazione guidata</a>
               </div>
             </section>
 
@@ -205,7 +204,6 @@
                   <nav class="dash-links" aria-label="Strumenti per i coordinatori">
                     <a href="guida-coordinatore.html"><i class="fa-solid fa-book" aria-hidden="true"></i><span>Manuale operativo<small>Procedure passo per passo</small></span></a>
                     <button id="btn-start-tour" type="button"><i class="fa-solid fa-route" aria-hidden="true"></i><span>Giro guidato<small>Le sezioni in 10 passi</small></span></button>
-                    <a href="tournament-demo.html"><i class="fa-solid fa-flask" aria-hidden="true"></i><span>Laboratorio di prova<small>Esercitati con dati finti</small></span></a>
                     <a href="tournament-insights.html"><i class="fa-solid fa-chart-column" aria-hidden="true"></i><span>Analisi tornei<small>Numeri senza dati personali</small></span></a>
                     <a href="tournament-closeout.html"><i class="fa-solid fa-clipboard-check" aria-hidden="true"></i><span>Controllo finale<small>Prima di archiviare</small></span></a>
                   </nav>
@@ -466,7 +464,7 @@
             <h1 class="page-title">Calendario Match</h1>
             <div class="top-row-actions">
               <a class="btn btn-ghost" href="/admin?view=guida" data-guida-link title="Procedura guidata per chi segna i punti in palestra"><i class="fa-solid fa-person-chalkboard"></i> Procedura guidata</a>
-              <a class="btn btn-primary" href="tournament-tools.html" data-requires-admin-write title="Pianificazione intelligente, verifiche e attestati"><i class="fa-solid fa-wand-magic-sparkles"></i> Pianifica calendario</a>
+              <a class="btn btn-primary" href="tournament-tools.html" data-requires-admin-write title="Controlli prima della partita e documenti del torneo"><i class="fa-solid fa-clipboard-check"></i> Controlli e documenti</a>
               <button class="btn btn-ghost" id="btn-download-finished-match-reports" type="button"><i class="fa-solid fa-file-pdf"></i> Tutti i referti</button>
               <button class="btn btn-ghost icon-only-action" id="btn-toggle-matches-view" type="button" aria-pressed="false" title="Vista calendario" aria-label="Vista calendario">
                 <i class="fa-solid fa-calendar-days"></i>
@@ -945,7 +943,7 @@
               </section>
 
               <section class="settings-section" data-settings-group="basket_live">
-                <h3 class="settings-section-title">Regole Basket Live</h3>
+                <h3 class="settings-section-title">Regole Pallacanestro Live</h3>
                 <div class="inline-grid cols-3">
                   <div class="field"><label for="set-quarters">Quarti</label><input id="set-quarters" type="number" min="1" /></div>
                   <div class="field"><label for="set-quarter-duration">Durata quarto (sec)</label><input id="set-quarter-duration" type="number" min="60" /></div>
@@ -991,7 +989,7 @@
           <input type="hidden" id="edit-sport-id" />
           <div class="field"><label for="input-sport-name">Nome torneo</label><input id="input-sport-name" type="text" required /></div>
           <div class="field"><label for="input-sport-year">Anno scolastico</label><input id="input-sport-year" type="number" min="1" max="5" required /></div>
-          <div class="field"><label for="input-sport-type">Sport</label><select id="input-sport-type"><option value="calcio">Calcio</option><option value="basket">Basket</option><option value="pallavolo">Pallavolo</option><option value="pallamano">Pallamano</option><option value="atletica">Atletica</option></select></div>
+          <div class="field"><label for="input-sport-type">Sport</label><select id="input-sport-type"><option value="calcio">Calcio</option><option value="basket">Pallacanestro</option><option value="pallavolo">Pallavolo</option><option value="pallamano">Pallamano</option><option value="atletica">Atletica</option></select></div>
           <div class="field">
             <label for="input-sport-format">Formato</label>
             <select id="input-sport-format">
