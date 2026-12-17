@@ -134,10 +134,33 @@ export async function loadSportConfig(sportId) {
     'Caricamento configurazione sport'
   );
 
-  return {
+  const config = {
     ...DEFAULT_CONFIG,
     ...(data ?? {}),
   };
+  // Torneo senza una sua impostazione privacy: vale quella generale delle Impostazioni Superadmin
+  // (stessa regola del database, sql/072). Se la funzione non c'è ancora resta il default.
+  if (!hasOwnPrivacySettings(data?.privacy_settings)) {
+    const effective = await loadEffectivePrivacySettings(sportId);
+    if (effective) config.privacy_settings = effective;
+  }
+  return config;
+}
+
+function hasOwnPrivacySettings(raw) {
+  if (raw == null) return false;
+  const value = typeof raw === 'string' ? (() => { try { return JSON.parse(raw); } catch (_error) { return null; } })() : raw;
+  return Boolean(value && typeof value === 'object' && Object.keys(value).length > 0);
+}
+
+async function loadEffectivePrivacySettings(sportId) {
+  try {
+    const { data, error } = await db.rpc('effective_privacy_settings', { p_sport_id: Number(sportId) });
+    if (error || !data || typeof data !== 'object' || Object.keys(data).length === 0) return null;
+    return data;
+  } catch (_error) {
+    return null;
+  }
 }
 
 export async function upsertSportConfig(sportId, payload) {

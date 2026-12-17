@@ -68,3 +68,12 @@ test('gym accounts are locked to their gym', async () => {
     assert.equal(getLockedVenueId({ ruolo: 'match_manager' }), null);
   }
 });
+
+test('student name privacy falls back to the general setting for tournaments without their own', () => {
+  const sql = readFileSync(new URL('../sql/072_privacy_nomi_globale.sql', import.meta.url), 'utf8');
+  assert.match(sql, /global_privacy_settings/);
+  assert.match(sql, /effective_privacy_settings\(t\.sport_id\)/);
+  assert.match(sql, /grant execute on function public\.effective_privacy_settings\(bigint\) to anon, authenticated/);
+  const matchesJs = readFileSync(new URL('../js/matches.js', import.meta.url), 'utf8');
+  assert.match(matchesJs, /db\.rpc\('effective_privacy_settings'/);
+});
