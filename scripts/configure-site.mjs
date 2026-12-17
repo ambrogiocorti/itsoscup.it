@@ -37,7 +37,6 @@ const LABELS = {
   'organizer.pec': 'PEC',
   'organizer.dpoContact': 'contatto del DPO della scuola',
   'provider.name': 'nome del fornitore',
-  'provider.address': 'indirizzo del fornitore',
   'provider.email': 'email del fornitore',
   'hosting.databaseRegion': 'regione del database Supabase (deve essere UE)',
 };

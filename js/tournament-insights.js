@@ -4,7 +4,7 @@ import {db,run} from './db.js';
 const $=id=>document.getElementById(id),fmt=n=>Number(n||0).toLocaleString('it-IT');
 let sports=[],teams=[],matches=[],summary=[];
 const status=message=>{$('insights-status').textContent=message};
-const labels={calcio:'Calcio',basket:'Pallacanestro',pallavolo:'Pallavolo',pallamano:'Pallamano',atletica:'Atletica'};
+const labels={calcio:'Calcio',basket:'Basket',pallavolo:'Pallavolo',pallamano:'Pallamano',atletica:'Atletica'};
 function aggregate(){
  const year=$('insights-year').value,type=$('insights-type').value;
  const filtered=sports.filter(s=>(year==='all'||String(new Date(s.created_at).getFullYear())===year)&&(type==='all'||s.sport_type===type));

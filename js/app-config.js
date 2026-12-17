@@ -20,7 +20,7 @@ export const TEAM_SPORTS = ['calcio', 'basket', 'pallavolo', 'pallamano'];
 
 export const SPORT_LABELS = {
   calcio: 'Calcio',
-  basket: 'Pallacanestro',
+  basket: 'Basket',
   pallavolo: 'Pallavolo',
   pallamano: 'Pallamano',
   atletica: 'Atletica',

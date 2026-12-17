@@ -26,7 +26,7 @@ export const SPORT_RULES = {
     defaults: { quarters_count: 2, timeouts_per_team: 3, max_yellow_cards: 1, max_red_cards: 1 },
   },
   basket: {
-    label: 'Pallacanestro',
+    label: 'Basket',
     scoreSteps: [1, 2, 3],
     scoreUnit: 'Punti',
     period: { label: 'Quarto', count: 4 },
