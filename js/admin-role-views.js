@@ -8,7 +8,7 @@ const ALL_VIEWS = Object.freeze([
 
 const ROLE_VIEWS = Object.freeze({
   super_admin: ALL_VIEWS,
-  match_manager: Object.freeze(['matches']),
+  match_manager: Object.freeze(['matches', 'guida']),
   report_viewer: Object.freeze(['reports']),
 });
 

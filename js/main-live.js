@@ -1,6 +1,6 @@
 ﻿import { isDesktopDevice } from './guida-logic.js';
 import { APP_CONFIG } from './app-config.js';
-import { canEditMatches, requireAdmin } from './auth.js';
+import { canEditMatches, getLockedVenueId, requireAdmin } from './auth.js';
 import { validateMatchClosure, createUndoSnapshot, applyUndoSnapshot } from './live-safety.js';
 import { db, run, usePrivatePlayerNames } from './db.js';
 
@@ -1827,6 +1827,14 @@ async function init() {
   renderGuidaBanner();
   bindLiveControls();
   await hydrateFromDatabase();
+  // Account di palestra: le partite di un'altra palestra non si aprono (il database le blocca comunque).
+  const lockedVenueId = getLockedVenueId(state.admin);
+  if (lockedVenueId && Number(state.match?.venue_id) !== lockedVenueId) {
+    setEditable(false);
+    showToast('Questa partita non è nella palestra assegnata a questo account.', 'error');
+    setTimeout(() => { window.location.href = backTarget(); }, 2500);
+    return;
+  }
   if (!state.offlineMode) {
     await startLockFlow();
     setupRealtime();

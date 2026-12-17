@@ -15,8 +15,8 @@ test('super admin keeps every dashboard section', () => {
   assert.equal(defaultAdminView('super_admin'), 'dashboard');
 });
 
-test('match manager has calendar only, including direct URL navigation', () => {
-  assert.deepEqual(allowedAdminViews('match_manager'), ['matches']);
+test('match manager has calendar and guided procedure only, including direct URL navigation', () => {
+  assert.deepEqual(allowedAdminViews('match_manager'), ['matches', 'guida']);
   assert.equal(defaultAdminView('match_manager'), 'matches');
   for (const view of ['dashboard','venues','archive','telegram','reports','operations','sports','teams','events','settings']) {
     assert.equal(canAccessAdminView('match_manager',view), false, view);
@@ -54,4 +54,17 @@ test('notifications support individual read and persistent mark-all-as-read', ()
   assert.match(homeJs, /PUBLIC_READ_NOTIFICATIONS_KEY/);
   assert.match(homeJs, /window\.localStorage\.setItem\(PUBLIC_READ_NOTIFICATIONS_KEY/);
   assert.match(homeJs, /rememberReadNotifications\(latestPublicAnnouncements\)/);
+});
+
+test('gym accounts are locked to their gym', async () => {
+  const { getLockedVenueId } = await import('../js/auth.js').catch(() => ({}));
+  const src = (await import('node:fs')).readFileSync(new URL('../js/auth.js', import.meta.url), 'utf8');
+  assert.match(src, /assigned_venue_id/);
+  assert.match((await import('node:fs')).readFileSync(new URL('../js/main-admin.js', import.meta.url), 'utf8'), /venueId: getLockedVenueId\(state\.admin\) \?\?/);
+  assert.match((await import('node:fs')).readFileSync(new URL('../js/main-live.js', import.meta.url), 'utf8'), /lockedVenueId && Number\(state\.match\?\.venue_id\) !== lockedVenueId/);
+  if (getLockedVenueId) {
+    assert.equal(getLockedVenueId({ ruolo: 'match_manager', assigned_venue_id: 2 }), 2);
+    assert.equal(getLockedVenueId({ ruolo: 'super_admin', assigned_venue_id: 2 }), null);
+    assert.equal(getLockedVenueId({ ruolo: 'match_manager' }), null);
+  }
 });
