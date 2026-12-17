@@ -29,7 +29,7 @@ Il repository contiene un URL Supabase e una chiave **anon/pubblica**, non una `
 
 **Produzione:** `https://itsoscup.it` e il suo progetto Supabase. Qui vivono dati reali di studenti.
 
-**Laboratorio interno:** la pagina di prova con dati finti è stata rimossa a dicembre 2026. Non esiste una copia di prova del database.
+**Laboratorio interno:** `/tournament-demo.html` crea simulazioni in memoria senza scritture, ma **non equivale a una copia del database**.
 
 **Staging completo da predisporre:** creare un progetto Supabase e un deployment separati, con dati sintetici. Applicare le migrazioni nella stessa sequenza della produzione; verificare RLS, firme, partite e rollback *prima* di qualsiasi migrazione che possa interessare dati reali. Non copiare dati degli studenti nello staging senza esplicita approvazione della scuola.
 

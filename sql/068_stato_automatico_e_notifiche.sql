@@ -18,6 +18,8 @@
 --    - "Orario cambiato" solo per spostamenti di almeno 15 minuti (o cambio
 --      palestra) di partite delle prossime 24 ore. Gli spostamenti in blocco
 --      fatti con giorni di anticipo non mandano più notifiche.
+--    - "<squadra> segna" / "<squadra> fa punto" a ogni punto o gol (non per i
+--      falli né per le correzioni con -1);
 --    - "Risultato finale" resta solo sull'app, come prima.
 --    Gli avvisi automatici nella pagina della classe seguono la stessa regola.
 
@@ -213,9 +215,13 @@ returns trigger language plpgsql security definer set search_path = '' as $$
 declare
   v_kind text; v_key text; v_title text; v_body text; v_tg text; v_href text;
   v_l jsonb;
+  h public.teams; a public.teams; s public.sports;
 begin
   if TG_OP = 'INSERT' then return new; end if;
   v_l := private.itsos_match_label(new);
+  select * into h from public.teams where id = new.home_team_id;
+  select * into a from public.teams where id = new.away_team_id;
+  select * into s from public.sports where id = new.sport_id;
 
   if new.is_finished = true and (old.is_finished is distinct from true
       or new.home_score is distinct from old.home_score or new.away_score is distinct from old.away_score) then
@@ -230,6 +236,18 @@ begin
     v_title := 'Partita iniziata';
     v_body := concat(v_l->>'teams', ' è appena iniziata · ', v_l->>'sport', ' · ', v_l->>'venue');
     v_tg := concat('🟢 Partita iniziata', chr(10), v_l->>'sport', chr(10), v_l->>'teams', chr(10), v_l->>'venue');
+  elsif new.status = 'live' and not coalesce(new.is_finished, false)
+      and (coalesce(new.home_score, 0) > coalesce(old.home_score, 0)
+        or coalesce(new.away_score, 0) > coalesce(old.away_score, 0)) then
+    -- Un punto/gol segnato (non i falli, non le correzioni con -1).
+    v_kind := 'score';
+    v_key := concat('match-', new.id, '-score-', coalesce(new.home_score, 0), '-', coalesce(new.away_score, 0));
+    v_title := concat(case when coalesce(new.home_score, 0) > coalesce(old.home_score, 0)
+                           then coalesce(h.name, 'Casa') else coalesce(a.name, 'Ospite') end,
+                      case when s.sport_type in ('calcio', 'pallamano') then ' segna' else ' fa punto' end);
+    v_body := concat(coalesce(h.name, 'Casa'), ' ', coalesce(new.home_score, 0), ' - ',
+                     coalesce(new.away_score, 0), ' ', coalesce(a.name, 'Ospite'), ' · ', v_l->>'sport');
+    v_tg := concat('🔔 ', v_title, chr(10), v_body);
   elsif new.operational_status in ('postponed', 'cancelled')
       and new.operational_status is distinct from old.operational_status then
     v_kind := new.operational_status;

@@ -54,7 +54,7 @@ Deno.serve(async req=>{
           title:String(event.title).slice(0,80),
           body:String(event.body).slice(0,190),
           url:String(event.href||'/').startsWith('/')?event.href:'/',
-          tag:'itsos-'+event.id
+          tag:(/^match-\d+-score-/.test(String(event.event_key||''))?'itsos-score-'+String(event.event_key).split('-')[1]:'itsos-'+event.id)
         }),{TTL:3600});
         await db.from('itsos_push_deliveries').insert({event_id:event.id,subscription_id:s.id});
         sent++;
