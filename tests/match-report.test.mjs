@@ -21,6 +21,7 @@ test('captains are bold, attendance is X, MVP is a black star beside the name an
   const [page1, page2] = html.split('data-report-page="2"');
   assert.match(page1, /Risultato<br>finale[\s\S]*<section class="match-report-signatures">/);
   assert.match(page2, /<h2>Cronologia partita<\/h2>/);
+  assert.match(page1, /Presenti \d+ \/ \d+/);
 });
 
 test('each sport follows the school sheet: numbered rows, fouls 1-2-3, goals to circle, running tally and standing points', () => {
@@ -80,14 +81,15 @@ test('untrusted names, notes and signature URLs cannot introduce markup or exter
   assert.match(html, /&lt;img src=&quot;https:\/\/example.test\/track&quot;&gt;/);
 });
 
-test('emergency paper is one A4 sheet like the school form: blank cells, both halves, all numbered rows, lines for referee and jersey colour', () => {
+test('emergency paper is the school form plus a chronology sheet: blank cells, both halves, all numbered rows, lines for referee and jersey colour', () => {
   const fixture = matchReportFixture('calcio', { mode: 'paper', playersPerTeam: 8 });
   const html = renderMatchReport(fixture);
   assert.match(html, /Referto cartaceo di emergenza/);
   assert.match(html, /___ - ___/);
   assert.doesNotMatch(html, /class="report-stat report-presence">X/);
   assert.doesNotMatch(html, /<i class="on">/);
-  assert.equal((html.match(/data-report-page=/g) || []).length, 1);
+  assert.equal((html.match(/data-report-page=/g) || []).length, 2);
+  assert.match(html.split('data-report-page="2"')[1], /Cronologia partita[\s\S]*MVP|MVP[\s\S]*Cronologia partita/);
   assert.match(html, />1°T<\/th><th[^>]*>2°T</);
   assert.match(html, /Arbitro[\s\S]*Refertista/);
   assert.match(html, /Colore maglia/);
