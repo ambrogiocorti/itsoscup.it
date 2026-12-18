@@ -899,40 +899,40 @@ body.live-page .top-row>.live-top-actions .btn-ghost{background:var(--tb-panel);
 /* match-report.css */
 .match-report{color:var(--tb-text);background:var(--tb-panel)}
 .match-report-sheet{border:1px solid var(--tb-line)}
-.match-report-brand{border-bottom:2px solid var(--tb-line)}
-.match-report-brand strong{color:var(--tb-text)}
-.match-report-brand strong span{color:var(--tb-accent)}
+.match-report-brand{border-bottom:3px solid var(--tb-line)}
 .match-report-kicker{color:var(--tb-muted)}
-.match-report-heading p{color:var(--tb-text)}
-.match-report-score{border:1px solid var(--tb-line)}
-.match-report-meta{border:1px solid var(--tb-line)}
-.match-report-meta span, .match-report-staff span{color:var(--tb-muted)}
-.match-report-staff{border-bottom:1px solid var(--tb-line)}
-.match-report-team h2{background:var(--tb-panel);color:var(--tb-text)}
+.match-report-heading p{color:var(--tb-muted)}
+.match-report-check b{border:1.4px solid var(--tb-line)}
+.match-report-meta{border:1.4px solid var(--tb-line)}
+.match-report-meta > div{border-left:1px solid var(--tb-line)}
+.match-report-meta > div:nth-child(n + 5){border-top:1px solid var(--tb-line)}
+.match-report-label{color:var(--tb-muted)}
+.match-report-score{background:#ffd23f;color:var(--tb-text)}
+.match-report-team-head h2{color:var(--tb-text)}
+.match-report-team-head span{color:var(--tb-text)}
+.match-report-team-head span i{border-bottom:1px solid var(--tb-line)}
 .match-report th, .match-report td{border:1px solid var(--tb-line)}
 .match-report th{background:var(--tb-panel-2);color:var(--tb-text)}
-.match-report tbody tr:nth-child(even){background:var(--tb-panel-2)}
+.match-report-team tbody tr:nth-child(even){background:var(--tb-panel)}
+.match-report .report-num{color:var(--tb-muted)}
 .match-report-mvp{color:var(--tb-text)!important}
-.match-report-legend{color:var(--tb-text)}
-.match-report-note{border-left:3px solid var(--tb-accent);background:var(--tb-panel-2)}
-.match-report-continuation{border-bottom:1px solid var(--tb-line)}
-.match-report-empty{border:1px solid var(--tb-line);color:var(--tb-text)}
-.match-report-summary-note{color:var(--tb-text)}
+.match-report-tally{color:var(--tb-muted)}
+.match-report-progress{border:1px solid var(--tb-line)}
+.match-report-result{border:1.4px solid var(--tb-line)}
+.match-report-result > div{border-left:1px solid var(--tb-line)}
+.match-report-result em strong{border-bottom:1px solid var(--tb-line)}
+.match-report-result em small{color:var(--tb-muted)}
 .match-report-signature{border:1px solid var(--tb-line)}
 .match-report-signature small{color:var(--tb-muted)}
-.match-report-confirmation{color:var(--tb-text)}
-.match-report-identity{border-top:1px solid var(--tb-line);color:var(--tb-text)}
+.match-report-confirmation{color:var(--tb-muted)}
+.match-report-legend{color:var(--tb-muted)}
+.match-report-notes-lines{background:repeating-linear-gradient(to bottom, transparent 0 5.6mm, var(--tb-line) 5.6mm 5.9mm)}
+.match-report-continuation{border-bottom:3px solid var(--tb-line)}
+.match-report-empty{border:1px solid var(--tb-line);color:var(--tb-muted)}
+.match-report-summary-note{color:var(--tb-muted)}
+.match-report-identity{border-top:1px solid var(--tb-line);color:var(--tb-muted)}
 .match-report-footer{border-top:1px solid var(--tb-line);color:var(--tb-muted)}
 .match-report-full-log{border:1px solid var(--tb-line)}
-.match-report{color:var(--tb-text)}
-.match-report-brand{border-bottom:3px solid var(--tb-line)}
-.match-report-brand strong{color:var(--tb-text)}
-.match-report-brand strong span{color:var(--tb-text);background:#ffd23f}
-.match-report-kicker, .match-report-meta span, .match-report-staff span{color:var(--tb-muted)}
-.match-report-heading p{color:var(--tb-muted)}
-.match-report-score{border:2px solid var(--tb-line)}
-.match-report th{background:var(--tb-panel-2);color:var(--tb-text)}
-.match-report-note{border-left-color:#ffd23f;background:hsl(49 55% var(--tb-tint-bg-l))}
 /* admin-refresh.css */
 .page-subtitle{color:var(--tb-muted)}
 kbd{border:1px solid var(--tb-line);background:var(--tb-panel);color:var(--tb-text)}
