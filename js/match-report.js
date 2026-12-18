@@ -128,6 +128,8 @@ export const MATCH_REPORT_CSS = `
 .match-report-chronology .report-event { width: 31mm; }
 .match-report-chronology .report-actor { width: 49mm; }
 .match-report-chronology .report-minute, .match-report-chronology .report-result { font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; }
+.match-report-chronology-blank td { height: 5.8mm; }
+.match-report-sheet[data-report-page="2"] .match-report-notes-lines { height: 23mm; }
 .match-report-empty { padding: 4mm 3mm; border: 1px solid #c9ced8; color: #5b6475; }
 .match-report-summary-note { font-size: 8px; margin-bottom: 2mm !important; color: #5b6475; }
 .match-report-identity { border-top: 1px solid #c9ced8; padding-top: 2mm; font-size: 8px; color: #5b6475; overflow-wrap: anywhere; }
@@ -241,7 +243,7 @@ function condensedChronology(rows) {
 const renderEventTable = (rows) => `<table><thead><tr><th scope="col" class="report-minute">Minuto</th><th scope="col" class="report-event">Evento</th><th scope="col" class="report-actor">Squadra / giocatore</th><th scope="col" class="report-result">Parziale</th><th scope="col">Note</th></tr></thead><tbody>${rows.map((row) => `<tr><td>${escape(row.minute)}</td><td>${escape(row.label)}</td><td>${escape(row.actor)}</td><td class="report-result">${escape(row.score)}</td><td>${escape(row.notes)}</td></tr>`).join('')}</tbody></table>`;
 
 function renderChronology(model, rows, summarize) {
-  if (model.mode === 'paper') return `<section class="match-report-chronology"><h2>Cronologia partita</h2>${renderEventTable(Array.from({ length: 16 }, () => ({ minute: '', label: '', actor: '', score: '', notes: '' })))}</section>`;
+  if (model.mode === 'paper') return `<section class="match-report-chronology match-report-chronology-blank"><h2>Cronologia partita</h2><p class="match-report-summary-note">Gol/punti, falli, ammonizioni, espulsioni, sostituzioni, timeout e cambi di tempo, in ordine.</p>${renderEventTable(Array.from({ length: 34 }, () => ({ minute: '', label: '', actor: '', score: '', notes: '' })))}</section>`;
   return `<section class="match-report-chronology"><h2>Cronologia partita</h2>${summarize ? `<p class="match-report-summary-note">Sintesi di tutte le ${rows.length} registrazioni, in ordine di inserimento. Ogni intervallo riporta il parziale finale e il numero di eventi per tipo. Nomi, dettagli e note completi sono conservati nel registro digitale integrale della partita.</p>` : ''}${rows.length ? renderEventTable(summarize ? condensedChronology(rows) : rows) : `<p class="match-report-empty">${model.eventLogUnavailable ? 'Cronologia non disponibile: recuperare il registro digitale prima della verifica finale.' : 'Nessun evento registrato. Il risultato e le statistiche sono riportati nel primo foglio.'}</p>`}</section>`;
 }
 
@@ -299,7 +301,7 @@ function renderRoster(model, side) {
       ? Array.from({ length: Math.ceil(Math.max(sheet.teamTally, paper ? 0 : score) / sheet.tallyRow) }, (_, row) => `<span class="match-report-tally">${Array.from({ length: sheet.tallyRow }, (_, index) => { const value = row * sheet.tallyRow + index + 1; return `<i${!paper && value <= score ? ' class="on"' : ''}>${value}</i>`; }).join('')}</span>`).join('')
       : tally(sheet.teamTally, paper ? 0 : score);
   return `<section class="match-report-team">
-    <div class="match-report-team-head"><h2>Classe ${escape(teamName)}</h2>${paper ? '<span>Colore maglia <i></i></span>' : ''}</div>
+    <div class="match-report-team-head"><h2>Classe ${escape(teamName)}</h2>${paper ? '<span>Colore maglia <i></i></span>' : `<span>Presenti ${rows.filter((row) => row.played).length} / ${rows.length}</span>`}</div>
     <table aria-label="Rosa ${escape(teamName)}"><thead><tr><th scope="col" class="report-num">N.</th><th scope="col" class="report-name">Cognome e nome</th>${columns.map((column) => `<th scope="col" class="${column.className}">${column.label}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>
     <div class="match-report-progress"><span class="match-report-label">${escape(sheet.unit)} segnati${sheet.sets ? ' · per set' : ''}</span>${progress}</div>
   </section>`;
@@ -367,7 +369,7 @@ export function renderMatchReport(input) {
   const title = `${homeName} - ${awayName}`;
   const modeLabel = paper ? 'Referto cartaceo di emergenza' : model.mode === 'final' ? 'Referto partita conclusa' : 'Referto in verifica';
   const score = paper ? '___ - ___' : `${number(payload.home_score ?? match.home_score)} - ${number(payload.away_score ?? match.away_score)}`;
-  const pages = paper ? 1 : 2;
+  const pages = 2;
   const rosterSize = Math.max(teamRows(model, 'home').length, teamRows(model, 'away').length, paper ? sheet.rows : 0);
   const dense = rosterSize > 20;
   const footer = (page) => `<footer class="match-report-footer"><span>ITSOSCup${match.id || model.matchId ? ` · Partita #${escape(match.id || model.matchId)}` : ''} · ${escape(match.sport?.name || `Torneo di ${sheet.label}`)}</span><span>${page} / ${pages}</span></footer>`;
@@ -380,7 +382,7 @@ export function renderMatchReport(input) {
     ['Girone / turno', info.round || (paper ? '' : 'Da definire')],
     ...(paper
       ? [['Arbitro', ''], ['Refertista', ''], ['Inizio effettivo', ''], ['Fine effettiva', '']]
-      : [['Inizio effettivo', match.started_at ? timeOnly(match.started_at) : '-'], ['Chiusura', match.finished_at ? dateTime(match.finished_at) : 'Da confermare'], ['Tempo di gioco', sheet.sets ? `${number(payload.quarter || 1)} set` : duration(payload.duration ?? match.duration)], ['Classifica', 'Vittoria 3 · ' + (sheet.sets ? 'sconfitta 0' : 'pareggio 1')]]),
+      : [['Inizio effettivo', match.started_at ? timeOnly(match.started_at) : '-'], ['Chiusura', match.finished_at ? dateTime(match.finished_at) : 'Da confermare'], ['Tempo di gioco', sheet.sets ? `${number(payload.quarter || 1)} set` : duration(payload.duration ?? match.duration)], sheet.sets ? ['Timeout casa / ospite', `${number(payload.timeouts?.home)} / ${number(payload.timeouts?.away)}`] : ['Classifica', 'Vittoria 3 · pareggio 1']]),
   ];
   return `<article class="match-report${dense ? ' match-report-dense' : ''}" aria-label="${escape(modeLabel)} ${escape(title)}">
     <section class="match-report-sheet" data-report-page="1">
@@ -392,11 +394,17 @@ export function renderMatchReport(input) {
       <div class="match-report-rosters">${renderRoster(model, 'home')}${renderRoster(model, 'away')}</div>
       ${renderResult(model)}
       ${renderSignatures(model)}
-      ${paper ? '<section class="match-report-notes"><h2>Note</h2><span class="match-report-notes-lines"></span></section>' : outOfSchemeSanctions(model)}
-      <p class="match-report-legend"><strong>Legenda:</strong> nome in grassetto = capitano · ${paper ? `cerchiare i numeri di ${sheet.fouls ? 'falli e ' : ''}${escape(sheet.unit.toLowerCase())} segnati · X nella casella = presente${sheet.halves ? ' nel tempo' : ''}` : `X = presente · numeri pieni = ${sheet.fouls ? 'falli e ' : ''}${escape(sheet.unit.toLowerCase())} registrati · <span class="match-report-mvp" aria-hidden="true">&#9733;</span> = MVP`}${sheet.cards ? ' · Amm./Esp. = ammonizioni ed espulsioni' : ''}.</p>
+      ${paper ? '' : outOfSchemeSanctions(model)}
+      <p class="match-report-legend"><strong>Legenda:</strong> nome in grassetto = capitano · ${paper ? `cerchiare i numeri di ${sheet.fouls ? 'falli e ' : ''}${escape(sheet.unit.toLowerCase())} segnati · X nella casella = presente${sheet.halves ? ' nel tempo' : ''} · <span class="match-report-mvp" aria-hidden="true">&#9733;</span> accanto al nome = MVP` : `X = presente · numeri pieni = ${sheet.fouls ? 'falli e ' : ''}${escape(sheet.unit.toLowerCase())} registrati · <span class="match-report-mvp" aria-hidden="true">&#9733;</span> = MVP`}${sheet.cards ? ' · Amm./Esp. = ammonizioni ed espulsioni' : ''}.</p>
       ${footer(1)}
     </section>
-    ${paper ? '' : `<section class="match-report-sheet" data-report-page="2">
+    ${paper ? `<section class="match-report-sheet" data-report-page="2">
+      <div class="match-report-continuation"><strong>ITSOSCup · ${escape(title)}</strong><span>${match.id || model.matchId ? `#${escape(match.id || model.matchId)} · ` : ''}${escape(score)}</span></div>
+      <section class="match-report-meta" aria-label="Riepilogo">${(sheet.sets ? ['Set giocati', 'Timeout ' + homeName, 'Timeout ' + awayName, 'MVP'] : ['Tempi giocati', 'Durata effettiva', 'Tempo supplementare', 'MVP']).map((label) => `<div><span class="match-report-label">${escape(label)}</span>${blank}</div>`).join('')}</section>
+      ${renderChronology(model, rows, summarize)}
+      <section class="match-report-notes"><h2>Note</h2><span class="match-report-notes-lines"></span></section>
+      ${footer(2)}
+    </section>` : `<section class="match-report-sheet" data-report-page="2">
       <div class="match-report-continuation"><strong>ITSOSCup · ${escape(title)}</strong><span>#${escape(match.id || model.matchId || '-')} · ${escape(score)}</span></div>
       ${renderChronology(model, rows, summarize)}
       ${notes ? `<section class="match-report-notes"><h2>Note del referto</h2>${fullNotes}</section>` : ''}

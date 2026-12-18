@@ -92,6 +92,8 @@
 .match-report-chronology .report-event { width: 31mm; }
 .match-report-chronology .report-actor { width: 49mm; }
 .match-report-chronology .report-minute, .match-report-chronology .report-result { font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; }
+.match-report-chronology-blank td { height: 5.8mm; }
+.match-report-sheet[data-report-page="2"] .match-report-notes-lines { height: 23mm; }
 .match-report-empty { padding: 4mm 3mm; border: 1px solid #c9ced8; color: #5b6475; }
 .match-report-summary-note { font-size: 8px; margin-bottom: 2mm !important; color: #5b6475; }
 .match-report-identity { border-top: 1px solid #c9ced8; padding-top: 2mm; font-size: 8px; color: #5b6475; overflow-wrap: anywhere; }
