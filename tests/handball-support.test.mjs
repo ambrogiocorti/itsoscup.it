@@ -8,13 +8,14 @@ test('handball is an approved team sport with tournament creation option',()=>{
  assert.equal(SPORT_LABELS.pallamano,'Pallamano');
  assert.match(read('admin/index.html'), /<option value="pallamano">Pallamano<\/option>/);
 });
-test('handball live exposes two periods and timeouts, including finalization',async()=>{
+test('handball live follows the regolamento: one period in eliminatorie, two in the final, no timeouts',async()=>{
  const live=read('js/main-live.js');
- const {getSportRules}=await import('../js/sport-rules.js');
+ const {getSportRules,applyMatchRegulation}=await import('../js/sport-rules.js');
  const rules=getSportRules('pallamano');
- assert.equal(rules.period.count,2);
+ assert.equal(rules.period.count,1);
  assert.equal(rules.period.label,'Tempo');
- assert.ok(rules.timeouts>0);
+ assert.equal(rules.timeouts,0);
+ assert.equal(applyMatchRegulation({sport:{sport_type:'pallamano',name:'Pallamano F'},round_name:'Finale 1°-2°'}).quarters_count,2);
  assert.match(live,/function isHandballMatch/);
  assert.match(live,/\['calcio', 'basket', 'pallavolo', 'pallamano'\]/);
 });

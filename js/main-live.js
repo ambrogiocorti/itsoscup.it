@@ -956,8 +956,8 @@ function startTimer() {
     ? 0
     : Math.max(0, Number(state.config?.quarter_duration_sec ?? 0));
   const periodElapsed = () => state.duration - Math.min(state.periodStart || 0, state.duration);
-  if (getPeriods() > 1 && quarterLimit > 0 && periodElapsed() >= quarterLimit) {
-    showToast(`Tempo del ${getPeriodLabel(getSportType()).toLowerCase()} terminato: passa al ${getPeriodLabel(getSportType()).toLowerCase()} successivo.`, 'error');
+  if ((getPeriods() > 1 || state.config?.period_limit_always) && quarterLimit > 0 && periodElapsed() >= quarterLimit) {
+    showToast(getPeriods() > 1 && state.quarter < getPeriods() ? `Tempo del ${getPeriodLabel(getSportType()).toLowerCase()} terminato: passa al ${getPeriodLabel(getSportType()).toLowerCase()} successivo.` : 'Tempo di gioco terminato: chiudi la partita.', 'error');
     return;
   }
   const firstStart = !state.clockStarted;
@@ -967,9 +967,9 @@ function startTimer() {
     autosaveSnapshot();
   }
   state.timerInterval = window.setInterval(() => {
-    if (getPeriods() > 1 && quarterLimit > 0 && periodElapsed() >= quarterLimit) {
+    if ((getPeriods() > 1 || state.config?.period_limit_always) && quarterLimit > 0 && periodElapsed() >= quarterLimit) {
       stopTimer();
-      showToast(`Tempo del ${getPeriodLabel(getSportType()).toLowerCase()} terminato.`, 'success');
+      showToast(getPeriods() > 1 ? `Tempo del ${getPeriodLabel(getSportType()).toLowerCase()} terminato.` : 'Tempo di gioco terminato.', 'success');
       return;
     }
     state.duration += 1;

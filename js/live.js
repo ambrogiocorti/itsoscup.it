@@ -2,7 +2,7 @@
 import { db, run, runRpc, subscribeTable } from './db.js';
 import { loadSportConfig } from './matches.js';
 import { getDeviceInfo } from './device.js';
-import { applySportDefaults } from './sport-rules.js';
+import { applySportDefaults, applyMatchRegulation } from './sport-rules.js';
 
 function normalizeRpcResult(result) {
   if (Array.isArray(result)) {
@@ -60,7 +60,8 @@ export async function loadLiveMatch(matchId) {
 
   const savedConfig = await loadSportConfig(data.sport_id);
   // Nessuna configurazione salvata per il torneo: usa le regole dello sport.
-  const config = applySportDefaults(data?.sport?.sport_type, savedConfig, savedConfig?.id != null);
+  // Regole dello sport, poi tempi e durata del regolamento per la fase della partita.
+  const config = applyMatchRegulation(data, applySportDefaults(data?.sport?.sport_type, savedConfig, savedConfig?.id != null));
   // "Registra eventi live avanzati" si attiva nelle Impostazioni generali: vale per tutti
   // i tornei, anche quelli creati dopo l'ultimo salvataggio (senza riga in sport_config).
   const globalLive = await loadGlobalLiveSettings();
