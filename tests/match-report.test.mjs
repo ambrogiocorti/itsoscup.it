@@ -12,13 +12,30 @@ test('sport sheets use goals/cards for soccer, fouls for basketball and cards fo
   assert.ok(getMatchReportColumns('calcio', { allow_red_cards: false }, [{ red_cards: 1 }]).some((column) => column.key === 'red_cards'));
 });
 
-test('captains are bold, attendance is X, MVP is a black star beside the name and chronology immediately precedes captain signatures', () => {
+test('captains are bold, attendance is X, MVP is a black star beside the name and the official sheet keeps result and captain signatures on page 1', () => {
   const html = renderMatchReport(matchReportFixture());
   assert.match(html, /<strong class="report-captain">Alessandro De Santis della Torre<\/strong>/);
   assert.match(html, /Matteo Della Francesca <span class="match-report-mvp"[^>]+>&#9733;<\/span>/);
   assert.match(html, /class="report-stat report-presence">X<\/td>/);
   assert.doesNotMatch(html, /<th[^>]*>(?:Cap\.|Capitano|MVP)<\/th>|>Sì<|>No</);
-  assert.match(html, /<h2>Cronologia partita<\/h2>[\s\S]*?<\/section>\s*<section class="match-report-signatures">/);
+  const [page1, page2] = html.split('data-report-page="2"');
+  assert.match(page1, /Risultato<br>finale[\s\S]*<section class="match-report-signatures">/);
+  assert.match(page2, /<h2>Cronologia partita<\/h2>/);
+});
+
+test('each sport follows the school sheet: numbered rows, fouls 1-2-3, goals to circle, running tally and standing points', () => {
+  const calcio = renderMatchReport(matchReportFixture('calcio'));
+  assert.match(calcio, /Torneo di Calcio/);
+  assert.match(calcio, />Falli<\/th>[\s\S]*>Amm\.<\/th>[\s\S]*>Esp\.<\/th>[\s\S]*>Gol<\/th>/);
+  assert.match(calcio, /Gol segnati/);
+  assert.match(calcio, /<strong>3<\/strong><small>Punti class\.<\/small>/);
+  const basket = renderMatchReport(matchReportFixture('basket'));
+  assert.match(basket, /Torneo di Basket/);
+  assert.doesNotMatch(basket, />Amm\.<\/th>/);
+  assert.match(basket, /Punti segnati/);
+  const volley = renderMatchReport(matchReportFixture('pallavolo'));
+  assert.match(volley, /Set 3/);
+  assert.doesNotMatch(volley, />Falli<\/th>/);
 });
 
 test('large chronologies have a labelled print summary and every original note remains in the digital report', () => {
@@ -63,12 +80,18 @@ test('untrusted names, notes and signature URLs cannot introduce markup or exter
   assert.match(html, /&lt;img src=&quot;https:\/\/example.test\/track&quot;&gt;/);
 });
 
-test('emergency paper keeps the same two-page format with blank score/stat cells and signature lines', () => {
-  const html = renderMatchReport(matchReportFixture('calcio', { mode: 'paper' }));
+test('emergency paper is one A4 sheet like the school form: blank cells, both halves, all numbered rows, lines for referee and jersey colour', () => {
+  const fixture = matchReportFixture('calcio', { mode: 'paper', playersPerTeam: 8 });
+  const html = renderMatchReport(fixture);
   assert.match(html, /Referto cartaceo di emergenza/);
   assert.match(html, /___ - ___/);
   assert.doesNotMatch(html, /class="report-stat report-presence">X/);
-  assert.equal((html.match(/data-report-page=/g) || []).length, 2);
+  assert.doesNotMatch(html, /<i class="on">/);
+  assert.equal((html.match(/data-report-page=/g) || []).length, 1);
+  assert.match(html, />1°T<\/th><th[^>]*>2°T</);
+  assert.match(html, /Arbitro[\s\S]*Refertista/);
+  assert.match(html, /Colore maglia/);
+  assert.equal((html.match(/<td class="report-num">20<\/td>/g) || []).length, 2);
 });
 
 test('standalone CSS delivered to the packaged desktop matches the shared print stylesheet', () => {

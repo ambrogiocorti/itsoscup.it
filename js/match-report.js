@@ -1,4 +1,6 @@
-/** Shared, offline-safe match sheet for the central platform and ITSOSCup Key. */
+/** Shared, offline-safe match sheet for the central platform and ITSOSCup Key.
+ *  Impostazione dei referti ufficiali dei tornei ITSOS (squadre affiancate, righe numerate,
+ *  caselle da cerchiare per falli, gol e progressivo) con la grafica Tabellone di ITSOSCup. */
 const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 // Caratteri del sito per la finestra di stampa (nessun import: il file viaggia anche da solo nell'app desktop)
 const printFontsLink = () => (typeof window !== 'undefined' && window.location?.origin?.startsWith('http') ? `<link rel="stylesheet" href="${window.location.origin}/vendor/fonts-tabellone/fonts.css">` : '');
@@ -8,115 +10,152 @@ const dateTime = (value) => {
   if (!value || Number.isNaN(new Date(value).getTime())) return 'Da definire';
   return new Intl.DateTimeFormat('it-IT', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Rome' }).format(new Date(value));
 };
+const dateOnly = (value) => (!value || Number.isNaN(new Date(value).getTime())) ? '' : new Intl.DateTimeFormat('it-IT', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Rome' }).format(new Date(value));
+const timeOnly = (value) => (!value || Number.isNaN(new Date(value).getTime())) ? '' : new Intl.DateTimeFormat('it-IT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome' }).format(new Date(value));
 const duration = (value) => `${Math.floor(number(value) / 60)}:${String(Math.floor(number(value) % 60)).padStart(2, '0')}`;
 const eventLabels = { score: 'Punto / rete', presence: 'Presenza', foul: 'Fallo', yellow_card: 'Giallo', red_card: 'Rosso', two_minute: 'Esclusione 2 minuti', seven_meter: 'Tiro da 7 metri', timeout: 'Timeout', substitution: 'Sostituzione', period: 'Periodo / set', note: 'Nota', timer_start: 'Avvio cronometro', timer_stop: 'Pausa cronometro', timer_set: 'Correzione tempo', score_correction: 'Correzione punteggio', match_start: 'Inizio partita', match_end: 'Fine partita' };
+
+/* Impostazione del foglio per sport, presa dai referti cartacei dei tornei ITSOS 2026/27:
+ * righe = righe numerate del foglio · teamTally = progressivo da cerchiare (gol/punti segnati)
+ * playerTally = gol da cerchiare accanto al giocatore · fouls = caselle falli 1-2-3. */
+const SHEETS = {
+  calcio: { label: 'Calcio', unit: 'Gol', rows: 20, teamTally: 15, playerTally: 6, fouls: 3, halves: true, cards: true, ar: true },
+  pallamano: { label: 'Pallamano', unit: 'Gol', rows: 16, teamTally: 20, playerTally: 6, fouls: 3, halves: true, cards: true, ar: true },
+  basket: { label: 'Basket', unit: 'Punti', rows: 22, teamTally: 40, tallyRow: 20, playerPoints: true, fouls: 3, ar: true },
+  pallavolo: { label: 'Pallavolo', unit: 'Punti', rows: 14, sets: 3, setTally: 25 },
+};
+const sportKey = (sport) => {
+  const type = String(sport?.sport_type || sport?.name || sport || '').toLocaleLowerCase('it-IT');
+  if (type.includes('pallamano')) return 'pallamano';
+  if (type.includes('basket') || type.includes('pallacanestro')) return 'basket';
+  if (type.includes('pallavolo') || type.includes('volley')) return 'pallavolo';
+  return 'calcio';
+};
+const YEARS = { 1: 'prime', 2: 'seconde', 3: 'terze', 4: 'quarte', 5: 'quinte' };
 
 export const MATCH_REPORT_CSS = `
 @page { size: A4 portrait; margin: 10mm; }
 .match-report, .match-report * { box-sizing: border-box; }
-.match-report { color: #1e293b; font: 10px/1.35 Inter, "Segoe UI", Arial, sans-serif; max-width: 190mm; margin: 0 auto 24px; background: #fff; }
-.match-report-sheet { display: flex; flex-direction: column; gap: 3.5mm; padding: 7mm; border: 1px solid #cbd5e1; margin-bottom: 16px; min-height: 275mm; }
-.match-report h1, .match-report h2, .match-report h3, .match-report p { margin: 0; line-height: 1.3; }
-.match-report h1 { font-size: 22px; font-weight: 750; letter-spacing: -.025em; }
-.match-report h2 { font-size: 13px; font-weight: 750; }
-.match-report h3 { font-size: 12px; font-weight: 750; }
-.match-report-brand { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; border-bottom: 2px solid #0f172a; padding-bottom: 3mm; }
-.match-report-brand strong { font-size: 21px; letter-spacing: -.04em; color: #0f172a; }
-.match-report-brand strong span { color: #2563eb; }
-.match-report-kicker { text-transform: uppercase; letter-spacing: .08em; font-size: 8px; font-weight: 700; color: #64748b; }
-.match-report-heading { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 5mm; }
-.match-report-heading p { margin-top: 1.5mm; color: #475569; }
-.match-report-score { min-width: 29mm; border: 1px solid #0f172a; border-radius: 8px; padding: 2mm 4mm; font-size: 28px; font-weight: 750; text-align: center; white-space: nowrap; }
-.match-report-score small { display: block; font-size: 8px; font-weight: 500; text-transform: uppercase; letter-spacing: .04em; }
-.match-report-meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2mm 4mm; padding: 3mm; border: 1px solid #cbd5e1; border-radius: 6px; }
-.match-report-meta div { min-width: 0; overflow-wrap: anywhere; }
-.match-report-meta span, .match-report-staff span { display: block; font-size: 8px; color: #64748b; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 1mm; }
+.match-report { color: #0a0d14; font: 9px/1.3 Barlow, Inter, "Segoe UI", Arial, sans-serif; max-width: 190mm; margin: 0 auto 24px; background: #fff; }
+.match-report-sheet { display: flex; flex-direction: column; gap: 2.2mm; padding: 7mm; border: 1px solid #c9ced8; margin-bottom: 16px; min-height: 275mm; }
+.match-report h1, .match-report h2, .match-report h3, .match-report p { margin: 0; line-height: 1.2; }
+.match-report h1, .match-report h2, .match-report h3, .match-report th, .match-report-kicker, .match-report-label { font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; text-transform: uppercase; }
+.match-report h1 { font-size: 21px; font-weight: 800; letter-spacing: .02em; }
+.match-report h2 { font-size: 12px; font-weight: 800; letter-spacing: .03em; }
+.match-report-brand { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 3px solid #0a0d14; box-shadow: 0 3px 0 #ffd23f; padding-bottom: 2.5mm; }
+.match-report-brand strong { font: 800 20px/1 "Barlow Condensed", "Arial Narrow", Arial, sans-serif; text-transform: uppercase; letter-spacing: .04em; }
+.match-report-brand strong span { background: #ffd23f; padding: 0 .18em; margin-left: .06em; }
+.match-report-kicker { font-size: 8px; font-weight: 700; letter-spacing: .1em; color: #5b6475; text-align: right; }
+.match-report-heading { display: grid; grid-template-columns: 1fr auto; gap: 4mm; align-items: center; }
+.match-report-heading p { margin-top: 1mm; color: #5b6475; font-size: 10px; }
+.match-report-checks { display: grid; gap: 1.2mm; justify-items: end; }
+.match-report-check { display: inline-flex; align-items: center; gap: 1.2mm; margin-left: 2.5mm; font: 700 10px/1 "Barlow Condensed", "Arial Narrow", Arial, sans-serif; text-transform: uppercase; letter-spacing: .05em; }
+.match-report-check b { display: inline-grid; place-items: center; width: 3.6mm; height: 3.6mm; border: 1.4px solid #0a0d14; border-radius: 1px; font-size: 9px; line-height: 1; }
+.match-report-check.on b { background: #0a0d14; color: #ffd23f; }
+.match-report-meta { display: grid; grid-template-columns: repeat(4, 1fr); border: 1.4px solid #0a0d14; border-radius: 4px; }
+.match-report-meta > div { padding: 1.6mm 2.2mm; min-width: 0; overflow-wrap: anywhere; border-left: 1px solid #c9ced8; }
+.match-report-meta > div:nth-child(4n + 1) { border-left: 0; }
+.match-report-meta > div:nth-child(n + 5) { border-top: 1px solid #c9ced8; }
+.match-report-label { display: block; font-size: 7.5px; font-weight: 700; letter-spacing: .1em; color: #5b6475; margin-bottom: .6mm; }
 .match-report-meta strong { font-size: 10px; font-weight: 650; }
-.match-report-staff { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; padding-bottom: 2mm; border-bottom: 1px solid #cbd5e1; }
-.match-report-staff div { min-width: 0; overflow-wrap: anywhere; }
-.match-report-staff strong { font-size: 9px; font-weight: 600; }
-.match-report-rosters { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; align-items: start; }
-.match-report-team { min-width: 0; }
-.match-report-team h2 { padding: 2.5mm 2mm; background: #0f172a; color: #fff; border-radius: 5px 5px 0 0; }
+.match-report-blank { display: block; height: 4mm; border-bottom: 1px solid #94a3b8; }
+.match-report-scorebar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch; background: #0a0d14; color: #fff; border-radius: 4px; overflow: hidden; }
+.match-report-scorebar > span { display: flex; align-items: center; padding: 2mm 3mm; font: 800 15px/1.1 "Barlow Condensed", "Arial Narrow", Arial, sans-serif; text-transform: uppercase; letter-spacing: .03em; min-width: 0; overflow-wrap: anywhere; }
+.match-report-scorebar > span:last-child { justify-content: flex-end; text-align: right; }
+.match-report-score { display: grid; place-items: center; min-width: 34mm; padding: 1.2mm 4mm; background: #ffd23f; color: #0a0d14; font: 700 22px/1 "JetBrains Mono", ui-monospace, Consolas, monospace; white-space: nowrap; }
+.match-report-score small { display: block; margin-top: .6mm; font: 700 7px/1 Barlow, Arial, sans-serif; text-transform: uppercase; letter-spacing: .08em; }
+.match-report-rosters { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm; align-items: start; }
+.match-report-team { min-width: 0; display: flex; flex-direction: column; gap: 1.6mm; }
+.match-report-team-head { display: flex; justify-content: space-between; align-items: baseline; gap: 2mm; padding: 1.8mm 2.2mm; background: #0a0d14; color: #fff; border-left: 4px solid #ffd23f; border-radius: 3px 3px 0 0; }
+.match-report-team-head h2 { color: #fff; min-width: 0; overflow-wrap: anywhere; }
+.match-report-team-head span { flex: none; font: 600 8px/1 Barlow, Arial, sans-serif; color: #d6dae2; }
+.match-report-team-head span i { display: inline-block; width: 20mm; border-bottom: 1px solid #d6dae2; }
 .match-report table { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 0; }
-.match-report th, .match-report td { padding: 1.5mm 1mm; border: 1px solid #cbd5e1; vertical-align: top; text-align: left; overflow-wrap: anywhere; line-height: 1.3; height: auto; }
-.match-report th { background: #f1f5f9; color: #334155; font-size: 8px; font-weight: 700; }
-.match-report td { font-size: 9px; font-weight: 400; }
-.match-report tbody tr:nth-child(even) { background: #f8fafc; }
-.match-report .report-stat { width: 9mm; text-align: center; font-variant-numeric: tabular-nums; }
-.match-report .report-presence { width: 8mm; }
-.match-report .report-name { width: auto; }
-.match-report .report-captain { font-weight: 750; }
-.match-report-mvp { color: #000 !important; font: 12px/1 "Segoe UI Symbol", Arial, sans-serif; white-space: nowrap; }
-.match-report-legend { font-size: 8px; color: #475569; }
-.match-report-note { border-left: 3px solid #2563eb; padding: 2mm 3mm; background: #eff6ff; overflow-wrap: anywhere; white-space: pre-line; }
-.match-report-note strong { display: inline; }
-.match-report-continuation { display: flex; align-items: center; justify-content: space-between; gap: 3mm; border-bottom: 1px solid #0f172a; padding-bottom: 2mm; font-size: 10px; }
-.match-report-chronology { min-width: 0; }
-.match-report-chronology h2 { margin-bottom: 2mm; }
-.match-report-chronology + .match-report-signatures { margin-top:0; }
-.match-report-chronology th, .match-report-chronology td { font-size: 8px; padding: 1mm 1.5mm; }
-.match-report-chronology .report-minute { width: 13mm; }
-.match-report-chronology .report-result { width: 15mm; text-align: center; font-variant-numeric: tabular-nums; }
-.match-report-chronology .report-event { width: 31mm; }
-.match-report-chronology .report-actor { width: 49mm; }
-.match-report-empty { padding: 4mm 3mm; border: 1px solid #cbd5e1; color: #475569; }
-.match-report-summary-note { font-size: 8px; margin-bottom: 2mm !important; color: #475569; }
+.match-report th, .match-report td { padding: .9mm .8mm; border: 1px solid #c9ced8; vertical-align: middle; text-align: left; overflow-wrap: anywhere; line-height: 1.15; }
+.match-report th { background: #f3f4f6; color: #0a0d14; font-size: 7.5px; font-weight: 800; letter-spacing: .02em; text-align: center; white-space: nowrap; overflow: hidden; }
+.match-report td { font-size: 8.5px; height: 4.6mm; }
+.match-report-team tbody tr:nth-child(even) { background: #fafafa; }
+.match-report .report-num { width: 4.6mm; text-align: center; color: #5b6475; font: 600 7px/1 "JetBrains Mono", ui-monospace, monospace; }
+.match-report .report-name { width: auto; text-align: left; }
+.match-report .report-stat { width: 5.4mm; text-align: center; font: 600 8.5px/1 "JetBrains Mono", ui-monospace, Consolas, monospace; }
+.match-report .report-presence { width: 5.4mm; }
+.match-report .report-fouls { width: 11.5mm; text-align: center; padding-left: .3mm; padding-right: .3mm; }
+.match-report .report-goals { width: 21.5mm; text-align: center; padding-left: .3mm; padding-right: .3mm; }
+.match-report .report-captain { font-weight: 800; }
+.match-report-mvp { color: #000 !important; font: 11px/1 "Segoe UI Symbol", Arial, sans-serif; white-space: nowrap; }
+.match-report-tally { display: inline-flex; flex-wrap: wrap; gap: .25mm; justify-content: center; font: 600 6.5px/1 "JetBrains Mono", ui-monospace, Consolas, monospace; color: #5b6475; }
+.match-report-tally i { display: inline-grid; place-items: center; min-width: 3.1mm; height: 3.1mm; padding: 0 .2mm; border-radius: 999px; font-style: normal; }
+.match-report-tally i.on { background: #0a0d14; color: #ffd23f; font-weight: 800; }
+.match-report-progress { border: 1px solid #c9ced8; border-radius: 3px; padding: 1.4mm 1.8mm; }
+.match-report-progress .match-report-label { margin-bottom: 1mm; }
+.match-report-progress .match-report-tally { justify-content: flex-start; font-size: 7.5px; gap: .6mm; }
+.match-report-progress .match-report-tally i { min-width: 3.7mm; height: 3.7mm; }
+.match-report-progress .match-report-tally + .match-report-tally { margin-top: .8mm; }
+.match-report-set { display: grid; grid-template-columns: 7mm 1fr; align-items: center; gap: 1mm; }
+.match-report-set + .match-report-set { margin-top: .8mm; }
+.match-report-set .match-report-tally { flex-wrap: nowrap; gap: .2mm; font-size: 6.3px; }
+.match-report-progress .match-report-set .match-report-tally i { min-width: 2.75mm; height: 2.9mm; padding: 0; }
+.match-report-set b { font: 800 8px/1 "Barlow Condensed", "Arial Narrow", Arial, sans-serif; text-transform: uppercase; }
+.match-report-result { display: grid; grid-template-columns: auto 1fr 1fr; border: 1.4px solid #0a0d14; border-radius: 4px; overflow: hidden; break-inside: avoid; }
+.match-report-result > b { display: grid; place-items: center; padding: 0 3mm; background: #ffd23f; font: 800 11px/1.1 "Barlow Condensed", "Arial Narrow", Arial, sans-serif; text-transform: uppercase; letter-spacing: .05em; text-align: center; }
+.match-report-result > div { display: flex; align-items: center; gap: 2.5mm; padding: 1.8mm 2.5mm; min-width: 0; border-left: 1px solid #c9ced8; }
+.match-report-result > div > span { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.match-report-result em { font-style: normal; display: grid; justify-items: center; }
+.match-report-result em strong { display: block; min-width: 10mm; text-align: center; font: 700 16px/1 "JetBrains Mono", ui-monospace, Consolas, monospace; border-bottom: 1px solid #0a0d14; padding-bottom: .5mm; }
+.match-report-result em small { font: 700 6.5px/1.4 "Barlow Condensed", Arial, sans-serif; text-transform: uppercase; letter-spacing: .08em; color: #5b6475; }
 .match-report-signatures { break-inside: avoid; }
-.match-report-signatures h2 { margin-bottom: 2mm; }
-.match-report-signature-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
-.match-report-signature { padding: 3mm; border: 1px solid #cbd5e1; border-radius: 5px; min-height: 29mm; min-width: 0; }
+.match-report-signatures h2 { margin-bottom: 1.5mm; }
+.match-report-signature-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm; }
+.match-report-signature { padding: 2mm 2.5mm; border: 1px solid #c9ced8; border-radius: 4px; min-height: 19mm; min-width: 0; }
 .match-report-signature strong, .match-report-signature span, .match-report-signature small { display: block; overflow-wrap: anywhere; }
-.match-report-signature strong { font-size: 10px; }
-.match-report-signature span { margin-top: .5mm; font-size: 9px; }
-.match-report-signature small { color: #64748b; font-size: 7px; }
-.match-report-signature img { display: block; width: 100%; height: 15mm; max-height: 15mm; object-fit: contain; object-position: left center; margin: 1mm 0; }
-.match-report-signature-line { display: block; height: 16mm; border-bottom: 1px solid #94a3b8; margin-bottom: 1mm; }
-.match-report-confirmation { font-size: 8px; color: #475569; margin-top: 2mm !important; }
+.match-report-signature strong { font: 800 10px/1.2 "Barlow Condensed", Arial, sans-serif; text-transform: uppercase; }
+.match-report-signature span { margin-top: .4mm; font-size: 8.5px; }
+.match-report-signature small { color: #5b6475; font-size: 7px; }
+.match-report-signature img { display: block; width: 100%; height: 11mm; max-height: 11mm; object-fit: contain; object-position: left center; margin: .6mm 0; }
+.match-report-signature-line { display: block; height: 9mm; border-bottom: 1px solid #94a3b8; margin-bottom: 1mm; }
+.match-report-confirmation { font-size: 7.5px; color: #5b6475; margin-top: 1.2mm !important; }
+.match-report-legend { font-size: 7.5px; color: #5b6475; }
 .match-report-notes h2 { margin-bottom: 1mm; }
 .match-report-notes p { font-size: 9px; white-space: pre-line; overflow-wrap: anywhere; }
-.match-report-identity { border-top: 1px solid #cbd5e1; padding-top: 2mm; font-size: 8px; color: #475569; overflow-wrap: anywhere; }
-.match-report-identity code { font: 7px/1.3 ui-monospace, Consolas, monospace; }
-.match-report-footer { display: flex; justify-content: space-between; align-items: end; gap: 5mm; margin-top: auto; border-top: 1px solid #cbd5e1; padding-top: 2mm; color: #64748b; font-size: 8px; }
-.match-report-full-log { padding: 4mm; border: 1px solid #cbd5e1; font-size: 11px; }
+.match-report-notes-lines { display: block; height: 11.5mm; background: repeating-linear-gradient(to bottom, transparent 0 5.6mm, #c9ced8 5.6mm 5.9mm); }
+.match-report-continuation { display: flex; align-items: center; justify-content: space-between; gap: 3mm; border-bottom: 3px solid #0a0d14; box-shadow: 0 3px 0 #ffd23f; padding-bottom: 2mm; font: 800 12px/1.2 "Barlow Condensed", Arial, sans-serif; text-transform: uppercase; }
+.match-report-continuation span { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 10px; }
+.match-report-chronology { min-width: 0; }
+.match-report-chronology h2 { margin-bottom: 2mm; }
+.match-report-chronology th, .match-report-chronology td { font-size: 8px; padding: 1mm 1.5mm; height: auto; text-align: left; }
+.match-report-chronology .report-minute { width: 13mm; }
+.match-report-chronology .report-result { width: 15mm; text-align: center; }
+.match-report-chronology .report-event { width: 31mm; }
+.match-report-chronology .report-actor { width: 49mm; }
+.match-report-chronology .report-minute, .match-report-chronology .report-result { font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; }
+.match-report-empty { padding: 4mm 3mm; border: 1px solid #c9ced8; color: #5b6475; }
+.match-report-summary-note { font-size: 8px; margin-bottom: 2mm !important; color: #5b6475; }
+.match-report-identity { border-top: 1px solid #c9ced8; padding-top: 2mm; font-size: 8px; color: #5b6475; overflow-wrap: anywhere; }
+.match-report-identity code { font: 7px/1.3 "JetBrains Mono", ui-monospace, Consolas, monospace; }
+.match-report-footer { display: flex; justify-content: space-between; align-items: end; gap: 5mm; margin-top: auto; border-top: 1px solid #c9ced8; padding-top: 1.6mm; color: #5b6475; font-size: 7.5px; }
+.match-report-full-log { padding: 4mm; border: 1px solid #c9ced8; font-size: 11px; }
 .match-report-full-log summary { cursor: pointer; font-weight: 650; margin-bottom: 2mm; }
-.match-report-dense td { font-size: 8px; }
-.match-report-dense .match-report-team td { padding: 1mm; }
-@media (max-width: 640px) { .match-report-sheet { padding: 4mm; min-height: 0; } .match-report-rosters { grid-template-columns: 1fr; } .match-report-staff { grid-template-columns: 1fr 1fr; } .match-report-meta { grid-template-columns: 1fr 1fr; } .match-report-heading { grid-template-columns: 1fr; } .match-report-score { width: fit-content; } .match-report-chronology { overflow-x: auto; } .match-report-chronology table { min-width: 150mm; } }
+.match-report-team td .match-report-tally { flex-wrap: nowrap; }
+.match-report-team th.report-stat { font-size: 6.5px; letter-spacing: 0; }
+.match-report-dense td { font-size: 7.5px; height: 4.1mm; padding-top: .5mm; padding-bottom: .5mm; }
+.match-report-dense .match-report-tally i { min-width: 2.5mm; height: 2.5mm; }
+@media (max-width: 640px) { .match-report-sheet { padding: 4mm; min-height: 0; } .match-report-rosters, .match-report-signature-grid { grid-template-columns: 1fr; } .match-report-meta { grid-template-columns: 1fr 1fr; } .match-report-heading { grid-template-columns: 1fr; } .match-report-checks { justify-items: start; } .match-report-result { grid-template-columns: 1fr; } .match-report-chronology { overflow-x: auto; } .match-report-chronology table { min-width: 150mm; } }
 @media print {
-  .match-report { width: 190mm; max-width: none; margin: 0; background: #fff; color: #111827; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .match-report { width: 190mm; max-width: none; margin: 0; background: #fff; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .match-report-sheet { padding: 0; border: 0; margin: 0; min-height: 275mm; break-after: page; page-break-after: always; }
   .match-report:last-child .match-report-sheet:last-of-type { break-after: auto; page-break-after: auto; }
-  .match-report-rosters { grid-template-columns: 1fr 1fr; }
+  .match-report-rosters, .match-report-signature-grid { grid-template-columns: 1fr 1fr; }
   .match-report-heading { grid-template-columns: 1fr auto; }
-  .match-report-meta { grid-template-columns: repeat(3, 1fr); }
-  .match-report-staff { grid-template-columns: repeat(4, 1fr); }
-  .match-report th { background: #f1f5f9 !important; }
-  .match-report-team h2 { background: #0f172a !important; color: #fff !important; }
+  .match-report-checks { justify-items: end; }
+  .match-report-meta { grid-template-columns: repeat(4, 1fr); }
+  .match-report-result { grid-template-columns: auto 1fr 1fr; }
+  .match-report th { background: #f3f4f6 !important; }
+  .match-report-team-head, .match-report-scorebar { background: #0a0d14 !important; color: #fff !important; }
   .match-report tr { break-inside: avoid; }
   .match-report thead { display: table-header-group; }
   .match-report-full-log { display: none !important; }
   .match-report-chronology { overflow: visible; }
   .match-report-chronology table { min-width: 0; }
-}
-/* Tabellone in versione chiara: stessi caratteri e accenti del sito, su carta bianca */
-.match-report { color: #0a0d14; font-family: Barlow, Inter, "Segoe UI", Arial, sans-serif; }
-.match-report h1, .match-report h2, .match-report h3 { font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; }
-.match-report-brand { border-bottom: 3px solid #0a0d14; box-shadow: 0 3px 0 #ffd23f; }
-.match-report-brand strong { font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #0a0d14; }
-.match-report-brand strong span { color: #0a0d14; background: #ffd23f; padding: 0 .18em; margin-left: .06em; }
-.match-report-kicker, .match-report-meta span, .match-report-staff span { font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; letter-spacing: .1em; color: #5b6475; }
-.match-report-heading p { color: #5b6475; }
-.match-report-score { font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; border: 2px solid #0a0d14; border-radius: 6px; box-shadow: inset 0 -3px 0 #ffd23f; }
-.match-report-score small { font-family: Barlow, Inter, Arial, sans-serif; }
-.match-report-team h2 { background: #0a0d14; border-left: 4px solid #ffd23f; }
-.match-report th { font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; text-transform: uppercase; letter-spacing: .06em; background: #f3f4f6; color: #0a0d14; }
-.match-report .report-stat, .match-report-chronology .report-minute, .match-report-chronology .report-result { font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; }
-.match-report-note { border-left-color: #ffd23f; background: #fff8d9; }
-.match-report-team th { letter-spacing: 0; overflow-wrap: normal; word-break: keep-all; }
-@media print {
-  .match-report th { background: #f3f4f6 !important; }
-  .match-report-team h2 { background: #0a0d14 !important; }
 }
 `;
 
@@ -168,12 +207,6 @@ function teamRows(model, side) {
   });
 }
 
-function renderRoster(model, side) {
-  const rows = teamRows(model, side);
-  const paper = model.mode === 'paper';
-  return `<section class="match-report-team"><h2>${escape(model.match[side]?.name || (side === 'home' ? 'Casa' : 'Ospite'))}</h2><table aria-label="Rosa ${escape(side === 'home' ? 'casa' : 'ospite')}"><thead><tr><th class="report-name" scope="col">Nome e cognome</th>${model.columns.map((column) => `<th scope="col" class="report-stat ${column.className || ''}">${column.label}</th>`).join('')}</tr></thead><tbody>${rows.length ? rows.map((row) => `<tr><td>${row.is_captain ? `<strong class="report-captain">${escape(row.full_name)}</strong>` : escape(row.full_name)}${row.is_mvp_vote ? ' <span class="match-report-mvp" aria-label="MVP" title="Miglior giocatore">&#9733;</span>' : ''}</td>${model.columns.map((column) => `<td class="report-stat ${column.className || ''}">${paper ? '&nbsp;' : column.key === 'played' ? row.played ? 'X' : '' : number(row[column.key])}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${model.columns.length + 1}">Nessun giocatore registrato.</td></tr>`}</tbody></table></section>`;
-}
-
 function eventTeam(model, event) {
   if (event.team_side === 'home' || sameId(event.team_id, model.match.home_team_id)) return model.match.home?.name || 'Casa';
   if (event.team_side === 'away' || sameId(event.team_id, model.match.away_team_id)) return model.match.away?.name || 'Ospite';
@@ -216,58 +249,161 @@ function safeSignatureImage(value) {
   return typeof value === 'string' && /^data:image\/(?:png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$/.test(value) ? value : '';
 }
 
+const tally = (max, filled, extraClass = '') => {
+  const total = Math.max(max, filled);
+  return `<span class="match-report-tally${extraClass ? ` ${extraClass}` : ''}">${Array.from({ length: total }, (_, index) => `<i${index < filled ? ' class="on"' : ''}>${index + 1}</i>`).join('')}</span>`;
+};
+// Sul modello vuoto (nessuna partita) i nomi delle classi restano da scrivere a mano.
+const teamLabel = (model, side) => model.match[side]?.name || (model.mode === 'paper' ? '______________' : side === 'home' ? 'Casa' : 'Ospite');
+const check = (label, on) => `<span class="match-report-check${on ? ' on' : ''}"><b>${on ? '&#10003;' : ''}</b>${label}</span>`;
+
+/** Colonne del foglio ufficiale per lo sport (sul cartaceo i due tempi sono separati). */
+function sheetColumns(sheet, paper) {
+  const columns = [];
+  if (sheet.halves && paper) columns.push({ key: 'half1', label: '1°T', className: 'report-stat report-presence' }, { key: 'half2', label: '2°T', className: 'report-stat report-presence' });
+  else columns.push({ key: 'played', label: 'Pres.', className: 'report-stat report-presence' });
+  if (sheet.fouls) columns.push({ key: 'fouls', label: 'Falli', className: 'report-fouls' });
+  if (sheet.cards) columns.push({ key: 'yellow_cards', label: 'Amm.', className: 'report-stat' }, { key: 'red_cards', label: 'Esp.', className: 'report-stat' });
+  if (sheet.playerTally) columns.push({ key: 'points_scored', label: sheet.unit, className: 'report-goals' });
+  if (sheet.playerPoints) columns.push({ key: 'points_scored', label: 'Pt.', className: 'report-stat' });
+  return columns;
+}
+
+function cell(column, row, sheet, paper) {
+  if (!row) return column.key === 'fouls' ? tally(sheet.fouls, 0) : column.key === 'points_scored' && sheet.playerTally ? tally(sheet.playerTally, 0) : '';
+  if (column.key === 'fouls') return tally(sheet.fouls, paper ? 0 : number(row.fouls));
+  if (column.key === 'points_scored' && sheet.playerTally) return tally(sheet.playerTally, paper ? 0 : number(row.points_scored));
+  if (paper) return '';
+  if (column.key === 'played') return row.played ? 'X' : '';
+  const value = number(row[column.key]);
+  return value ? String(value) : '';
+}
+
+function renderRoster(model, side) {
+  const { sheet } = model;
+  const paper = model.mode === 'paper';
+  const rows = teamRows(model, side);
+  const columns = sheetColumns(sheet, paper);
+  // Sul cartaceo le righe numerate del foglio ufficiale restano tutte, anche oltre la rosa.
+  const count = paper ? Math.max(rows.length, sheet.rows) : rows.length;
+  const teamName = teamLabel(model, side);
+  const body = count ? Array.from({ length: count }, (_, index) => {
+    const row = rows[index];
+    const name = row ? `${row.is_captain ? `<strong class="report-captain">${escape(row.full_name)}</strong>` : escape(row.full_name)}${row.is_mvp_vote && !paper ? ' <span class="match-report-mvp" aria-label="MVP" title="Miglior giocatore">&#9733;</span>' : ''}` : '';
+    return `<tr><td class="report-num">${index + 1}</td><td class="report-name">${name}</td>${columns.map((column) => `<td class="${column.className}">${cell(column, row, sheet, paper)}</td>`).join('')}</tr>`;
+  }).join('') : `<tr><td colspan="${columns.length + 2}">Nessun giocatore registrato.</td></tr>`;
+  const score = number(model.payload[`${side}_score`] ?? model.match[`${side}_score`]);
+  const progress = sheet.sets
+    ? Array.from({ length: sheet.sets }, (_, index) => `<div class="match-report-set"><b>Set ${index + 1}</b>${tally(sheet.setTally, !paper && index === 0 && number(model.payload.quarter || 1) <= 1 ? score : 0)}</div>`).join('')
+    : sheet.tallyRow
+      ? Array.from({ length: Math.ceil(Math.max(sheet.teamTally, paper ? 0 : score) / sheet.tallyRow) }, (_, row) => `<span class="match-report-tally">${Array.from({ length: sheet.tallyRow }, (_, index) => { const value = row * sheet.tallyRow + index + 1; return `<i${!paper && value <= score ? ' class="on"' : ''}>${value}</i>`; }).join('')}</span>`).join('')
+      : tally(sheet.teamTally, paper ? 0 : score);
+  return `<section class="match-report-team">
+    <div class="match-report-team-head"><h2>Classe ${escape(teamName)}</h2>${paper ? '<span>Colore maglia <i></i></span>' : ''}</div>
+    <table aria-label="Rosa ${escape(teamName)}"><thead><tr><th scope="col" class="report-num">N.</th><th scope="col" class="report-name">Cognome e nome</th>${columns.map((column) => `<th scope="col" class="${column.className}">${column.label}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>
+    <div class="match-report-progress"><span class="match-report-label">${escape(sheet.unit)} segnati${sheet.sets ? ' · per set' : ''}</span>${progress}</div>
+  </section>`;
+}
+
+function standingPoints(model) {
+  const home = number(model.payload.home_score ?? model.match.home_score);
+  const away = number(model.payload.away_score ?? model.match.away_score);
+  if (home === away) return model.sheet.sets ? ['', ''] : ['1', '1'];
+  return home > away ? ['3', '0'] : ['0', '3'];
+}
+
+function renderResult(model) {
+  const paper = model.mode === 'paper';
+  const points = paper || model.mode !== 'final' ? ['', ''] : standingPoints(model);
+  return `<section class="match-report-result" aria-label="Risultato finale"><b>Risultato<br>finale</b>${['home', 'away'].map((side, index) => {
+    const score = paper ? '' : String(number(model.payload[`${side}_score`] ?? model.match[`${side}_score`]));
+    return `<div><span>Classe ${escape(teamLabel(model, side))}</span><em><strong>${score || '&nbsp;'}</strong><small>${escape(model.sheet.unit)}</small></em><em><strong>${points[index] || '&nbsp;'}</strong><small>Punti class.</small></em></div>`;
+  }).join('')}</section>`;
+}
+
 function renderSignatures(model) {
   const paper = model.mode === 'paper';
   return `<section class="match-report-signatures"><h2>Firme dei capitani</h2><div class="match-report-signature-grid">${['home', 'away'].map((side) => {
     const signature = model.signatures.find((row) => row.team_side === side);
     const captain = teamRows(model, side).find((row) => row.is_captain);
     const image = safeSignatureImage(signature?.signature_data_url);
-    return `<div class="match-report-signature"><strong>${escape(model.match[side]?.name || (side === 'home' ? 'Casa' : 'Ospite'))}</strong><span>${escape(signature?.captain_name || captain?.full_name || 'Capitano da indicare')}</span>${!paper && image ? `<img src="${image}" alt="Firma del capitano ${escape(signature.captain_name)}">` : '<div class="match-report-signature-line"></div>'}<small>${!paper && signature ? `Firma raccolta il ${escape(dateTime(signature.signed_at))}${image ? '' : ' · Immagine non disponibile'}` : paper ? 'Firma del capitano' : 'Firma da raccogliere'}</small></div>`;
-  }).join('')}</div><p class="match-report-confirmation">I capitani confermano il risultato, le presenze, le statistiche e la cronologia riportati nel referto${model.reportHash ? ' e collegati alla sua impronta digitale' : ''}.</p></section>`;
+    return `<div class="match-report-signature"><strong>Cl. ${escape(teamLabel(model, side))}</strong><span>${escape(signature?.captain_name || captain?.full_name || (paper ? 'Capitano: ______________________' : 'Capitano da indicare'))}</span>${!paper && image ? `<img src="${image}" alt="Firma del capitano ${escape(signature.captain_name)}">` : '<div class="match-report-signature-line"></div>'}<small>${!paper && signature ? `Firma raccolta il ${escape(dateTime(signature.signed_at))}${image ? '' : ' · Immagine non disponibile'}` : paper ? 'Firma del capitano' : 'Firma da raccogliere'}</small></div>`;
+  }).join('')}</div><p class="match-report-confirmation">I capitani confermano il risultato, le presenze e i dati riportati nel referto${model.reportHash ? ', collegati alla sua impronta digitale' : ''}.</p></section>`;
 }
 
 function outOfSchemeSanctions(model) {
-  const keys = [['fouls', 'falli'], ['yellow_cards', 'gialli'], ['red_cards', 'rossi']].filter(([key]) => !model.columns.some((column) => column.key === key));
-  const items = model.stats.flatMap((stat) => keys.filter(([key]) => number(stat[key]) > 0).map(([key, label]) => `${stat.player_name || model.players.find((player) => sameId(player.id, stat.player_id))?.full_name || `#${stat.player_id}`}: ${number(stat[key])} ${label}`));
+  const shown = sheetColumns(model.sheet, false).map((column) => column.key);
+  const keys = [['fouls', 'falli'], ['yellow_cards', 'gialli'], ['red_cards', 'rossi'], ['two_minutes', 'esclusioni 2 minuti']].filter(([key]) => !shown.includes(key));
+  const rows = [...teamRows(model, 'home'), ...teamRows(model, 'away')];
+  const items = rows.flatMap((row) => keys.filter(([key]) => number(row[key]) > 0).map(([key, label]) => `${row.full_name}: ${number(row[key])} ${label}`));
   return items.length ? `<p class="match-report-legend">Altre sanzioni presenti nel registro storico: ${escape(items.join('; '))}.</p>` : '';
 }
 
+/** Titolo del torneo come sui fogli della scuola: "Torneo di Calcio · Classi quinte". */
+function tournamentInfo(model) {
+  const { match, sheet } = model;
+  const sportName = String(match.sport?.name || '');
+  const gender = /\bF$/i.test(sportName.trim()) ? 'F' : /\bM$/i.test(sportName.trim()) ? 'M' : '';
+  const year = [match.home?.name, match.away?.name].map((name) => String(name || '').trim().match(/^(\d)/)?.[1]).find(Boolean);
+  const round = String(match.round_name || '');
+  const isFinal = /final/i.test(round);
+  const leg = /ritorno/i.test(round) ? 'ritorno' : /andata/i.test(round) ? 'andata' : '';
+  return { title: `Torneo di ${sheet.label}${YEARS[year] ? ` · Classi ${YEARS[year]}` : ''}`, gender, isFinal, isElim: Boolean(round) && !isFinal, leg, round };
+}
+
 export function renderMatchReport(input) {
-  const model = normalizedModel(input);
-  const { match, payload } = model;
+  const base = normalizedModel(input);
+  const model = { ...base, sheet: SHEETS[sportKey(base.match.sport)] };
+  const { match, payload, sheet } = model;
   const paper = model.mode === 'paper';
+  const info = tournamentInfo(model);
   const rows = eventRows(model);
   const notes = [match.schedule_notes, model.notes ?? payload.offline_notes].filter(Boolean).join('\n');
   const longNotes = notes.length > 1100;
   // Bound printed detail by both rows and text. Never alter the original stored event log.
   const summarize = rows.length > (longNotes ? 18 : 32) || rows.reduce((count, row) => count + row.actor.length + row.notes.length, 0) > 3900 || rows.some((row) => row.notes.length > 280);
-  const title = `${match.home?.name || 'Casa'} - ${match.away?.name || 'Ospite'}`;
+  const homeName = teamLabel(model, 'home');
+  const awayName = teamLabel(model, 'away');
+  const title = `${homeName} - ${awayName}`;
   const modeLabel = paper ? 'Referto cartaceo di emergenza' : model.mode === 'final' ? 'Referto partita conclusa' : 'Referto in verifica';
   const score = paper ? '___ - ___' : `${number(payload.home_score ?? match.home_score)} - ${number(payload.away_score ?? match.away_score)}`;
-  const phase = String(match.sport?.sport_type || '').toLowerCase().includes('pallavolo') ? 'Set' : String(match.sport?.sport_type || '').toLowerCase().includes('basket') ? 'Periodo' : 'Tempo';
-  const dense = Math.max(teamRows(model, 'home').length, teamRows(model, 'away').length) > 24;
-  const footer = (page) => `<footer class="match-report-footer"><span>ITSOSCup · Partita #${escape(match.id || model.matchId || '-')} · ${escape(match.sport?.name || 'Torneo')}</span><span>${page} / 2</span></footer>`;
+  const pages = paper ? 1 : 2;
+  const rosterSize = Math.max(teamRows(model, 'home').length, teamRows(model, 'away').length, paper ? sheet.rows : 0);
+  const dense = rosterSize > 20;
+  const footer = (page) => `<footer class="match-report-footer"><span>ITSOSCup${match.id || model.matchId ? ` · Partita #${escape(match.id || model.matchId)}` : ''} · ${escape(match.sport?.name || `Torneo di ${sheet.label}`)}</span><span>${page} / ${pages}</span></footer>`;
   const fullNotes = longNotes ? '<p class="match-report-summary-note">Le note estese sono conservate integralmente nel registro digitale della partita e consultabili insieme al referto. Verificarle prima della firma.</p>' : `<p>${escape(notes)}</p>`;
+  const blank = '<span class="match-report-blank"></span>';
+  const meta = [
+    ['Data', paper && !match.scheduled_start ? '' : dateOnly(match.scheduled_start) || 'Da definire'],
+    ['Orario', [timeOnly(match.scheduled_start), timeOnly(match.scheduled_end)].filter(Boolean).join(' - ') || (paper ? '' : 'Da definire')],
+    ['Campo', match.venue?.name || (paper ? '' : 'Da definire')],
+    ['Girone / turno', info.round || (paper ? '' : 'Da definire')],
+    ...(paper
+      ? [['Arbitro', ''], ['Refertista', ''], ['Inizio effettivo', ''], ['Fine effettiva', '']]
+      : [['Inizio effettivo', match.started_at ? timeOnly(match.started_at) : '-'], ['Chiusura', match.finished_at ? dateTime(match.finished_at) : 'Da confermare'], ['Tempo di gioco', sheet.sets ? `${number(payload.quarter || 1)} set` : duration(payload.duration ?? match.duration)], ['Classifica', 'Vittoria 3 · ' + (sheet.sets ? 'sconfitta 0' : 'pareggio 1')]]),
+  ];
   return `<article class="match-report${dense ? ' match-report-dense' : ''}" aria-label="${escape(modeLabel)} ${escape(title)}">
     <section class="match-report-sheet" data-report-page="1">
-      <div class="match-report-brand"><strong>ITSOS<span>Cup</span></strong><span class="match-report-kicker">${escape(modeLabel)} · #${escape(match.id || model.matchId || '-')}</span></div>
-      <header class="match-report-heading"><div><h1>${escape(title)}</h1><p>${escape(match.sport?.name || 'Torneo')} · ${escape(match.round_name || 'Fase da definire')}</p></div><div class="match-report-score">${score}<small>${paper ? 'Risultato finale' : model.mode === 'final' ? 'Risultato finale' : 'Risultato corrente'}</small></div></header>
-      <section class="match-report-meta" aria-label="Dati della partita">${[['Campo', match.venue?.name || 'Da definire'], ['Inizio previsto', dateTime(match.scheduled_start)], ['Fine prevista', dateTime(match.scheduled_end)], ['Chiusura', paper ? '________________' : match.finished_at ? dateTime(match.finished_at) : 'Da confermare'], ['Durata / periodo', paper ? '________ / ________' : `${duration(payload.duration ?? match.duration)} · ${phase} ${number(payload.quarter || 1)}`], ['Timeout casa / ospite', paper ? '________ / ________' : `${number(payload.timeouts?.home)} / ${number(payload.timeouts?.away)}`]].map(([label, value]) => `<div><span>${label}</span><strong>${escape(value)}</strong></div>`).join('')}</section>
-
+      <div class="match-report-brand"><strong>ITSOS<span>Cup</span></strong><span class="match-report-kicker">Referto gara · ${escape(modeLabel)}${match.id || model.matchId ? ` · #${escape(match.id || model.matchId)}` : ''}</span></div>
+      <header class="match-report-heading"><div><h1>${escape(info.title)}</h1><p>Referto gara classi ${escape(homeName)} / ${escape(awayName)}</p></div>
+        <div class="match-report-checks"><div>${check('Fase eliminatoria', !paper && info.isElim)}${check('Finale', !paper && info.isFinal)}</div><div>${sheet.ar ? `${check('Andata', !paper && info.leg === 'andata')}${check('Ritorno', !paper && info.leg === 'ritorno')}` : ''}${check('M', info.gender === 'M')}${check('F', info.gender === 'F')}</div></div></header>
+      <section class="match-report-meta" aria-label="Dati della partita">${meta.map(([label, value]) => `<div><span class="match-report-label">${label}</span>${value ? `<strong>${escape(value)}</strong>` : blank}</div>`).join('')}</section>
+      <div class="match-report-scorebar"><span>${escape(homeName)}</span><div class="match-report-score">${score}<small>${paper || model.mode === 'final' ? 'Risultato finale' : 'Risultato corrente'}</small></div><span>${escape(awayName)}</span></div>
       <div class="match-report-rosters">${renderRoster(model, 'home')}${renderRoster(model, 'away')}</div>
-      <p class="match-report-legend"><strong>Legenda:</strong> nome in grassetto = capitano · X = presente · <span class="match-report-mvp" aria-hidden="true">&#9733;</span> = MVP${paper ? ' (selezionare accanto al nome)' : ''} · cella presenza vuota = ${paper ? 'assente o da compilare' : 'assente'}.</p>
-      ${paper ? '' : outOfSchemeSanctions(model)}
+      ${renderResult(model)}
+      ${renderSignatures(model)}
+      ${paper ? '<section class="match-report-notes"><h2>Note</h2><span class="match-report-notes-lines"></span></section>' : outOfSchemeSanctions(model)}
+      <p class="match-report-legend"><strong>Legenda:</strong> nome in grassetto = capitano · ${paper ? `cerchiare i numeri di ${sheet.fouls ? 'falli e ' : ''}${escape(sheet.unit.toLowerCase())} segnati · X nella casella = presente${sheet.halves ? ' nel tempo' : ''}` : `X = presente · numeri pieni = ${sheet.fouls ? 'falli e ' : ''}${escape(sheet.unit.toLowerCase())} registrati · <span class="match-report-mvp" aria-hidden="true">&#9733;</span> = MVP`}${sheet.cards ? ' · Amm./Esp. = ammonizioni ed espulsioni' : ''}.</p>
       ${footer(1)}
     </section>
-    <section class="match-report-sheet" data-report-page="2">
-      <div class="match-report-continuation"><strong>ITSOSCup · ${escape(title)}</strong><span>Partita #${escape(match.id || model.matchId || '-')} · ${escape(score)}</span></div>
+    ${paper ? '' : `<section class="match-report-sheet" data-report-page="2">
+      <div class="match-report-continuation"><strong>ITSOSCup · ${escape(title)}</strong><span>#${escape(match.id || model.matchId || '-')} · ${escape(score)}</span></div>
       ${renderChronology(model, rows, summarize)}
-      ${renderSignatures(model)}
-      ${notes ? `<section class="match-report-notes"><h2>Note del referto</h2>${fullNotes}</section>` : paper ? '<section class="match-report-notes"><h2>Note del referto</h2><div class="match-report-signature-line"></div></section>' : ''}
+      ${notes ? `<section class="match-report-notes"><h2>Note del referto</h2>${fullNotes}</section>` : ''}
       ${model.reportHash || model.deviceLabel || model.reportRevision ? `<section class="match-report-identity">${model.deviceLabel ? `Postazione: ${escape(model.deviceLabel)} · ` : ''}${model.reportRevision ? `Revisione: ${escape(model.reportRevision)}<br>` : ''}${model.reportHash ? `Impronta del referto: <code>${escape(model.reportHash)}</code>` : ''}</section>` : ''}
       ${footer(2)}
     </section>
-    ${summarize || longNotes ? `<details class="match-report-full-log"><summary>Registro digitale integrale · ${rows.length} eventi${longNotes ? ' e note complete' : ''}</summary>${rows.length ? renderEventTable(rows) : ''}${notes ? `<section class="match-report-notes"><h2>Note complete</h2><p>${escape(notes)}</p></section>` : ''}</details>` : ''}
+    ${summarize || longNotes ? `<details class="match-report-full-log"><summary>Registro digitale integrale · ${rows.length} eventi${longNotes ? ' e note complete' : ''}</summary>${rows.length ? renderEventTable(rows) : ''}${notes ? `<section class="match-report-notes"><h2>Note complete</h2><p>${escape(notes)}</p></section>` : ''}</details>` : ''}`}
   </article>`;
 }
 
@@ -290,8 +426,9 @@ export function assertMatchReportPrintCapacity(target) {
     [data-report-measure] .match-report-sheet {padding:0!important;border:0!important;margin:0!important;min-height:275mm!important}
     [data-report-measure] .match-report-rosters {grid-template-columns:1fr 1fr!important}
     [data-report-measure] .match-report-heading {grid-template-columns:1fr auto!important}
-    [data-report-measure] .match-report-meta {grid-template-columns:repeat(3,1fr)!important}
-    [data-report-measure] .match-report-staff {grid-template-columns:repeat(4,1fr)!important}
+    [data-report-measure] .match-report-meta {grid-template-columns:repeat(4,1fr)!important}
+    [data-report-measure] .match-report-signature-grid {grid-template-columns:1fr 1fr!important}
+    [data-report-measure] .match-report-result {grid-template-columns:auto 1fr 1fr!important}
     [data-report-measure] .match-report-chronology {overflow:visible!important}
     [data-report-measure] .match-report-chronology table {min-width:0!important}
     [data-report-measure] .match-report-full-log {display:none!important}

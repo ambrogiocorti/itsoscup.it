@@ -28,7 +28,8 @@ import { createLiveMatchEvent, loadLiveMatchEvents } from './platform-ops.js?v=5
 import { startTourIfNeeded } from './onboarding.js';
 import { showWelcome } from './welcome.js?v=1';
 import { debounce, escapeHtml, formatDuration, getEl, showAppConfirm, showToast } from './utils.js';
-import { printFontsLink, printWhenReady } from './print-theme.js';
+import { printWhenReady } from './print-theme.js';
+import { renderMatchReportDocument } from './match-report.js';
 import { getSportRules, getPeriodCount, getPeriodLabel } from './sport-rules.js';
 
 const state = {
@@ -260,85 +261,18 @@ function openEmergencyPaperReport() {
     throw new Error('Popup bloccato dal browser. Consenti i popup per stampare il referto di emergenza.');
   }
 
-  const renderRoster = (title, players) => `
-    <section class="roster-panel">
-      <h2>${escapeHtml(title)}</h2>
-      <table>
-        <thead><tr><th>Pres.</th><th>Studente</th><th>Falli</th><th>Gialli</th><th>Rossi</th><th>Punti/Reti</th><th>MVP</th></tr></thead>
-        <tbody>
-          ${players.map((player) => `<tr><td></td><td>${escapeHtml(player.full_name)}</td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}
-        </tbody>
-      </table>
-    </section>
-  `;
-
+  // Stesso foglio della prof (righe numerate, caselle da cerchiare), con la rosa già scritta.
   reportWindow.document.open();
-  reportWindow.document.write(`
-    <!DOCTYPE html>
-    <html lang="it">
-      <head>
-        <meta charset="UTF-8" />
-        <title>Referto emergenza</title>
-        ${printFontsLink()}
-        <style>
-          @page { size: A4 portrait; margin: 12mm; }
-          * { box-sizing: border-box; }
-          body { margin: 0; font-family: Barlow, Arial, sans-serif; color: #0a0d14; font-size: 11px; }
-          .paper { display: grid; gap: 12px; }
-          header { display: flex; justify-content: space-between; gap: 18px; border-bottom: 3px solid #0a0d14; box-shadow: 0 3px 0 #ffd23f; padding-bottom: 10px; break-inside: avoid; }
-          h1 { margin: 0; font-size: 26px; line-height: 1.04; font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; }
-          h2 { margin: 0 0 6px; font-size: 14px; font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
-          .kicker { margin-top: 4px; color: #5b6475; font-weight: 700; font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; text-transform: uppercase; letter-spacing: .08em; }
-          .meta { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; break-inside: avoid; }
-          .box { border: 1px solid #c9ced8; border-radius: 6px; min-height: 40px; padding: 7px; font-size: 10px; }
-          .score { min-width: 108px; border: 2px solid #0a0d14; border-radius: 6px; box-shadow: inset 0 -3px 0 #ffd23f; display: grid; place-items: center; font-size: 26px; font-weight: 700; font-family: "JetBrains Mono", ui-monospace, Consolas, monospace; }
-          .rosters-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
-          table { width: 100%; border-collapse: collapse; font-size: 10px; }
-          thead { display: table-header-group; }
-          tr { break-inside: avoid; page-break-inside: avoid; }
-          th, td { border: 1px solid #c9ced8; padding: 5px 6px; height: 24px; line-height: 1.2; }
-          th { background: #f3f4f6; text-transform: uppercase; font-size: 9px; font-family: "Barlow Condensed", "Arial Narrow", Arial, sans-serif; letter-spacing: .06em; }
-          th:not(:nth-child(2)), td:not(:nth-child(2)) { text-align: center; }
-          .event-log td { height: 26px; }
-          .signatures { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px 12px; break-inside: avoid; }
-          .signature { border-top: 1px solid #0a0d14; padding-top: 7px; font-size: 10px; min-height: 48px; }
-          @media print {
-            body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-          }
-        </style>
-      </head>
-      <body>
-        <main class="paper">
-          <header>
-            <div>
-              <h1>${escapeHtml(state.match.home?.name ?? 'Casa')} vs ${escapeHtml(state.match.away?.name ?? 'Ospite')}</h1>
-              <div class="kicker">${escapeHtml(state.match.sport?.name ?? '-')} · ${escapeHtml(state.match.round_name ?? '-')} · Referto emergenza</div>
-            </div>
-            <div class="score">____ - ____</div>
-          </header>
-          <section class="meta">
-            <div class="box"><strong>Campo</strong><br>${escapeHtml(state.match.venue?.name ?? 'Da definire')}</div>
-            <div class="box"><strong>Orario</strong><br>${escapeHtml(getScheduleLabel())}</div>
-          </section>
-          <section class="rosters-grid">
-            ${renderRoster(state.match.home?.name ?? 'Casa', state.homePlayers)}
-            ${renderRoster(state.match.away?.name ?? 'Ospite', state.awayPlayers)}
-          </section>
-          <section>
-            <h2>Cronologia evento opzionale</h2>
-            <table class="event-log">
-              <thead><tr><th>Minuto</th><th>Squadra</th><th>Studente</th><th>Evento</th><th>Parziale</th><th>Note</th></tr></thead>
-              <tbody>${Array.from({ length: 8 }).map(() => '<tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>').join('')}</tbody>
-            </table>
-          </section>
-          <section class="signatures">
-            <div class="signature">Capitano casa</div>
-            <div class="signature">Capitano ospite</div>
-          </section>
-        </main>
-      </body>
-    </html>
-  `);
+  reportWindow.document.write(renderMatchReportDocument({
+    match: state.match,
+    mode: 'paper',
+    config: state.config ?? {},
+    homePlayers: state.homePlayers ?? [],
+    awayPlayers: state.awayPlayers ?? [],
+    stats: [],
+    signatures: [],
+    eventLog: [],
+  }, { title: `Referto ${state.match.home?.name ?? 'Casa'} - ${state.match.away?.name ?? 'Ospite'}` }));
   reportWindow.document.close();
   reportWindow.focus();
   printWhenReady(reportWindow, 250);
