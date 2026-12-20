@@ -45,6 +45,12 @@
         <div class="card-body">
           <p id="registration-status" class="class-portal-badge" role="status"></p>
           <p id="registration-deadline-notice" class="class-deadline-notice" role="status"></p>
+          <div id="mixed-box" class="field" hidden>
+            <label for="class-key">Squadra mista: la tua classe</label>
+            <select id="class-key"></select>
+            <small class="itsos-flow-help">Ogni classe della squadra invia solo i propri componenti: le rose si sommano dopo l'approvazione. Il capitano della squadra è quello della prima rosa approvata.</small>
+            <ul id="mixed-status" class="itsos-flow-help"></ul>
+          </div>
           <form id="registration">
             <div class="field">
               <label for="roster">Componenti della squadra</label>
@@ -74,6 +80,7 @@
 
 import {db,runRpc} from './js/db.js';
 const $=id=>document.getElementById(id);const code=()=>String($('code').value||'').trim();
+const params=new URLSearchParams(location.search);let classKey=String(params.get('classe')||'').trim().toUpperCase();
 function el(tag,text){const node=document.createElement(tag);node.textContent=String(text??'');return node}
 function status(msg,bad=false){$('status').textContent=msg;$('status').style.color=bad?'#b91c1c':'#2563eb'}
 function names(){return $('roster').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)}
@@ -81,9 +88,16 @@ $('roster').oninput=()=>{const previous=$('captain').value;$('captain').replaceC
 async function load(){
  const key=code();if(!key)return status('Inserisci un codice classe',true);
  try{
- const data=await runRpc('class_portal',{p_code:key},'Portale classe');
+ const data=await runRpc('class_portal',{p_code:key,p_class_key:classKey||null},'Portale classe');
  $('portal').hidden=false;$('class-title').textContent=data.class_name;
- const reg=data.registration;
+ const mixed=(data.classes||[]).length>1,chosen=mixed&&Boolean(data.class_key);
+ $('mixed-box').hidden=!mixed;
+ if(mixed){
+  const opt=(t,v)=>{const o=el('option',t);o.value=v;return o};
+  $('class-key').replaceChildren(opt('— Scegli la classe —',''),...data.classes.map(c=>opt(c,c)));$('class-key').value=data.class_key||'';
+  $('mixed-status').replaceChildren(...(data.team_classes||[]).map(c=>el('li',c.class_key+': '+(c.status?({pending:'in attesa',approved:'approvata',rejected:'da correggere'}[c.status]||c.status)+' · '+c.count+' componenti':'nessuna proposta'))));
+ }
+ const reg=data.registration;$('roster').value='';$('captain').replaceChildren();
  $('registration-status').textContent=reg?'Stato proposta: '+({pending:'In attesa di approvazione',approved:'Approvata',rejected:'Da correggere / respinta'}[reg.status]||reg.status)+(reg.decision_note?' — '+reg.decision_note:''):'Nessuna proposta inviata';
  if(reg){$('roster').value=(reg.roster||[]).join('\n');$('roster').dispatchEvent(new Event('input'));$('captain').value=reg.captain||''}
  let closing=null;
@@ -94,7 +108,7 @@ async function load(){
  $('registration-deadline-notice').textContent=hasDeadline?
    ('Scadenza: '+d.toLocaleString('it-IT')+(closed?' · ISCRIZIONI CHIUSE':'')):
    'Nessuna scadenza: puoi inviare e modificare la rosa finché non viene confermata.';
- $('registration').hidden=reg?.status==='approved'||closed;
+ $('registration').hidden=reg?.status==='approved'||closed||(mixed&&!chosen);
  $('registration-deadline-notice').classList.toggle('is-closed',closed);
  const notices=$('notices');notices.replaceChildren();
  if(!data.notices?.length)notices.append(el('p','Nessun avviso disponibile.'));
@@ -109,8 +123,9 @@ async function load(){
  }catch(e){$('portal').hidden=true;status(e.message,true)}
 }
 $('open').onclick=load;
-$('registration').onsubmit=async e=>{e.preventDefault();try{await runRpc('submit_class_registration',{p_code:code(),p_roster:names(),p_captain:$('captain').value},'Invio proposta');status('Proposta inviata');await load()}catch(error){status(error.message,true)}};
-const query=new URLSearchParams(location.search).get('code');if(query){$('code').value=query;load()}
+$('class-key').onchange=()=>{classKey=$('class-key').value;const u=new URL(location.href);if(classKey)u.searchParams.set('classe',classKey);else u.searchParams.delete('classe');history.replaceState(null,'',u);load()};
+$('registration').onsubmit=async e=>{e.preventDefault();try{await runRpc('submit_class_registration',{p_code:code(),p_roster:names(),p_captain:$('captain').value,p_class_key:classKey||null},'Invio proposta');status('Proposta inviata');await load()}catch(error){status(error.message,true)}};
+const query=params.get('code');if(query){$('code').value=query;load()}
 
   </script>
   <script>if('serviceWorker' in navigator && window.isSecureContext)navigator.serviceWorker.register('./sw.js').catch(()=>{});</script>

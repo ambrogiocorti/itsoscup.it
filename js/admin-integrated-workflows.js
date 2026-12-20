@@ -111,7 +111,7 @@ function renderRegistrations() {
     const status = {approved:'Confermata',rejected:'Da correggere',pending:'In attesa'}[r.status] || r.status;
     const roster = Array.isArray(r.roster) ? r.roster : [];
     return `<article class="itsos-flow-row" data-registration-id="${Number(r.id)}">
-      <div><strong>${safeLabel(r.class_name)} <span class="itsos-flow-badge ${badge}">${safeLabel(status)}</span></strong>
+      <div><strong>${safeLabel(r.class_name)}${r.class_key ? ' · classe '+safeLabel(r.class_key) : ''} <span class="itsos-flow-badge ${badge}">${safeLabel(status)}</span></strong>
         <small>Capitano: ${safeLabel(r.captain_name)} · ${roster.length} componenti · ${safeLabel(formattedDate(r.submitted_at))}</small>
         <details><summary class="itsos-flow-btn-link">Visualizza rosa</summary><p>${roster.map(safeLabel).join(' · ')}</p></details>
         ${r.decision_note ? '<p class="itsos-flow-muted">'+safeLabel(r.decision_note)+'</p>' : ''}

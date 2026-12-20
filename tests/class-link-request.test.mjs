@@ -39,3 +39,15 @@ test('links are shown right away and a missing deadline keeps registrations open
   assert.match(html, /const closed=hasDeadline&&Date\.now\(\)>=d\.getTime\(\);/);
   assert.doesNotMatch(html, /const closed=!closing/);
 });
+
+test('every class of a mixed team sends its own roster and approvals add up', () => {
+  const sql = read('sql/074_rose_squadre_miste.sql');
+  assert.match(sql, /unique index if not exists class_registrations_invite_class_idx\s+on public\.class_registrations\(invite_id, class_key\)/);
+  assert.match(sql, /Squadra mista: scegli la tua classe/);
+  assert.match(sql, /elsif v_row\.class_key='' and exists/);
+  assert.match(sql, /on conflict\(invite_id,class_key\) do update/);
+  const html = read('class.html');
+  assert.match(html, /id="class-key"/);
+  assert.match(html, /p_class_key:classKey\|\|null/);
+  assert.match(read('js/class-link-request.js'), /searchParams\.set\('classe', classKey\)/);
+});
