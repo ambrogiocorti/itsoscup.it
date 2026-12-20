@@ -113,6 +113,7 @@ import { startTourIfNeeded } from './onboarding.js';
 import { showWelcome } from './welcome.js?v=1';
 import { initIntegratedAdmin } from './admin-integrated-workflows.js';
 import { loadLiveMatch } from './live.js';
+import { renderPushKindsAdmin } from './push-kinds-admin.js';
 import { assertMatchReportPrintCapacity, renderMatchReportDocument } from './match-report.js';
 import { db, run, usePrivatePlayerNames } from './db.js';
 
@@ -2980,6 +2981,12 @@ function printVenueQr() {
     .catch((error) => showToast(error.message, 'error'));
 }
 
+// Notifiche automatiche: solo il Super Admin le vede e le cambia (sql/074).
+async function renderPushKindsIfAllowed() {
+  if (!canManageAll(state.admin?.ruolo)) return;
+  await renderPushKindsAdmin().catch((error) => showToast(error.message, 'error'));
+}
+
 async function renderTelegramView() {
   const panel = getEl('telegram-channel-panel');
   if (!panel) return;
@@ -2996,7 +3003,7 @@ async function renderTelegramView() {
         </div>
       </div>
     `;
-    await Promise.all([renderPublicNotificationsAdmin(), renderTelegramTemplates()]);
+    await Promise.all([renderPublicNotificationsAdmin(), renderTelegramTemplates(), renderPushKindsIfAllowed()]);
     return;
   }
 
@@ -3024,7 +3031,7 @@ async function renderTelegramView() {
   qrSvg(channelUrl, { label: `QR ${label}` })
     .then((svg) => { const box = getEl('telegram-qr-code'); if (box) { box.innerHTML = svg; box.removeAttribute('aria-busy'); } })
     .catch(() => null);
-  await Promise.all([renderPublicNotificationsAdmin(), renderTelegramTemplates()]);
+  await Promise.all([renderPublicNotificationsAdmin(), renderTelegramTemplates(), renderPushKindsIfAllowed()]);
 }
 
 async function renderTelegramTemplates() {

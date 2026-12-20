@@ -27,7 +27,7 @@ Deno.serve(async req=>{
   let sent=0,failed=0,telegram=0;
   const tgToken=Deno.env.get('TELEGRAM_BOT_TOKEN'),tgChat=Deno.env.get('TELEGRAM_CHAT_ID');
   for(const event of events||[]){
-    // Canale Telegram: partita iniziata, promemoria 10 minuti, rinvii e cambi orario.
+    // Canale Telegram: solo i tipi accesi nel pannello (sql/074); di base inizio, fine e promemoria.
     // Un solo tentativo per evento, così un errore di Telegram non blocca le notifiche dell'app.
     if(event.telegram_text&&!event.telegram_sent_at){
       let tgError:string|null=null;
