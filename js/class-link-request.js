@@ -37,7 +37,12 @@ function refreshTracks() {
   fill($('track'), y && s ? uniq(classes.filter((c) => c.year === y && c.section === s).map((c) => c.track)) : [], '— Indirizzo —');
 }
 
-function linkFor(code) { return new URL('class.html?code=' + encodeURIComponent(code), document.baseURI).href; }
+function linkFor(code, classKey) {
+  const url = new URL('class.html', document.baseURI);
+  url.searchParams.set('code', code);
+  if (classKey) url.searchParams.set('classe', classKey);
+  return url.href;
+}
 
 async function renderRequests() {
   const list = tokens();
@@ -56,7 +61,7 @@ async function renderRequests() {
     for (const l of d.links || []) {
       const row = el('p');
       const a = el('a', 'Apri la rosa di ' + l.team + ' (' + l.sport + ')', 'btn btn-primary');
-      a.href = linkFor(l.code);
+      a.href = linkFor(l.code, d.class_key);
       row.append(a);
       card.append(row);
     }
