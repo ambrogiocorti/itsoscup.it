@@ -1083,6 +1083,22 @@ export async function loadPlatformBackups({ limit = 10 } = {}) {
   return data ?? [];
 }
 
+// Copia del backup sul computer: se il database si rompe, il file resta.
+export async function downloadPlatformBackup(backupId) {
+  const { data } = await run(
+    db.from('platform_backups').select('id, scope, sport_id, reason, created_at, snapshot').eq('id', Number(backupId)).single(),
+    'Download backup'
+  );
+  const stamp = String(data.created_at || new Date().toISOString()).slice(0, 16).replace(/[:T]/g, '-');
+  const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = Object.assign(document.createElement('a'), { href: url, download: `itsoscup-backup-${data.id}-${stamp}.json` });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export async function deletePlatformBackup(backupId) {
   await run(
     db

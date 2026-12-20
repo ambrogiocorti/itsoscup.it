@@ -2,7 +2,7 @@
 import { APP_CONFIG } from './app-config.js';
 import { canEditMatches, getLockedVenueId, requireAdmin } from './auth.js';
 import { validateMatchClosure, createUndoSnapshot, applyUndoSnapshot } from './live-safety.js';
-import { db, run, usePrivatePlayerNames } from './db.js';
+import { db, run, runRpc, usePrivatePlayerNames } from './db.js';
 
 // Pagina riservata agli admin: nomi completi degli studenti.
 usePrivatePlayerNames();
@@ -55,6 +55,7 @@ const state = {
   editable: false,
   unsubscribe: null,
   offlineMode: false,
+  syncPromise: null,
   pendingConflict: null,
   signatures: {
     home: null,
@@ -737,6 +738,15 @@ function hydrateFromLiveCache(cacheEntry) {
   applySportSpecificControls();
 }
 
+// Una sola sincronizzazione alla volta: i salvataggi automatici la aspettano,
+// così non partono due versioni uguali verso il server.
+function runEmergencySync() {
+  if (!state.syncPromise) {
+    state.syncPromise = syncEmergencyDraft().finally(() => { state.syncPromise = null; });
+  }
+  return state.syncPromise;
+}
+
 async function syncEmergencyDraft() {
   const draft = loadEmergencyDraft();
   if (!draft || !state.editable || !navigator.onLine) return;
@@ -745,6 +755,10 @@ async function syncEmergencyDraft() {
     await startLockFlow();
     state.offlineMode = false;
     if (!state.unsubscribe) setupRealtime();
+  } else {
+    // Dopo un'assenza lunga il lock può essere scaduto: lo rinnoviamo prima di salvare.
+    const lock = await refreshLiveLock(state.matchId).catch(() => null);
+    if (lock?.success && lock.lock_version != null) state.lockVersion = Number(lock.lock_version);
   }
 
   const result = await commitLiveUpdate({
@@ -864,9 +878,12 @@ function buildStatsPayload() {
 async function saveSnapshot() {
   if (!state.editable) return;
   const payload = buildLivePayload();
-  if (!navigator.onLine) { setSyncStatus('offline','Connessione assente · modifiche non sincronizzate'); throw new Error('Connessione assente: attendi prima di continuare.'); }
-  setSyncStatus('pending','Salvataggio…');
+  // Senza rete si continua a segnare: la bozza resta sul dispositivo e parte
+  // appena torna la connessione (vedi setupEmergencyConnectivity).
   saveEmergencyDraft(payload);
+  if (!navigator.onLine) { setSyncStatus('local','Senza rete · bozza salvata su questo dispositivo'); return; }
+  if (state.syncPromise) await state.syncPromise.catch(() => undefined);
+  setSyncStatus('pending','Salvataggio…');
 
   let result;
   try {
@@ -1395,11 +1412,47 @@ async function finalizeMatch() {
   }
 }
 
+// Giocatore arrivato in ritardo: si aggiunge alla rosa senza uscire dal live.
+// Serve la rete (il nome va sul server); funziona anche con l'account della palestra.
+function bindAddPlayerForms() {
+  document.querySelectorAll('form.live-add-player').forEach((form) => {
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const input = form.querySelector('input');
+      const name = String(input?.value ?? '').trim().replace(/\s+/g, ' ');
+      if (!state.editable || !name) return;
+      if (!navigator.onLine) { showToast('Serve la connessione per aggiungere un giocatore.', 'error'); return; }
+      const side = form.dataset.teamSide === 'away' ? 'away' : 'home';
+      const teamId = Number(state.match?.[`${side}_team_id`]);
+      const button = form.querySelector('button');
+      if (button) button.disabled = true;
+      try {
+        await runRpc('add_match_players', { p_match_id: state.matchId, p_team_id: teamId, p_names: [name], p_captain: null }, 'Aggiunta giocatore');
+        const { data } = await run(
+          db.from('players').select('*').eq('team_id', teamId).order('is_captain', { ascending: false }).order('full_name'),
+          'Rosa aggiornata'
+        );
+        if (side === 'home') state.homePlayers = data ?? state.homePlayers;
+        else state.awayPlayers = data ?? state.awayPlayers;
+        input.value = '';
+        renderRosters();
+        renderLiveEventControls();
+        showToast(`${name} aggiunto: ricordati di spuntare la presenza.`, 'success');
+      } catch (error) {
+        showToast(error.message, 'error');
+      } finally {
+        if (button) button.disabled = !state.editable;
+      }
+    });
+  });
+}
+
 function bindLiveControls() {
   bindSignaturePads();
+  bindAddPlayerForms();
   // Capturing phase records the state before the existing click handlers mutate it.
   document.addEventListener('click', event => {
-    if(!state.editable || !navigator.onLine)return;
+    if(!state.editable)return;
     const changing=event.target.closest('[data-score-team],[data-player-id],[data-foul-player],[data-yellow-player],[data-red-player],[data-mvp-player],#btn-quarter-next,#btn-quarter-prev,#btn-timer-reset,#btn-timeout-home,#btn-timeout-away,#btn-add-live-event');
     if(!changing)return;
     state.undoStack.push(createUndoSnapshot(state));
@@ -1407,7 +1460,7 @@ function bindLiveControls() {
     const undo=getEl('btn-live-undo');if(undo)undo.disabled=false;
   },true);
   getEl('btn-live-undo')?.addEventListener('click',()=>{
-    if(!state.editable||!navigator.onLine||!state.undoStack.length)return;
+    if(!state.editable||!state.undoStack.length)return;
     const snapshot=state.undoStack.pop();
     stopTimer();
     applyUndoSnapshot(state,snapshot);
@@ -1531,6 +1584,11 @@ async function startLockFlow() {
           }
         })
         .catch((error) => {
+          // Un calo dell'hotspot non deve bloccare chi segna: il lock si rinnova al rientro.
+          if (isNetworkLikeError(error)) {
+            setSyncStatus('local', 'Senza rete · bozza salvata su questo dispositivo');
+            return;
+          }
           setEditable(false);
           showToast(error.message, 'error');
         });
@@ -1687,9 +1745,8 @@ function setupEmergencyConnectivity() {
   });
 
   window.addEventListener('online', () => {
-    showToast('Connessione ripristinata: sincronizzazione bozza locale...', 'success');
-    setSyncStatus('pending', 'Sincronizzazione bozza locale...');
-    syncEmergencyDraft().catch((error) => showToast(error.message, 'error'));
+    setSyncStatus('pending', 'Connessione ripristinata · sincronizzazione…');
+    runEmergencySync().catch((error) => showToast(error.message, 'error'));
   });
 }
 
@@ -1836,9 +1893,7 @@ async function init() {
   }
   setupUnloadRelease();
   setupEmergencyConnectivity();
-  window.addEventListener('offline',()=>{setSyncStatus('offline','Connessione assente');setEditable(false)});
-  window.addEventListener('online',()=>{setSyncStatus('pending','Connessione ripristinata · verifica dati');window.location.reload()});
-  syncEmergencyDraft().catch(() => undefined);
+  runEmergencySync().catch(() => undefined);
   offerLiveWelcome();
 }
 

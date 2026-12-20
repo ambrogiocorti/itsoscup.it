@@ -50,3 +50,9 @@
 .signature-canvas[hidden], .signature-confirm[hidden], [data-clear-signature][hidden] { display: none !important; }
 .signature-confirm { display: flex; align-items: center; gap: 10px; padding: 14px; border: 2px dashed rgba(37,99,235,.45); border-radius: 12px; font-weight: 600; cursor: pointer; }
 .signature-confirm input { width: 24px; height: 24px; }
+
+/* Live: aggiunta di un giocatore arrivato in ritardo, sotto ogni roster */
+.live-add-player { display: flex; gap: 8px; padding: 0 16px 16px; }
+.live-add-player input { flex: 1; min-width: 0; min-height: 40px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--tb-line, rgba(0,0,0,.15)); background: transparent; color: inherit; font: inherit; }
+.live-add-player.hidden { display: none; }
+@media print { .live-add-player { display: none !important; } }

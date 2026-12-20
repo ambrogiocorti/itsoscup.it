@@ -4,7 +4,7 @@ import {initAdminPreparation} from './admin-preparation.js';
 import {initCalendarQuality,scheduleCalendarQualityRefresh,getQualityMatch} from './admin-calendar-quality.js?v=1';
 import {initRosterSeal} from './roster-seal.js';
 import { getSettingsLockStatus, isSettingsUnlocked, lockSettingsNow, setSettingsPassword, verifySettingsPassword } from './settings-lock.js';
-import { loadAdminGuida } from './admin-guida.js?v=1';
+import { loadAdminGuida } from './admin-guida.js?v=2';
 import { computeRegiaReadiness } from './regia-readiness.js';
 import { renderTemplateEditor } from './communication-templates-editor.js';
 import { getEventPodiums, renderEventPodiumsHtml } from './honor-podiums.js';
@@ -19,6 +19,7 @@ import {
   createPlatformBackup,
   deleteMatch,
   deletePlatformBackup,
+  downloadPlatformBackup,
   deleteSport,
   deleteTeam,
   generateMatchesForSport,
@@ -4612,7 +4613,9 @@ async function handleCreatePlatformBackup() {
   if (reason === null) return;
   const result = await createPlatformBackup({ sportId: null, reason });
   await renderPlatformBackupsList();
-  showToast(`Backup creato: #${result.backup_id}.`, 'success');
+  showToast(`Backup creato: #${result.backup_id}. Scarico una copia sul computer.`, 'success');
+  // Una copia fuori dal database, subito.
+  await downloadPlatformBackup(result.backup_id).catch((error) => showToast(error.message, 'error'));
 }
 
 function renderPlatformBackupRows(rows = []) {
@@ -4630,6 +4633,7 @@ function renderPlatformBackupRows(rows = []) {
           <td>${backup.restored_at ? `<span class="badge badge-warning">Ripristinato ${escapeHtml(formatReportDateTime(backup.restored_at))}</span>` : '<span class="badge badge-success">Disponibile</span>'}</td>
           <td>
             <div class="table-actions">
+              <button class="btn btn-ghost btn-compact" type="button" data-action="download-backup" data-id="${backup.id}"><i class="fa-solid fa-download"></i> Scarica</button>
               <button class="btn btn-ghost btn-compact" type="button" data-action="restore-backup" data-id="${backup.id}"><i class="fa-solid fa-rotate-left"></i> Ripristina</button>
               <button class="btn btn-danger btn-compact" type="button" data-action="delete-backup" data-id="${backup.id}"><i class="fa-solid fa-trash"></i> Elimina</button>
             </div>
@@ -5298,6 +5302,9 @@ function bindCoreActions() {
     const actionEl = event.target.closest('[data-action]');
     if (!actionEl) return;
     const backupId = Number(actionEl.dataset.id);
+    if (actionEl.dataset.action === 'download-backup') {
+      downloadPlatformBackup(backupId).catch((error) => showToast(error.message, 'error'));
+    }
     if (actionEl.dataset.action === 'restore-backup') {
       handleRestorePlatformBackup(backupId).catch((error) => showToast(error.message, 'error'));
     }
