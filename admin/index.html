@@ -43,7 +43,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="ITSOS Cup" />
     <link rel="stylesheet" href="css/style.css?v=71"/>
-    <link rel="stylesheet" href="css/admin-modules.css?v=62"/>
+    <link rel="stylesheet" href="css/admin-modules.css?v=63"/>
     <link rel="stylesheet" href="css/pwa.css?v=3"/>
     <link rel="stylesheet" href="css/integrated-workflows.css?v=54"/>
     <link rel="stylesheet" href="css/push-experience.css?v=2">
@@ -562,6 +562,13 @@
             <div class="card-header"><i class="fa-brands fa-telegram"></i> Iscrizione studenti</div>
             <div class="card-body">
               <div id="telegram-channel-panel"></div>
+            </div>
+          </section>
+
+          <section class="card" id="push-kinds-card" style="margin-top: 14px" data-requires-admin-write>
+            <div class="card-header"><i class="fa-solid fa-bell"></i> Notifiche automatiche delle partite</div>
+            <div class="card-body" id="push-kinds-panel">
+              <div class="empty-state">Caricamento...</div>
             </div>
           </section>
 
@@ -1330,7 +1337,7 @@
     <script type="module">
       window.__adminBootStarted = true;
       window.__setAdminGuardStatus?.('Caricamento modulo admin...');
-      import('./js/main-admin.js?v=76').catch((error) => {
+      import('./js/main-admin.js?v=77').catch((error) => {
         console.error('Admin module load failed:', error);
         const message = error?.message || String(error || 'Errore sconosciuto');
         window.__setAdminGuardStatus?.(

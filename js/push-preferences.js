@@ -57,7 +57,7 @@ export function openPreferences(){
  <p>La scelta riguarda solo le notifiche push su questo dispositivo. Puoi cambiarla in qualsiasi momento.</p>
  <div class="itsos-push-options">
    <button type="button" data-push-mode="all"><strong>Tutte</strong><small>Comunicazioni ufficiali e aggiornamenti della piattaforma</small></button>
-   <button type="button" data-push-mode="limited"><strong>Solo squadre seguite</strong><small>Cambi campo/orario, inizio e risultati delle tue squadre</small></button>
+   <button type="button" data-push-mode="limited"><strong>Solo squadre seguite</strong><small>Promemoria, inizio e risultato delle partite delle tue squadre</small></button>
    <button type="button" data-push-mode="none"><strong>Nessuna</strong><small>Restano le notifiche consultabili sul sito</small></button>
  </div><p data-push-message role="status" aria-live="polite"></p>`;
   document.body.appendChild(banner);
