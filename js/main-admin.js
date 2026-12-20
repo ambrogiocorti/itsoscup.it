@@ -4,7 +4,7 @@ import {initAdminPreparation} from './admin-preparation.js';
 import {initCalendarQuality,scheduleCalendarQualityRefresh,getQualityMatch} from './admin-calendar-quality.js?v=1';
 import {initRosterSeal} from './roster-seal.js';
 import { getSettingsLockStatus, isSettingsUnlocked, lockSettingsNow, setSettingsPassword, verifySettingsPassword } from './settings-lock.js';
-import { loadAdminGuida } from './admin-guida.js?v=1';
+import { loadAdminGuida } from './admin-guida.js?v=2';
 import { computeRegiaReadiness } from './regia-readiness.js';
 import { renderTemplateEditor } from './communication-templates-editor.js';
 import { getEventPodiums, renderEventPodiumsHtml } from './honor-podiums.js';
@@ -19,6 +19,7 @@ import {
   createPlatformBackup,
   deleteMatch,
   deletePlatformBackup,
+  downloadPlatformBackup,
   deleteSport,
   deleteTeam,
   generateMatchesForSport,
@@ -79,10 +80,8 @@ import { sendTelegramMatchReminder, sendTelegramTeamReminder } from './telegram.
 import { registerClientErrorLogger } from './error-logger.js';
 import { registerOfflineSupport } from './offline.js';
 import {
-  countCachedMatchesAsync,
   getOfflineManifestAsync,
   getOfflineStorageSummary,
-  saveLiveMatchCacheAsync,
 } from './offline-store.js';
 import {
   loadPlatformSettingsMap,
@@ -112,7 +111,6 @@ import {
 import { startTourIfNeeded } from './onboarding.js';
 import { showWelcome } from './welcome.js?v=1';
 import { initIntegratedAdmin } from './admin-integrated-workflows.js';
-import { loadLiveMatch } from './live.js';
 import { renderPushKindsAdmin } from './push-kinds-admin.js';
 import { assertMatchReportPrintCapacity, renderMatchReportDocument } from './match-report.js';
 import { db, run, usePrivatePlayerNames } from './db.js';
@@ -120,7 +118,7 @@ import { db, run, usePrivatePlayerNames } from './db.js';
 // Pagina riservata agli admin: nomi completi degli studenti.
 usePrivatePlayerNames();
 import { APP_CONFIG } from './app-config.js';
-import { escapeHtml, formatDateTime, formatDuration, getEl, medalByRank, showAppAlert, showAppConfirm, showAppPrompt, showToast } from './utils.js';
+import { escapeHtml, formatDateTime, getEl, medalByRank, showAppConfirm, showAppPrompt, showToast } from './utils.js';
 
 const state = {
   admin: null,
@@ -582,10 +580,6 @@ function formatReportDateTime(value) {
   }).format(date);
 }
 
-function boolLabel(value) {
-  return value ? 'Si' : 'No';
-}
-
 function buildMatchReportFileName(matches) {
   if (matches.length === 1) {
     const match = matches[0];
@@ -695,13 +689,6 @@ async function loadMatchReportData(matches) {
   });
   const configsBySport = new Map((configsResult.data ?? []).map((config) => [Number(config.sport_id), config]));
   return { playersByTeam, statsByMatchPlayer, signaturesByMatchSide, staffByMatchRole, eventsByMatch, configsBySport, eventsUnavailable: Boolean(eventsResult.unavailable) };
-}
-
-function getMatchReportSnapshotStat(match, playerId) {
-  const snapshot = Array.isArray(match?.live_payload?.stats_snapshot)
-    ? match.live_payload.stats_snapshot
-    : [];
-  return snapshot.find((entry) => Number(entry.player_id) === Number(playerId)) ?? null;
 }
 
 function buildMatchReportModel(match, reportData) {
@@ -888,43 +875,6 @@ async function printAthleticsRaceSheets() {
     printWindow.close();
     throw error;
   }
-}
-
-async function prepareMatchesForOffline() {
-  const rows = state.adminMatches.length ? state.adminMatches : await listMatchesForAdmin({});
-  const targets = rows.filter((match) => !match.is_finished && match.status !== 'cancelled');
-  if (!targets.length) {
-    showToast('Nessun match da preparare offline.', 'error');
-    return;
-  }
-
-  let cached = 0;
-  const failed = [];
-  for (const match of targets) {
-    try {
-      const liveData = await loadLiveMatch(match.id);
-      let stats = [];
-      try {
-        const statsResult = await run(
-          db.from('match_stats').select('*').eq('match_id', Number(match.id)),
-          'Preparazione statistiche offline'
-        );
-        stats = statsResult.data ?? [];
-      } catch (_error) {
-        stats = [];
-      }
-      if (await saveLiveMatchCacheAsync(match.id, liveData, { stats, source: 'admin-prepare' })) cached += 1;
-    } catch (error) {
-      failed.push(`${getMatchTeamsLabel(match)}: ${error.message}`);
-    }
-  }
-
-  const totalCached = await countCachedMatchesAsync();
-  if (failed.length) {
-    showToast(`Preparati offline ${cached}/${targets.length} match. Cache totale: ${totalCached}. Alcuni match non sono stati salvati.`, 'error');
-    return;
-  }
-  showToast(`Modalita offline pronta: ${cached} match salvati su questo dispositivo. Cache totale: ${totalCached}.`, 'success');
 }
 
 async function renderOfflineAdminDashboard() {
@@ -1658,56 +1608,6 @@ async function refreshVenuesState() {
 
 function formatDashboardNumber(value) {
   return Number(value ?? 0).toLocaleString('it-IT');
-}
-
-function renderDashboardToday() {
-  const target = getEl('dashboard-today-panel');
-  if (!target) return;
-  const overview = state.todayOverview ?? {};
-  const next = overview.next_match ?? null;
-  target.innerHTML = `
-    <div class="dashboard-metric-list">
-      <div><span>Match oggi</span><strong>${formatDashboardNumber(overview.matches_today)}</strong></div>
-      <div><span>In corso</span><strong>${formatDashboardNumber(overview.live)}</strong></div>
-      <div><span>Conclusi oggi</span><strong>${formatDashboardNumber(overview.finished_today)}</strong></div>
-      <div><span>Da programmare</span><strong>${formatDashboardNumber(Number(overview.missing_venue ?? 0) + Number(overview.missing_time ?? 0))}</strong></div>
-    </div>
-    ${
-      next
-        ? `<div class="dashboard-next-match">
-            <span>Prossimo match</span>
-            <strong>${escapeHtml(next.home ?? 'Da definire')} vs ${escapeHtml(next.away ?? 'Da definire')}</strong>
-            <small>${escapeHtml(next.sport ?? '-')} · ${escapeHtml(formatReportDateTime(next.scheduled_start))} · ${escapeHtml(next.venue ?? 'Campo da definire')}</small>
-          </div>`
-        : '<div class="empty-state compact">Nessun prossimo match programmato.</div>'
-    }
-  `;
-}
-
-function renderInternalNotifications() {
-  const target = getEl('dashboard-notifications-panel');
-  if (!target) return;
-  const rows = state.internalNotifications ?? [];
-  target.innerHTML = rows.length
-    ? `<div class="internal-notification-list">
-        ${rows
-          .map(
-            (row) => `
-              <article class="internal-notification ${escapeHtml(row.severity)}">
-                <div>
-                  <strong>${escapeHtml(row.title)}</strong>
-                  <p>${escapeHtml(row.message)}</p>
-                  <small>${escapeHtml(formatReportDateTime(row.created_at))}</small>
-                </div>
-                <button class="icon-btn small-icon" data-action="read-internal-notification" data-id="${row.id}" type="button" title="Segna letta" aria-label="Segna letta">
-                  <i class="fa-solid fa-check"></i>
-                </button>
-              </article>
-            `
-          )
-          .join('')}
-      </div>`
-    : '<div class="empty-state compact">Nessuna notifica interna aperta.</div>';
 }
 
 function renderSystemHealthPanel() {
@@ -4612,7 +4512,9 @@ async function handleCreatePlatformBackup() {
   if (reason === null) return;
   const result = await createPlatformBackup({ sportId: null, reason });
   await renderPlatformBackupsList();
-  showToast(`Backup creato: #${result.backup_id}.`, 'success');
+  showToast(`Backup creato: #${result.backup_id}. Scarico una copia sul computer.`, 'success');
+  // Una copia fuori dal database, subito.
+  await downloadPlatformBackup(result.backup_id).catch((error) => showToast(error.message, 'error'));
 }
 
 function renderPlatformBackupRows(rows = []) {
@@ -4630,6 +4532,7 @@ function renderPlatformBackupRows(rows = []) {
           <td>${backup.restored_at ? `<span class="badge badge-warning">Ripristinato ${escapeHtml(formatReportDateTime(backup.restored_at))}</span>` : '<span class="badge badge-success">Disponibile</span>'}</td>
           <td>
             <div class="table-actions">
+              <button class="btn btn-ghost btn-compact" type="button" data-action="download-backup" data-id="${backup.id}"><i class="fa-solid fa-download"></i> Scarica</button>
               <button class="btn btn-ghost btn-compact" type="button" data-action="restore-backup" data-id="${backup.id}"><i class="fa-solid fa-rotate-left"></i> Ripristina</button>
               <button class="btn btn-danger btn-compact" type="button" data-action="delete-backup" data-id="${backup.id}"><i class="fa-solid fa-trash"></i> Elimina</button>
             </div>
@@ -4828,19 +4731,6 @@ function renderEventsTable(events) {
 function formatAthleticsPhase(phase) {
   if (phase === 'final') return 'Finale';
   return 'Qualificazione';
-}
-
-function formatAthleticsLaneStatus(status) {
-  const labels = {
-    scheduled: 'Programmato',
-    false_start: 'Falsa partenza',
-    dns: 'Non partito',
-    dnf: 'Ritirato',
-    dq: 'Squalificato',
-    qualified: 'Qualificato',
-    finalist: 'Finalista',
-  };
-  return labels[status] ?? 'Programmato';
 }
 
 async function loadAthleticsRoster(sportId) {
@@ -5298,6 +5188,9 @@ function bindCoreActions() {
     const actionEl = event.target.closest('[data-action]');
     if (!actionEl) return;
     const backupId = Number(actionEl.dataset.id);
+    if (actionEl.dataset.action === 'download-backup') {
+      downloadPlatformBackup(backupId).catch((error) => showToast(error.message, 'error'));
+    }
     if (actionEl.dataset.action === 'restore-backup') {
       handleRestorePlatformBackup(backupId).catch((error) => showToast(error.message, 'error'));
     }

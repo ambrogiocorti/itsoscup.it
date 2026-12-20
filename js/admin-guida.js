@@ -1,7 +1,7 @@
 // Procedura guidata (Dashboard admin > Procedura guidata): chi è in palestra sceglie la
 // palestra, vede la prossima partita del giorno, inserisce i nomi se mancano e apre i punti.
 import { db, run, runRpc } from './db.js';
-import { listMatchesForAdmin, loadPlayersByTeam, saveTeam } from './matches.js';
+import { listMatchesForAdmin, loadPlayersByTeam } from './matches.js';
 import { escapeHtml } from './utils.js';
 import { romeDay, romeTime, pickDay, nextMatch } from './guida-logic.js';
 
@@ -37,7 +37,7 @@ async function teamBlock(match, side) {
       <button class="btn ${captain ? 'btn-ghost' : 'btn-primary'}" type="submit"><i class="fa-solid fa-star" aria-hidden="true"></i> ${captain ? 'Cambia capitano' : 'Salva capitano'}</button>
     </form>` : '';
   const form = players.length ? (ok ? `<details><summary>Cambia capitano</summary>${captainForm}</details>` : captainForm) : `
-    <form class="palestra-roster" data-team="${teamId}" data-sport="${Number(match.sport_id)}" data-name="${escapeHtml(name)}">
+    <form class="palestra-roster" data-match="${Number(match.id)}" data-team="${teamId}">
       <label>Scrivi i nomi dei giocatori, uno per riga
         <textarea rows="6" required placeholder="Mario Rossi&#10;Luca Bianchi">${escapeHtml(players.map((p) => p.full_name).join('\n'))}</textarea></label>
       <label>Capitano <select required></select></label>
@@ -123,7 +123,8 @@ async function renderMatches() {
       const button = form.querySelector('button');
       button.disabled = true;
       try {
-        await saveTeam({ id: Number(form.dataset.team), name: form.dataset.name, sport_id: Number(form.dataset.sport), players: names, captainName: captain });
+        // RPC: funziona anche con l'account della palestra (solo per le squadre di questa partita).
+        await runRpc('add_match_players', { p_match_id: Number(form.dataset.match), p_team_id: Number(form.dataset.team), p_names: names, p_captain: captain }, 'Rosa');
         status('Squadra salvata.');
         await renderMatches();
       } catch (error) { status(error.message, true); button.disabled = false; }

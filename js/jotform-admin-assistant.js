@@ -54,10 +54,6 @@ function watchProviderNodes(){
  });
  observer.observe(document.body,{childList:true,subtree:true});
 }
-export function closeAdminJotformAssistant(){
- document.body.classList.remove('itsos-jotform-enabled');
- for(const element of widgetRoots)if(element.isConnected)element.style.setProperty('display','none','important');
-}
 // Jotform's own embed creates its *round chat launcher*. No first-party launcher.
 export function initAdminJotformAssistant(){
  if(!document.body.classList.contains('admin-page'))return;

@@ -124,7 +124,7 @@ body{background:var(--itsos-canvas);color:var(--itsos-ink);font-feature-settings
 .admin-page .sidebar-link{border-radius:10px;min-height:40px;transition:background-color .18s,color .18s}
 .admin-page .sidebar-link:hover{background:#1d3254;color:#fff}
 .admin-page .sidebar-link.active{background:#2563eb!important;color:#fff!important}
-.admin-page .sidebar-group-label{color:#91a5c5;font-size:.69rem;letter-spacing:.1em;padding-top:16px}
+
 .admin-page .main-pane{background:#f4f7fc}
 .admin-page .main-pane>.view-section{max-width:1600px;margin:0 auto}
 .admin-page .top-row{gap:14px}
@@ -150,7 +150,7 @@ body{background:var(--itsos-canvas);color:var(--itsos-ink);font-feature-settings
 .itsos-hero-button:hover{background:#eff6ff!important;color:#1d4ed8!important}
 .itsos-hero-text-link{color:#fff;text-decoration:none;font-weight:800;font-size:.88rem}
 .itsos-hero-text-link:hover{text-decoration:underline}
-.itsos-dashboard-hero-decoration{position:absolute;right:clamp(28px,7vw,115px);top:50%;transform:translateY(-50%);font-size:clamp(4rem,8vw,9rem);color:rgba(255,255,255,.12);pointer-events:none}
+
 .admin-page .filter-bar{gap:14px;background:#fff;border:1px solid #e0e8f3;box-shadow:var(--itsos-shadow)}
 .admin-page .table-wrap{border-radius:12px}
 .admin-page .table-wrap thead th{background:#f6f8fc;color:#475569}
@@ -219,12 +219,7 @@ body{background:var(--itsos-canvas);color:var(--itsos-ink);font-feature-settings
 .gym-page .gym-list-row strong{color:#fff}
 .gym-page .gym-standing-row b{color:#fbbf24}
 /* Class pages and field preparation */
-.offline-workspace-page .main-pane{background:#f4f7fc}
-.offline-workspace-page .offline-workspace-header{border-radius:18px;background:linear-gradient(110deg,#15254a,#1d4ed8);padding:26px;color:#fff}
-.offline-workspace-page .offline-workspace-header :where(h1,.offline-eyebrow,.offline-intro){color:#fff}
-.offline-workspace-page .offline-overview{border-radius:14px;border-color:#c8dbff;background:#eff6ff}
-.offline-workspace-page .offline-workflow-step{border-radius:13px}
-.offline-workspace-page .offline-primary{border-radius:17px}
+
 .class-portal-body{background:#f3f6fc}
 .class-portal-topbar{background:#0f172a;color:#fff}
 .class-portal-container .card{border-radius:18px}
@@ -252,7 +247,6 @@ body:has(>.tt-shell){background:#f3f6fc!important}
  .public-page:not(.team-page) .container>:where(#upcoming-card,#standings-card){grid-column:1/-1}
  .team-page .team-profile-grid{grid-template-columns:1fr}
  .gym-page .gym-grid{grid-template-columns:1fr}
- .admin-page .itsos-dashboard-hero-decoration{opacity:.3}
  .live-page .live-scoreboard{grid-template-columns:repeat(2,minmax(0,1fr))}
  .live-page .live-scoreboard>.team-block:first-child{grid-column:1;grid-row:1}
  .live-page .live-scoreboard>.team-block:last-child{grid-column:2;grid-row:1}
@@ -282,7 +276,6 @@ body:has(>.tt-shell){background:#f3f6fc!important}
  .admin-page .stat-card{padding:17px}
  .admin-page .itsos-stat-icon{top:12px;right:12px;width:35px;height:35px}
  .itsos-dashboard-hero{padding:22px}
- .itsos-dashboard-hero-decoration{display:none}
  .live-page .live-shell{width:calc(100% - 16px);gap:11px;margin:8px auto}
  .live-page .live-scoreboard{gap:8px}
  .live-page .live-scoreboard>.team-block{padding:15px 8px;gap:10px;border-radius:12px}
@@ -325,26 +318,18 @@ body:has(>.tt-shell){background:#f3f6fc!important}
 
 /* Coordinator handover area, deliberately restrained and dashboard-only. */
 .itsos-help-card{margin-top:17px;border:1px solid #d9e3f0;background:#fff}
-.itsos-help-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(260px,.8fr);gap:24px;align-items:stretch}
-.itsos-help-copy{padding:3px 0}
+
 .itsos-help-eyebrow{font-size:.73rem;font-weight:850;letter-spacing:.07em;text-transform:uppercase;color:#2563eb}
-.itsos-help-copy h2{font-size:clamp(1.12rem,2vw,1.45rem);margin:10px 0;color:#0f172a;letter-spacing:-.025em}
+
 .itsos-help-copy p,.itsos-help-agent p{font-size:.88rem;line-height:1.5;color:#475569;margin:6px 0 16px}
 .itsos-help-agent{padding:18px;border:1px solid #dbeafe;background:#f3f7ff;border-radius:13px}
-.itsos-help-agent-head{display:flex;align-items:center;gap:12px;font-size:.97rem}
-.itsos-help-agent-head i{display:grid;place-items:center;width:37px;height:37px;color:#2563eb;background:#dbeafe;border-radius:10px}
-.itsos-jotform-panel{padding:12px 22px 20px;border-top:1px solid #e2e8f0}
+
 .itsos-jotform-panel[hidden],.itsos-help-card [hidden]{display:none!important}
-.itsos-jotform-panel-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
-.itsos-jotform-frame iframe{display:block;width:100%;height:min(68vh,650px);min-height:420px;background:#fff;border:1px solid #e2e8f0;border-radius:13px}
-.itsos-ai-disclaimer{font-size:.8rem;color:#64748b;margin:12px 0 0}
-@media(max-width:850px){.itsos-help-grid{grid-template-columns:1fr}.itsos-help-agent{padding:16px}}
+
+@media(max-width:850px){.itsos-help-agent{padding:16px}}
 @media print{.itsos-help-card{display:none!important}}
 
 /* Jotform embedded widget remains in the Dashboard's isolated panel. */
-.itsos-jotform-frame{border-radius:13px;background:#f8fafc;overflow:hidden}
-.itsos-jotform-frame iframe{width:100%;height:min(78vh,740px);min-height:520px}
-@media(max-width:700px){.itsos-jotform-panel{padding:10px 12px 17px}.itsos-jotform-frame iframe{height:72vh;min-height:460px}}
 
 /* 2026-10-20: public overview header contrast is explicit, independent of base card defaults. */
 .public-page #public-overview .card-header{
@@ -380,7 +365,6 @@ body:has(>.tt-shell){background:#f3f6fc!important}
 body.admin-page:not(.itsos-jotform-enabled) [data-itsos-jotform-widget]{display:none!important}
 .itsos-assistant-status{font-size:.78rem!important;color:#64748b!important;margin:8px 0 0!important}
 .itsos-help-agent{display:flex;flex-direction:column;justify-content:center}
-@media(max-width:850px){.itsos-help-grid{grid-template-columns:minmax(0,1fr)}}
 
 /* Shared coordinator readiness: original admin sidebar remains unchanged. */
 .itsos-preparation-card{margin:18px 0!important;border:1px solid #dbeafe!important}
@@ -415,19 +399,7 @@ body.admin-page:not(.itsos-jotform-enabled) [data-itsos-jotform-widget]{display:
 @media(max-width:650px){.roster-seal-panel{padding:17px}.roster-seal-heading{flex-direction:column}}
 
 /* Distinct event registrations; deliberately separate from saving athletic results. */
-.itsos-athletics-entry-panel{margin:0 0 16px;border:1px solid #dbeafe!important}
-.ath-entry-heading{display:flex;align-items:center;justify-content:space-between;gap:16px}
-.ath-entry-heading h2{color:#0f172a;font-size:1.15rem;margin:0 0 7px}
-.ath-entry-heading p{font-size:.83rem;color:#64748b;margin:0}
-.ath-entry-fields{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:13px;margin:19px 0}
-.ath-entry-fields select{width:100%;min-height:46px;background:#f8fafc}
-.ath-entry-info{font-size:.81rem;font-weight:750;color:#1e40af}
-.ath-entry-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;max-height:380px;overflow:auto}
-.ath-entry-item{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid #e2e8f0;border-radius:10px;background:#f9fbff;padding:12px}
-.ath-entry-item>div{display:flex;flex-direction:column;gap:4px;min-width:0}
-.ath-entry-item strong{font-size:.87rem;overflow-wrap:anywhere}
-.ath-entry-item small{font-size:.77rem;color:#64748b}
-@media(max-width:900px){.ath-entry-fields{grid-template-columns:1fr}.ath-entry-heading{align-items:flex-start;flex-direction:column}}
+
 /* Tabellone a eliminazione: tutta la larghezza, prima di «Prossimamente». */
 .public-page:not(.team-page) .container>#standings-card.is-bracket{grid-column:1/-1;order:1}
 .public-page:not(.team-page) .container:has(>#standings-card.is-bracket)>#upcoming-card{grid-column:1/-1;order:2}

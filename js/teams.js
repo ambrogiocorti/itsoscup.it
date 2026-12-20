@@ -3,14 +3,6 @@ import { deleteTeam, loadPlayersByTeam, loadTeamsBySport, saveTeam } from './mat
 
 export { loadTeamsBySport, loadPlayersByTeam, saveTeam, deleteTeam };
 
-export async function loadTeamsWithSport() {
-  const { data } = await run(
-    db.from('teams').select('*, sports(name)').order('name', { ascending: true }),
-    'Caricamento squadre con torneo'
-  );
-  return data ?? [];
-}
-
 export async function loadPlayersBySport(sportId) {
   const { data } = await run(
     db

@@ -34,18 +34,6 @@ export function getLiveCacheKey(matchId) {
   return `${LIVE_CACHE_PREFIX}${Number(matchId)}`;
 }
 
-export function saveLiveMatchCache(matchId, liveData, { stats = [], source = 'online' } = {}) {
-  if (!Number(matchId) || !liveData?.match) return false;
-  const entry = buildLiveCacheEntry(matchId, liveData, { stats, source });
-
-  const written = safeWriteJson(getLiveCacheKey(matchId), entry);
-  if (written) {
-    writeManifestEntry(matchId, liveData, entry);
-  }
-  putLiveCacheEntry(entry).catch(() => undefined);
-  return written;
-}
-
 function buildLiveCacheEntry(matchId, liveData, { stats = [], source = 'online' } = {}) {
   return {
     id: Number(matchId),
@@ -133,20 +121,6 @@ export async function getOfflineManifestAsync() {
     // Fall back to the legacy cache below.
   }
   return getOfflineManifest();
-}
-
-export function countCachedMatches() {
-  return Object.keys(getOfflineManifest().matches ?? {}).length;
-}
-
-export async function countCachedMatchesAsync() {
-  try {
-    const summary = await getOfflineStorageSummary();
-    if (Number.isFinite(summary.liveCacheCount)) return summary.liveCacheCount;
-  } catch (_error) {
-    // Fall back to the legacy cache below.
-  }
-  return countCachedMatches();
 }
 
 export async function queueLiveSnapshotOperation(matchId, payload, { reason = 'Salvataggio live offline' } = {}) {

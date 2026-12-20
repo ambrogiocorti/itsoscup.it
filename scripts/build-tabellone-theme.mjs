@@ -9,7 +9,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 // Ordine di caricamento più comune nelle pagine
 const FILES = [
   'style.css', 'team-follow.css', 'admin-modules.css', 'pwa.css', 'integrated-workflows.css',
-  'key-control.css', 'push-experience.css', 'redesign.css',
+  'push-experience.css', 'redesign.css',
   'admin-calendar-quality.css', 'operational-pages.css', 'athlete-profiles.css', 'coordinator-guide.css',
   'setup-wizard.css', 'tournament-closeout.css', 'tournament-demo.css', 'tournament-insights.css',
   'match-report.css', 'admin-refresh.css', 'home.css',

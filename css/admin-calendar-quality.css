@@ -18,7 +18,7 @@
 #view-matches .mcq-overview{padding:12px 14px;background:#eff6ff;border-radius:10px;color:#1e40af;font-size:.8rem;line-height:1.5;margin:10px 0 15px}
 #view-matches .mcq-warnings ul{list-style:none;padding:0;margin:0 0 15px;display:grid;gap:8px}
 #view-matches .mcq-issue{border-radius:9px;padding:11px 14px;font-size:.8rem;font-weight:700;line-height:1.5;background:#fff7ed;border-left:3px solid #f59e0b;color:#92400e}
-#view-matches .mcq-issue.mcq-conflict,#view-matches .mcq-issue.mcq-consecutive{background:#fef2f2;border-color:#ef4444;color:#991b1b}
+
 #view-matches .mcq-ok{background:#ecfdf5;border:1px solid #bbf7d0;color:#166534;padding:11px 14px;border-radius:9px;font-weight:700;font-size:.81rem}
 #view-matches .mcq-more{font-size:.78rem;color:#64748b}
 #view-matches .mcq-grid-heading{margin:18px 0 11px;color:#0f172a;font-size:1rem}

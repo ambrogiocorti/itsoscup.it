@@ -12,7 +12,6 @@ const storeSecret=()=>{try{
 }catch{return null}};
 const teams=()=>teamFollowStore.read().favorites.map(f=>Number(f.teamId)).filter(Number.isSafeInteger);
 const base64Bytes=value=>{const raw=atob(value.replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(raw,ch=>ch.charCodeAt(0))};
-const isInstalled=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 let banner;
 const status=message=>{const el=banner?.querySelector('[data-push-message]');if(el)el.textContent=message};
 let publicKeyPromise;

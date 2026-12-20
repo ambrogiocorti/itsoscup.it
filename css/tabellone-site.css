@@ -96,7 +96,6 @@
   body .btn-ghost,body .btn-secondary{background:var(--tb-panel-2);border:1px solid var(--tb-line);color:var(--tb-text)}
   body .btn-ghost:hover,body .btn-secondary:hover{background:var(--tb-panel-2);border-color:var(--tb-accent);color:var(--tb-accent)}
   body .btn-danger{background:var(--tb-red);border-color:var(--tb-red);color:#fff}
-  body .btn-success{background:var(--tb-green);border-color:var(--tb-green);color:#04150d}
   body .btn{font-family:var(--tb-f-text);font-weight:700}
 
   /* Tabelle e cifre */
@@ -138,7 +137,6 @@
   body .tb-theme-toggle--inline{width:32px;height:32px;margin-left:auto;flex:0 0 auto}
   body .tb-theme-toggle:hover{border-color:var(--tb-accent);color:var(--tb-accent)}
   body .tb-theme-toggle svg{display:block}
-  :root[data-theme="light"] body .btn-success{color:#fff}
 }
 
 /* Live: conto alla rovescia sotto il cronometro (dicembre 2026) */

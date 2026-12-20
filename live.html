@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="/css/tabellone-auto.css?v=3" />
     <link rel="stylesheet" href="/css/tabellone-site.css?v=4" />
     <link rel="stylesheet" href="/css/tabellone-print.css?v=2" />
-    <link rel="stylesheet" href="css/palestra.css?v=2" />
+    <link rel="stylesheet" href="css/palestra.css?v=3" />
   </head>
   <body class="live-page">
     <div class="live-shell">
@@ -126,6 +126,10 @@
               <tbody></tbody>
             </table>
           </div>
+          <form class="live-add-player hidden" data-team-side="home" data-requires-edit data-hide-when-readonly="true">
+            <input id="live-add-player-home" aria-label="Nuovo giocatore Casa" type="text" maxlength="80" autocomplete="off" placeholder="Arrivato in ritardo? Nome e cognome" data-requires-edit>
+            <button class="btn btn-ghost btn-compact" type="submit" data-requires-edit><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Aggiungi</button>
+          </form>
         </article>
 
         <article class="card">
@@ -145,6 +149,10 @@
               <tbody></tbody>
             </table>
           </div>
+          <form class="live-add-player hidden" data-team-side="away" data-requires-edit data-hide-when-readonly="true">
+            <input id="live-add-player-away" aria-label="Nuovo giocatore Ospite" type="text" maxlength="80" autocomplete="off" placeholder="Arrivato in ritardo? Nome e cognome" data-requires-edit>
+            <button class="btn btn-ghost btn-compact" type="submit" data-requires-edit><i class="fa-solid fa-user-plus" aria-hidden="true"></i> Aggiungi</button>
+          </form>
         </article>
       </section>
     </div>
@@ -229,6 +237,6 @@
     </div>
 
     <script type="module" src="js/welcome.js?v=1"></script>
-    <script type="module" src="js/main-live.js?v=77"></script>
+    <script type="module" src="js/main-live.js?v=78"></script>
 </body>
 </html>

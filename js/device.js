@@ -1,4 +1,3 @@
-import { showAppPrompt } from './utils.js';
 
 const DEVICE_ID_KEY = 'tornei_device_id';
 const DEVICE_LABEL_KEY = 'tornei_device_label';
@@ -27,20 +26,6 @@ export function setDeviceLabel(label) {
   const clean = String(label ?? '').trim().slice(0, 80);
   if (clean) window.localStorage.setItem(DEVICE_LABEL_KEY, clean);
   return getDeviceInfo();
-}
-
-export async function promptDeviceLabel({ force = false } = {}) {
-  const current = getDeviceInfo();
-  if (current.isNamed) return current;
-
-  const value = await showAppPrompt('Nome di questo dispositivo/postazione:', {
-    title: 'Nome postazione',
-    defaultValue: 'Tablet Palestra Grande',
-    inputLabel: 'Nome dispositivo',
-    placeholder: 'Es. Tablet Palestra Grande',
-  });
-  if (value === null) return current;
-  return setDeviceLabel(value);
 }
 
 export function buildDeviceAuditFields() {

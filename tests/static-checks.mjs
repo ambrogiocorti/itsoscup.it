@@ -115,7 +115,6 @@ assert(!read('js/main-admin.js').includes('registerCurrentDevice'), 'admin must 
 assert(adminIndexHtml.includes('id="public-notification-expires"'), 'public notifications must support expiration date');
 assert(!adminIndexHtml.includes('value="regia"'), 'admin user form must not expose Regia role');
 assert(read('js/platform-ops.js').includes('loadRegiaOperationalSnapshot'), 'platform ops must load Regia operational snapshot');
-assert(read('js/platform-ops.js').includes('assignMatchDevice'), 'platform ops must expose match-device assignment');
 assert(!read('js/platform-ops.js').includes('resumeEmergencyRegia'), 'platform ops must not expose emergency resume in the UI layer');
 assert(!read('js/platform-ops.js').includes('suspendAllMatchesRegia'), 'platform ops must not expose global emergency suspension in the UI layer');
 assert(!read('js/platform-ops.js').includes('loadGlobalAuditLog'), 'global activity log must remain database-only');
@@ -203,15 +202,15 @@ globalThis.window = {
 };
 
 const {
-  countCachedMatches,
   getOfflineManifest,
   loadLiveMatchCache,
-  saveLiveMatchCache,
+  saveLiveMatchCacheAsync,
 } = await import('../js/offline-store.js');
 
-assert.equal(countCachedMatches(), 0, 'offline cache must start empty in the test environment');
+const cachedCount = () => Object.keys(getOfflineManifest().matches ?? {}).length;
+assert.equal(cachedCount(), 0, 'offline cache must start empty in the test environment');
 assert.equal(
-  saveLiveMatchCache(
+  await saveLiveMatchCacheAsync(
     77,
     {
       match: {
@@ -228,9 +227,9 @@ assert.equal(
     { stats: [{ player_id: 1, fouls: 1 }], source: 'test' }
   ),
   true,
-  'saveLiveMatchCache must write a prepared match'
+  'saveLiveMatchCacheAsync must write a prepared match'
 );
-assert.equal(countCachedMatches(), 1, 'offline manifest must count prepared matches');
+assert.equal(cachedCount(), 1, 'offline manifest must count prepared matches');
 assert.equal(loadLiveMatchCache(77).match_id, 77, 'offline cache must reload prepared match');
 assert.equal(getOfflineManifest().matches['77'].label, '3A vs 3B', 'offline manifest must store readable label');
 

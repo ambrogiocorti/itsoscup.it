@@ -35,7 +35,3 @@ export async function qrSvg(text, { margin = 2, label = 'Codice QR' } = {}) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" role="img" aria-label="${safeLabel}"><rect width="100%" height="100%" fill="#fff"/><path d="${path}" fill="#0f172a"/></svg>`;
 }
 
-export async function qrDataUrl(text, options) {
-  const svg = await qrSvg(text, options);
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-}

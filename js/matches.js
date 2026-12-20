@@ -334,28 +334,6 @@ function sortTeamsForSeeding(teams = []) {
   );
 }
 
-function splitTeamsIntoGroups(teams = [], groupCount = 2) {
-  const groups = Array.from({ length: Math.max(1, groupCount) }, () => []);
-  sortTeamsForSeeding(teams).forEach((team, index) => {
-    groups[index % groups.length].push(team);
-  });
-  return groups.filter((group) => group.length);
-}
-
-function groupLabel(index) {
-  return String.fromCharCode(65 + index);
-}
-
-function generateGroupedRoundRobinMatches(teams, { groupCount = 2, hasReturnMatch = false, prefix = 'Girone' } = {}) {
-  return splitTeamsIntoGroups(teams, groupCount).flatMap((group, index) => {
-    const label = groupLabel(index);
-    return generateRoundRobinMatches(group, hasReturnMatch).map((match) => ({
-      ...match,
-      round_name: `${prefix} ${label} - ${match.round_name}`,
-    }));
-  });
-}
-
 function getFirstEliminationRoundLabel(teamCount) {
   if (teamCount > 8) return 'Ottavi di finale';
   if (teamCount > 4) return 'Quarti di finale';
@@ -416,24 +394,6 @@ function generateEliminationMatches(teams, { includeThirdPlace = false } = {}) {
   return [...firstRound, ...placeholders];
 }
 
-function generateDoubleEliminationMatches(teams) {
-  const pairs = createSeededPairs(teams);
-  const winnerRound = pairs.map(([home, away], index) => ({
-    home_team_id: home.id,
-    away_team_id: away.id,
-    round_name: `Winner Bracket - Turno 1.${index + 1}`,
-  }));
-  const loserCount = Math.max(1, Math.floor(pairs.length / 2));
-  return [
-    ...winnerRound,
-    ...createPlaceholderMatches('Loser Bracket - Turno 1', loserCount),
-    ...createPlaceholderMatches('Finale Winner Bracket', 1),
-    ...createPlaceholderMatches('Finale Loser Bracket', 1),
-    ...createPlaceholderMatches('Grand Final', 1),
-    ...createPlaceholderMatches('Grand Final Reset', 1),
-  ];
-}
-
 function getGeneratedEntryKey(entry) {
   if (entry._seed_key) return entry._seed_key;
   if (entry.home_team_id && entry.away_team_id) {
@@ -442,40 +402,6 @@ function getGeneratedEntryKey(entry) {
   const home = entry.home_team_id ? String(entry.home_team_id) : 'home-null';
   const away = entry.away_team_id ? String(entry.away_team_id) : 'away-null';
   return `${entry.round_name}:${home}:${away}`;
-}
-
-function generateSwissRoundMatches(teams, existingMatches, config) {
-  const previousRounds = (existingMatches ?? [])
-    .map((match) => String(match.round_name ?? ''))
-    .filter((name) => name.startsWith('Svizzero - Turno '))
-    .map((name) => Number(name.replace(/\D+/g, '')))
-    .filter((value) => Number.isFinite(value));
-  const nextRound = (previousRounds.length ? Math.max(...previousRounds) : 0) + 1;
-  const standings = computeStandings(teams, existingMatches, config);
-  const ordered = standings.length ? standings : sortTeamsForSeeding(teams);
-  const previousPairs = new Set(
-    (existingMatches ?? [])
-      .filter((match) => match.home_team_id && match.away_team_id)
-      .map((match) => buildUniquePairKey(Number(match.home_team_id), Number(match.away_team_id), 'pair'))
-  );
-  const remaining = [...ordered];
-  const matches = [];
-
-  while (remaining.length > 1) {
-    const home = remaining.shift();
-    let opponentIndex = remaining.findIndex(
-      (team) => !previousPairs.has(buildUniquePairKey(Number(home.id), Number(team.id), 'pair'))
-    );
-    if (opponentIndex < 0) opponentIndex = 0;
-    const [away] = remaining.splice(opponentIndex, 1);
-    matches.push({
-      home_team_id: Number(home.id),
-      away_team_id: Number(away.id),
-      round_name: `Svizzero - Turno ${nextRound}`,
-    });
-  }
-
-  return matches;
 }
 
 function generateMatchesByFormat(sport, teams, existingMatches, config, hasReturnMatch = false) {
@@ -981,64 +907,6 @@ export async function updateManualMatch({
   return data;
 }
 
-export async function loadMatchStaff(matchId) {
-  if (!Number(matchId)) return {};
-
-  const { data } = await run(
-    db
-      .from('match_staff_assignments')
-      .select('*')
-      .eq('match_id', Number(matchId)),
-    'Caricamento staff match'
-  );
-
-  return (data ?? []).reduce((acc, row) => {
-    acc[row.role] = row;
-    return acc;
-  }, {});
-}
-
-export async function saveMatchStaff(matchId, staffPayload = {}) {
-  if (!Number(matchId)) throw new Error('Match non valido per salvare lo staff.');
-
-  const roleNames = {
-    referee: 'Arbitro',
-    scorekeeper: 'Segnapunti',
-    field_manager: 'Responsabile campo',
-    supervisor: 'Docente supervisore',
-  };
-
-  const rows = Object.entries(roleNames)
-    .map(([role, label]) => ({
-      match_id: Number(matchId),
-      role,
-      name: String(staffPayload[role] ?? '').trim() || null,
-      notes: label,
-    }))
-    .filter((row) => row.name);
-
-  // An assigned scorekeeper/supervisor is a real account, not a free-text
-  // signature form field. Never delete the privileged admin_id when saving.
-  const { data: assigned } = await run(
-    db.from('match_staff_assignments').select('role,admin_id')
-      .eq('match_id',Number(matchId)).not('admin_id','is',null),
-    'Lettura assegnazioni protette'
-  );
-  const protectedRoles = new Set((assigned || []).map(row => row.role));
-  await run(
-    db.from('match_staff_assignments').delete()
-      .eq('match_id',Number(matchId)).is('admin_id',null),
-    'Pulizia nomi staff non assegnati'
-  );
-  const newRows = rows.filter(row => !protectedRoles.has(row.role));
-  if (!newRows.length) return assigned || [];
-  const { data } = await run(
-    db.from('match_staff_assignments').insert(newRows).select(),
-    'Salvataggio staff match'
-  );
-  return data ?? [];
-}
-
 export async function createPlatformBackup({ sportId = null, reason = '' } = {}) {
   const result = await runRpc(
     'create_platform_backup',
@@ -1081,6 +949,22 @@ export async function loadPlatformBackups({ limit = 10 } = {}) {
     'Caricamento backup'
   );
   return data ?? [];
+}
+
+// Copia del backup sul computer: se il database si rompe, il file resta.
+export async function downloadPlatformBackup(backupId) {
+  const { data } = await run(
+    db.from('platform_backups').select('id, scope, sport_id, reason, created_at, snapshot').eq('id', Number(backupId)).single(),
+    'Download backup'
+  );
+  const stamp = String(data.created_at || new Date().toISOString()).slice(0, 16).replace(/[:T]/g, '-');
+  const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = Object.assign(document.createElement('a'), { href: url, download: `itsoscup-backup-${data.id}-${stamp}.json` });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export async function deletePlatformBackup(backupId) {

@@ -1,7 +1,5 @@
-import { APP_CONFIG } from './app-config.js';
 import { db, run, runRpc } from './db.js';
 import { getDeviceInfo } from './device.js';
-import { getOfflineStorageSummary } from './offline-store.js';
 
 const DEFAULT_PLATFORM_SETTINGS = {
   official_mode: false,
@@ -49,32 +47,6 @@ export const REQUIRED_PLATFORM_MIGRATIONS = [
   '039',
 ];
 
-const EXPORT_TABLES = [
-  'sports',
-  'sport_config',
-  'teams',
-  'players',
-  'matches',
-  'match_stats',
-  'live_match_events',
-  'match_staff_assignments',
-  'match_captain_signatures',
-  'venues',
-  'honor_roll_entries',
-  'events',
-  'event_results',
-  'athletics_heats',
-  'athletics_lane_assignments',
-  'athletics_school_records',
-  'athletics_relay_teams',
-  'athletics_relay_members',
-  'platform_backups',
-  'registered_devices',
-  'audit_log',
-  'client_error_logs',
-  'sensitive_data_access_log',
-];
-
 function isMissingSchema(error) {
   const message = String(error?.cause?.message ?? error?.message ?? error ?? '').toLowerCase();
   return /does not exist|not found|schema cache|could not find|relation|function/.test(message);
@@ -104,43 +76,6 @@ export function serializePlatformSetting(key, value) {
   return value;
 }
 
-export async function registerCurrentDevice({ offlineMatchCount = 0, isOfflineReady = false } = {}) {
-  const device = getDeviceInfo();
-  try {
-    return await runRpc(
-      'register_device',
-      {
-        p_device_id: device.id,
-        p_label: device.label,
-        p_user_agent: navigator.userAgent,
-        p_offline_match_count: Number(offlineMatchCount || 0),
-        p_is_offline_ready: Boolean(isOfflineReady),
-      },
-      'Registrazione dispositivo'
-    );
-  } catch (error) {
-    if (isMissingSchema(error)) return { skipped: true, reason: 'migration_missing' };
-    throw error;
-  }
-}
-
-export async function loadRegisteredDevices() {
-  try {
-    const { data } = await run(
-      db
-        .from('registered_devices')
-        .select('device_id, label, user_agent, assigned_venue_id, assigned_admin_id, last_seen_at, last_sync_at, offline_match_count, is_offline_ready, is_revoked, revoked_at, created_at')
-        .order('last_seen_at', { ascending: false })
-        .limit(100),
-      'Caricamento dispositivi'
-    );
-    return data ?? [];
-  } catch (error) {
-    if (isMissingSchema(error)) return [];
-    throw error;
-  }
-}
-
 export async function logClientError({
   pageUrl = window.location.href,
   action = 'runtime',
@@ -166,40 +101,6 @@ export async function logClientError({
     );
   } catch (_error) {
     return null;
-  }
-}
-
-export async function loadClientErrors() {
-  try {
-    const { data } = await run(
-      db
-        .from('client_error_logs')
-        .select('id, page_url, action, message, severity, device_id, device_label, created_at, resolved_at')
-        .order('created_at', { ascending: false })
-        .limit(50),
-      'Caricamento errori client'
-    );
-    return data ?? [];
-  } catch (error) {
-    if (isMissingSchema(error)) return [];
-    throw error;
-  }
-}
-
-export async function loadSensitiveDataAccessLogs() {
-  try {
-    const { data } = await run(
-      db
-        .from('sensitive_data_access_log')
-        .select('id, access_type, entity_type, entity_id, page_url, device_id, device_label, admin_id, created_at')
-        .order('created_at', { ascending: false })
-        .limit(50),
-      'Caricamento accessi dati sensibili'
-    );
-    return data ?? [];
-  } catch (error) {
-    if (isMissingSchema(error)) return [];
-    throw error;
   }
 }
 
@@ -287,167 +188,3 @@ export async function validatePreEvent(sportId = null) {
   }
 }
 
-export async function logSensitiveDataAccess({
-  accessType = 'read',
-  entityType = 'unknown',
-  entityId = null,
-} = {}) {
-  const device = getDeviceInfo();
-  try {
-    return await runRpc(
-      'log_sensitive_data_access',
-      {
-        p_access_type: accessType,
-        p_entity_type: entityType,
-        p_entity_id: entityId,
-        p_page_url: window.location.href,
-        p_device_id: device.id,
-        p_device_label: device.label,
-      },
-      'Log accesso dati sensibili'
-    );
-  } catch (_error) {
-    return null;
-  }
-}
-
-export async function exportPlatformData() {
-  await logSensitiveDataAccess({ accessType: 'export', entityType: 'platform' });
-  const exported = {
-    exported_at: new Date().toISOString(),
-    app: 'ITSOS Cup',
-    tables: {},
-    errors: [],
-  };
-
-  for (const table of EXPORT_TABLES) {
-    try {
-      const { data } = await run(db.from(table).select('*').limit(5000), `Export ${table}`);
-      exported.tables[table] = data ?? [];
-    } catch (error) {
-      exported.errors.push({ table, message: error.message });
-    }
-  }
-
-  return exported;
-}
-
-export async function deleteStudentData(playerId) {
-  const id = Number(playerId || 0);
-  if (!id) throw new Error('Studente non valido.');
-  await logSensitiveDataAccess({ accessType: 'delete', entityType: 'player', entityId: id });
-
-  const attempts = [
-    db.from('match_stats').delete().eq('player_id', id),
-    db.from('event_results').delete().eq('player_id', id),
-    db.from('players').delete().eq('id', id),
-  ];
-
-  for (const query of attempts) {
-    try {
-      await run(query, 'Cancellazione dati studente');
-    } catch (error) {
-      if (!isMissingSchema(error)) throw error;
-    }
-  }
-  return true;
-}
-
-export async function runSignatureRetentionCleanup(days) {
-  const retentionDays = Math.max(1, Number(days || DEFAULT_PLATFORM_SETTINGS.signature_retention_days));
-  const cutoff = new Date();
-  cutoff.setDate(cutoff.getDate() - retentionDays);
-  await logSensitiveDataAccess({ accessType: 'retention_cleanup', entityType: 'match_captain_signatures' });
-
-  try {
-    const { data } = await run(
-      db
-        .from('match_captain_signatures')
-        .delete()
-        .lt('signed_at', cutoff.toISOString())
-        .select('id'),
-      'Pulizia retention firme'
-    );
-    return data ?? [];
-  } catch (error) {
-    if (isMissingSchema(error)) return [];
-    throw error;
-  }
-}
-
-export async function loadSystemHealth() {
-  const offline = await getOfflineStorageSummary().catch(() => ({
-    liveCacheCount: 0,
-    queuedOperationsCount: 0,
-  }));
-
-  const [supabase, devices, errors, migrations, settings, backups] = await Promise.allSettled([
-    run(db.from('sports').select('id').limit(1), 'Ping Supabase'),
-    loadRegisteredDevices(),
-    loadClientErrors(),
-    loadPlatformMigrations(),
-    loadPlatformSettingsMap(),
-    run(
-      db
-        .from('platform_backups')
-        .select('id, created_at, reason')
-        .order('created_at', { ascending: false })
-        .limit(1),
-      'Caricamento ultimo backup'
-    ),
-  ]);
-
-  return {
-    supabase: supabase.status === 'fulfilled',
-    telegram: Boolean(APP_CONFIG.telegramChannelUrl),
-    pwa: offline.liveCacheCount >= 0,
-    offline,
-    devices: devices.status === 'fulfilled' ? devices.value : [],
-    errors: errors.status === 'fulfilled' ? errors.value : [],
-    migrations: migrations.status === 'fulfilled' ? migrations.value : [],
-    settings: settings.status === 'fulfilled' ? settings.value : { ...DEFAULT_PLATFORM_SETTINGS },
-    lastBackup: backups.status === 'fulfilled' ? backups.value.data?.[0] ?? null : null,
-  };
-}
-
-export function buildSimulationDataset() {
-  const teams = ['3A', '3B', '3C', '3D'].map((name, index) => ({
-    id: index + 1,
-    name,
-    captain: `${name} Capitano`,
-    players: 8 + index,
-  }));
-  const matches = [
-    { home: teams[0], away: teams[1], home_score: 2, away_score: 1, venue: 'Palestra Grande' },
-    { home: teams[2], away: teams[3], home_score: 0, away_score: 0, venue: 'Campo Esterno' },
-    { home: teams[0], away: teams[2], home_score: 1, away_score: 3, venue: 'Palestra Grande' },
-    { home: teams[1], away: teams[3], home_score: 4, away_score: 2, venue: 'Campo Esterno' },
-  ];
-  const standings = teams
-    .map((team) => {
-      const played = matches.filter((match) => match.home.id === team.id || match.away.id === team.id);
-      let points = 0;
-      let goalDiff = 0;
-      played.forEach((match) => {
-        const isHome = match.home.id === team.id;
-        const own = isHome ? match.home_score : match.away_score;
-        const opp = isHome ? match.away_score : match.home_score;
-        goalDiff += own - opp;
-        if (own > opp) points += 3;
-        else if (own === opp) points += 1;
-      });
-      return { ...team, played: played.length, points, goalDiff };
-    })
-    .sort((a, b) => b.points - a.points || b.goalDiff - a.goalDiff || a.name.localeCompare(b.name));
-
-  return {
-    generated_at: new Date().toISOString(),
-    teams,
-    matches,
-    standings,
-    conflicts: [
-      'Simulazione: 3A ha due match nello stesso giorno con meno di 30 minuti di riposo.',
-      'Simulazione: Palestra Grande occupata da due match se gli slot si sovrappongono.',
-    ],
-  };
-}
