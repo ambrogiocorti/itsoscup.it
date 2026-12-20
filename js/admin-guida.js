@@ -1,6 +1,6 @@
 // Procedura guidata (Dashboard admin > Procedura guidata): chi è in palestra sceglie la
 // palestra, vede la prossima partita del giorno, inserisce i nomi se mancano e apre i punti.
-import { db, run } from './db.js';
+import { db, run, runRpc } from './db.js';
 import { listMatchesForAdmin, loadPlayersByTeam, saveTeam } from './matches.js';
 import { escapeHtml } from './utils.js';
 import { romeDay, romeTime, pickDay, nextMatch } from './guida-logic.js';
@@ -29,9 +29,16 @@ async function teamBlock(match, side) {
   const players = teamId ? await loadPlayersByTeam(teamId) : [];
   const captain = players.find((p) => p.is_captain);
   const ok = players.length > 0 && captain;
-  const form = ok ? '' : `
+  // Rosa presente: il capitano si sceglie qui, il giorno della partita (squadre miste).
+  const captainForm = players.length ? `
+    <form class="palestra-captain" data-match="${Number(match.id)}" data-team="${teamId}">
+      <label>${captain ? 'Capitano di oggi' : 'Scegli il capitano di oggi'}
+        <select required><option value="">— scegli —</option>${players.map((p) => `<option value="${Number(p.id)}"${p.is_captain ? ' selected' : ''}>${escapeHtml(p.full_name)}</option>`).join('')}</select></label>
+      <button class="btn ${captain ? 'btn-ghost' : 'btn-primary'}" type="submit"><i class="fa-solid fa-star" aria-hidden="true"></i> ${captain ? 'Cambia capitano' : 'Salva capitano'}</button>
+    </form>` : '';
+  const form = players.length ? (ok ? `<details><summary>Cambia capitano</summary>${captainForm}</details>` : captainForm) : `
     <form class="palestra-roster" data-team="${teamId}" data-sport="${Number(match.sport_id)}" data-name="${escapeHtml(name)}">
-      <label>${players.length ? 'Manca il capitano: scrivilo o correggi i nomi' : 'Scrivi i nomi dei giocatori, uno per riga'}
+      <label>Scrivi i nomi dei giocatori, uno per riga
         <textarea rows="6" required placeholder="Mario Rossi&#10;Luca Bianchi">${escapeHtml(players.map((p) => p.full_name).join('\n'))}</textarea></label>
       <label>Capitano <select required></select></label>
       <button class="btn btn-primary" type="submit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Salva squadra</button>
@@ -91,6 +98,20 @@ async function renderMatches() {
         ? `<a class="btn btn-primary palestra-big" href="live.html?match=${Number(next.id)}&guida=1"><i class="fa-solid fa-play" aria-hidden="true"></i> ${live ? 'Riprendi la partita' : 'Apri e segna la partita'}</a>`
         : '<p class="palestra-note">Completa le squadre qui sopra: poi comparirà il pulsante per iniziare.</p>'}
     </article>`;
+  $('guida-next-match').querySelectorAll('form.palestra-captain').forEach((form) => {
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const playerId = Number(form.querySelector('select').value);
+      if (!playerId) return status('Scegli il capitano.', true);
+      const button = form.querySelector('button');
+      button.disabled = true;
+      try {
+        await runRpc('set_match_captain', { p_match_id: Number(form.dataset.match), p_team_id: Number(form.dataset.team), p_player_id: playerId }, 'Capitano');
+        status('Capitano salvato.');
+        await renderMatches();
+      } catch (error) { status(error.message, true); button.disabled = false; }
+    });
+  });
   $('guida-next-match').querySelectorAll('form.palestra-roster').forEach((form) => {
     fillCaptains(form);
     form.querySelector('textarea').addEventListener('input', () => fillCaptains(form));

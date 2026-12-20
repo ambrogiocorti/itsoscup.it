@@ -26,6 +26,8 @@
 .palestra-team h3, .palestra-next h2 { margin: 0 0 6px; font-size: 1.05rem; }
 .palestra-roster textarea { width: 100%; min-height: 120px; font: inherit; padding: 8px; border-radius: 8px; border: 1px solid rgba(0,0,0,.2); box-sizing: border-box; }
 .palestra-roster select { width: 100%; margin: 6px 0; padding: 8px; border-radius: 8px; }
+.palestra-captain select { width: 100%; margin: 6px 0; padding: 8px; border-radius: 8px; }
+.palestra-team details summary { cursor: pointer; margin-top: 6px; }
 .palestra-roster textarea.is-error, .palestra-roster select.is-error { border-color: var(--color-danger, #dc2626); }
 .palestra-done { text-align: center; padding: 18px; font-size: 1.15rem; font-weight: 700; }
 .palestra-help { margin-top: 18px; background: var(--color-surface-soft, #f4f6fb); border-radius: 12px; padding: 12px 14px; }
