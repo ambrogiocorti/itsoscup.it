@@ -318,7 +318,7 @@ function renderRoster(model, side) {
   return `<section class="match-report-team">
     <div class="match-report-team-head"><h2>Classe ${escape(teamName)}</h2>${paper ? '' : `<span>Presenti ${rows.filter((row) => row.played).length} / ${rows.length}</span>`}</div>
     <table aria-label="Rosa ${escape(teamName)}"><thead><tr><th scope="col" class="report-num">N.</th><th scope="col" class="report-name">Cognome e nome</th>${columns.map((column) => `<th scope="col" class="${column.className}">${column.label}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>
-    <div class="match-report-progress"><span class="match-report-label">${escape(sheet.unit)} segnati${sheet.sets ? ' · per set' : ''}</span>${progress}</div>
+    ${paper || sheet.sets ? `<div class="match-report-progress"><span class="match-report-label">${escape(sheet.unit)} segnati${sheet.sets ? ' · per set' : ''}</span>${progress}</div>` : ''}
   </section>`;
 }
 
@@ -417,7 +417,8 @@ export function renderMatchReport(input) {
       ${renderSignatures(model)}`;
   // Un foglio solo quando cronologia e firme stanno sotto le rose (stima in mm, tarata su A4 reali: margine sotto ~297).
   const rosterRows = Math.max(teamRows(model, 'home').length, teamRows(model, 'away').length, 1);
-  const progressMm = sheet.sets ? 20 : sheet.tallyRow ? 14 : 10;
+  // Sul digitale il progressivo dei segnati resta solo per i set della pallavolo (il resto è già nelle righe).
+  const progressMm = sheet.sets ? 20 : !paper ? 0 : sheet.tallyRow ? 14 : 10;
   const chronoRows = rows.length ? (summarize ? condensedChronology(rows).length : rows.length) : 0;
   const notesMm = notes ? 10 + Math.ceil(notes.length / 120) * 4 : 0;
   const estimate = 128 + rosterRows * (dense ? 4.4 : 5) + progressMm + 12 + (chronoRows ? chronoRows * 4.6 + 6 : 12) + (summarize ? 6 : 0) + notesMm + (identity ? 10 : 0) + 30;
@@ -434,7 +435,7 @@ export function renderMatchReport(input) {
       <div class="match-report-rosters">${renderRoster(model, 'home')}${renderRoster(model, 'away')}</div>
       ${renderResult(model)}
       ${paper ? '' : outOfSchemeSanctions(model)}
-      <p class="match-report-legend"><strong>Legenda:</strong> nome in grassetto = capitano · ${paper ? `cerchiare i numeri di ${sheet.fouls ? 'falli e ' : ''}${escape(sheet.unit.toLowerCase())} segnati · X nella casella = presente${sheet.halves ? ' nel tempo' : ''} · <span class="match-report-mvp" aria-hidden="true">&#9733;</span> accanto al nome = MVP` : `X = presente · numeri pieni = ${sheet.fouls ? 'falli e ' : ''}${escape(sheet.unit.toLowerCase())} registrati · <span class="match-report-mvp" aria-hidden="true">&#9733;</span> = MVP`}${sheet.cards ? ` · cartellini: ${paper ? 'annerire la casella' : 'casella colorata = dato'} (gialli: 1 minuto in inferiorità; rosso: espulsione e rigore)` : ''}${sheet.playerTally || sheet.tallyRow || sheet.sets ? ` · ${escape(sheet.unit)} segnati: ${paper ? 'a ogni segnatura cerchiare il numero successivo, così l\'ultimo cerchiato è il risultato' : 'andamento del punteggio della squadra'}` : ''}.</p>
+      <p class="match-report-legend"><strong>Legenda:</strong> nome in grassetto = capitano · ${paper ? `cerchiare i numeri di ${sheet.fouls ? 'falli e ' : ''}${escape(sheet.unit.toLowerCase())} segnati · X nella casella = presente${sheet.halves ? ' nel tempo' : ''} · <span class="match-report-mvp" aria-hidden="true">&#9733;</span> accanto al nome = MVP` : `X = presente · numeri pieni = ${sheet.fouls ? 'falli e ' : ''}${escape(sheet.unit.toLowerCase())} registrati · <span class="match-report-mvp" aria-hidden="true">&#9733;</span> = MVP`}${sheet.cards ? ` · cartellini: ${paper ? 'annerire la casella' : 'casella colorata = dato'} (gialli: 1 minuto in inferiorità; rosso: espulsione e rigore)` : ''}${paper && (sheet.playerTally || sheet.tallyRow || sheet.sets) ? ` · ${escape(sheet.unit)} segnati: a ogni segnatura cerchiare il numero successivo, così l\'ultimo cerchiato è il risultato` : ''}.</p>
       ${onePage ? `${tail}\n      ${footer(1)}\n    </section>` : `${footer(1)}
     </section>
     <section class="match-report-sheet" data-report-page="2">
