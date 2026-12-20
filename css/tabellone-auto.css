@@ -915,6 +915,9 @@ body.live-page .top-row>.live-top-actions .btn-ghost{background:var(--tb-panel);
 .match-report th{background:var(--tb-panel-2);color:var(--tb-text)}
 .match-report-team tbody tr:nth-child(even){background:var(--tb-panel)}
 .match-report .report-num{color:var(--tb-muted)}
+.match-report-cards i{border:1px solid #b08900;background:var(--tb-panel)}
+.match-report-cards i.yellow.on{background:#ffd23f;border-color:var(--tb-line)}
+.match-report-cards i.red.on{background:#d92d20;border-color:var(--tb-line)}
 .match-report-mvp{color:var(--tb-text)!important}
 .match-report-tally{color:var(--tb-muted)}
 .match-report-progress{border:1px solid var(--tb-line)}

@@ -27,12 +27,15 @@ test('captains are bold, attendance is X, MVP is a black star beside the name an
 test('each sport follows the school sheet: numbered rows, fouls 1-2-3, goals to circle, running tally and standing points', () => {
   const calcio = renderMatchReport(matchReportFixture('calcio'));
   assert.match(calcio, /Torneo di Calcio/);
-  assert.match(calcio, />Falli<\/th>[\s\S]*>Amm\.<\/th>[\s\S]*>Esp\.<\/th>[\s\S]*>Gol<\/th>/);
+  assert.doesNotMatch(calcio, />Falli<\/th>/);
+  assert.match(calcio, />Gialli<\/th>[\s\S]*>Rosso<\/th>[\s\S]*>Gol<\/th>/);
+  assert.equal((calcio.split('<tbody>')[1].split('</tr>')[0].match(/<i class="yellow/g) || []).length, 2);
   assert.match(calcio, /Gol segnati/);
   assert.match(calcio, /<strong>3<\/strong><small>Punti class\.<\/small>/);
   const basket = renderMatchReport(matchReportFixture('basket'));
   assert.match(basket, /Torneo di Basket/);
-  assert.doesNotMatch(basket, />Amm\.<\/th>/);
+  assert.doesNotMatch(basket, />Gialli<\/th>/);
+  assert.match(basket, />Falli<\/th>/);
   assert.match(basket, /Punti segnati/);
   const volley = renderMatchReport(matchReportFixture('pallavolo'));
   assert.match(volley, /Set 3/);

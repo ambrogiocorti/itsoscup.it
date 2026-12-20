@@ -19,8 +19,8 @@ const eventLabels = { score: 'Punto / rete', presence: 'Presenza', foul: 'Fallo'
  * righe = righe numerate del foglio · teamTally = progressivo da cerchiare (gol/punti segnati)
  * playerTally = gol da cerchiare accanto al giocatore · fouls = caselle falli 1-2-3. */
 const SHEETS = {
-  calcio: { label: 'Calcio', unit: 'Gol', rows: 20, teamTally: 15, playerTally: 6, fouls: 3, halves: true, cards: true, ar: true },
-  pallamano: { label: 'Pallamano', unit: 'Gol', rows: 16, teamTally: 20, playerTally: 6, fouls: 3, halves: true, cards: true, ar: true },
+  calcio: { label: 'Calcio', unit: 'Gol', rows: 20, teamTally: 15, playerTally: 6, halves: true, cards: true, yellow: 2, red: 1, ar: true },
+  pallamano: { label: 'Pallamano', unit: 'Gol', rows: 16, teamTally: 20, playerTally: 6, halves: true, cards: true, yellow: 1, red: 1, ar: true },
   basket: { label: 'Basket', unit: 'Punti', rows: 22, teamTally: 40, tallyRow: 20, playerPoints: true, fouls: 3, ar: true },
   pallavolo: { label: 'Pallavolo', unit: 'Punti', rows: 14, sets: 3, setTally: 25 },
 };
@@ -80,6 +80,13 @@ export const MATCH_REPORT_CSS = `
 .match-report .report-stat { width: 5.4mm; text-align: center; font: 600 8.5px/1 "JetBrains Mono", ui-monospace, Consolas, monospace; }
 .match-report .report-presence { width: 5.4mm; }
 .match-report .report-fouls { width: 11.5mm; text-align: center; padding-left: .3mm; padding-right: .3mm; }
+.match-report .report-cards { width: 9mm; text-align: center; }
+.match-report .report-red { width: 8mm; }
+.match-report-cards { display: inline-flex; gap: .7mm; vertical-align: middle; }
+.match-report-cards i { display: inline-block; width: 2.4mm; height: 3.3mm; border-radius: .5mm; border: 1px solid #b08900; background: #fff; }
+.match-report-cards i.red { border-color: #b42318; }
+.match-report-cards i.yellow.on { background: #ffd23f; border-color: #0a0d14; }
+.match-report-cards i.red.on { background: #d92d20; border-color: #0a0d14; }
 .match-report .report-goals { width: 21.5mm; text-align: center; padding-left: .3mm; padding-right: .3mm; }
 .match-report .report-captain { font-weight: 800; }
 .match-report-mvp { color: #000 !important; font: 11px/1 "Segoe UI Symbol", Arial, sans-serif; white-space: nowrap; }
@@ -257,6 +264,8 @@ const tally = (max, filled, extraClass = '') => {
 };
 // Sul modello vuoto (nessuna partita) i nomi delle classi restano da scrivere a mano.
 const teamLabel = (model, side) => model.match[side]?.name || (model.mode === 'paper' ? '______________' : side === 'home' ? 'Casa' : 'Ospite');
+// Caselle a forma di cartellino: piene quando il cartellino è stato dato.
+const cardBoxes = (max, given, colour) => `<span class="match-report-cards">${Array.from({ length: Math.max(max, given) }, (_, index) => `<i class="${colour}${index < given ? ' on' : ''}"></i>`).join('')}</span>`;
 const check = (label, on) => `<span class="match-report-check${on ? ' on' : ''}"><b>${on ? '&#10003;' : ''}</b>${label}</span>`;
 
 /** Colonne del foglio ufficiale per lo sport (sul cartaceo i due tempi sono separati). */
@@ -265,13 +274,16 @@ function sheetColumns(sheet, paper) {
   if (sheet.halves && paper) columns.push({ key: 'half1', label: '1°T', className: 'report-stat report-presence' }, { key: 'half2', label: '2°T', className: 'report-stat report-presence' });
   else columns.push({ key: 'played', label: 'Pres.', className: 'report-stat report-presence' });
   if (sheet.fouls) columns.push({ key: 'fouls', label: 'Falli', className: 'report-fouls' });
-  if (sheet.cards) columns.push({ key: 'yellow_cards', label: 'Amm.', className: 'report-stat' }, { key: 'red_cards', label: 'Esp.', className: 'report-stat' });
+  // Cartellini come il regolamento: tante caselle quanti gialli ammessi, una per il rosso.
+  if (sheet.cards) columns.push({ key: 'yellow_cards', label: 'Gialli', className: 'report-cards report-yellow' }, { key: 'red_cards', label: 'Rosso', className: 'report-cards report-red' });
   if (sheet.playerTally) columns.push({ key: 'points_scored', label: sheet.unit, className: 'report-goals' });
   if (sheet.playerPoints) columns.push({ key: 'points_scored', label: 'Pt.', className: 'report-stat' });
   return columns;
 }
 
 function cell(column, row, sheet, paper) {
+  const cards = { yellow_cards: sheet.yellow, red_cards: sheet.red };
+  if (column.key in cards && sheet.cards) return cardBoxes(cards[column.key], row && !paper ? number(row[column.key]) : 0, column.key === 'red_cards' ? 'red' : 'yellow');
   if (!row) return column.key === 'fouls' ? tally(sheet.fouls, 0) : column.key === 'points_scored' && sheet.playerTally ? tally(sheet.playerTally, 0) : '';
   if (column.key === 'fouls') return tally(sheet.fouls, paper ? 0 : number(row.fouls));
   if (column.key === 'points_scored' && sheet.playerTally) return tally(sheet.playerTally, paper ? 0 : number(row.points_scored));
@@ -355,7 +367,10 @@ function tournamentInfo(model) {
 
 export function renderMatchReport(input) {
   const base = normalizedModel(input);
-  const model = { ...base, sheet: SHEETS[sportKey(base.match.sport)] };
+  const baseSheet = SHEETS[sportKey(base.match.sport)];
+  // Numero di gialli dal torneo (Impostazioni), altrimenti dal regolamento.
+  const maxYellow = number(base.config?.max_yellow_cards) || baseSheet.yellow;
+  const model = { ...base, sheet: baseSheet.cards ? { ...baseSheet, yellow: Math.min(maxYellow, 3) } : baseSheet };
   const { match, payload, sheet } = model;
   const paper = model.mode === 'paper';
   const info = tournamentInfo(model);
@@ -395,7 +410,7 @@ export function renderMatchReport(input) {
       ${renderResult(model)}
       ${renderSignatures(model)}
       ${paper ? '' : outOfSchemeSanctions(model)}
-      <p class="match-report-legend"><strong>Legenda:</strong> nome in grassetto = capitano · ${paper ? `cerchiare i numeri di ${sheet.fouls ? 'falli e ' : ''}${escape(sheet.unit.toLowerCase())} segnati · X nella casella = presente${sheet.halves ? ' nel tempo' : ''} · <span class="match-report-mvp" aria-hidden="true">&#9733;</span> accanto al nome = MVP` : `X = presente · numeri pieni = ${sheet.fouls ? 'falli e ' : ''}${escape(sheet.unit.toLowerCase())} registrati · <span class="match-report-mvp" aria-hidden="true">&#9733;</span> = MVP`}${sheet.cards ? ' · Amm./Esp. = ammonizioni ed espulsioni' : ''}.</p>
+      <p class="match-report-legend"><strong>Legenda:</strong> nome in grassetto = capitano · ${paper ? `cerchiare i numeri di ${sheet.fouls ? 'falli e ' : ''}${escape(sheet.unit.toLowerCase())} segnati · X nella casella = presente${sheet.halves ? ' nel tempo' : ''} · <span class="match-report-mvp" aria-hidden="true">&#9733;</span> accanto al nome = MVP` : `X = presente · numeri pieni = ${sheet.fouls ? 'falli e ' : ''}${escape(sheet.unit.toLowerCase())} registrati · <span class="match-report-mvp" aria-hidden="true">&#9733;</span> = MVP`}${sheet.cards ? ` · cartellini: ${paper ? 'annerire la casella' : 'casella colorata = dato'} (gialli: 1 minuto in inferiorità; rosso: espulsione e rigore)` : ''}.</p>
       ${footer(1)}
     </section>
     ${paper ? `<section class="match-report-sheet" data-report-page="2">
