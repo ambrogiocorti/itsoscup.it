@@ -230,6 +230,29 @@ function getScheduleLabel() {
   return `${startLabel} - ${endLabel}`;
 }
 
+// Conto alla rovescia sotto il cronometro: quanto manca alla fine del tempo o della partita.
+function getQuarterLimit() {
+  if (getSportRules(getSportType()).timedPeriods === false) return 0;
+  return Math.max(0, Number(state.config?.quarter_duration_sec ?? 0));
+}
+
+function renderCountdown() {
+  const el = getEl('live-countdown');
+  if (!el) return;
+  const limit = getQuarterLimit();
+  if (!limit) { el.hidden = true; return; }
+  const elapsed = state.duration - Math.min(state.periodStart || 0, state.duration);
+  const remaining = Math.max(0, limit - elapsed);
+  const lastPeriod = getPeriods() <= 1 || state.quarter >= getPeriods();
+  const target = lastPeriod ? 'della partita' : `del ${getPeriodLabel(getSportType()).toLowerCase()}`;
+  el.hidden = false;
+  el.classList.toggle('is-ending', remaining > 0 && remaining <= 60);
+  el.classList.toggle('is-over', remaining === 0);
+  el.textContent = remaining === 0
+    ? (lastPeriod ? 'Tempo scaduto · chiudi la partita' : `Tempo scaduto · passa al ${getPeriodLabel(getSportType()).toLowerCase()} successivo`)
+    : `-${formatDuration(remaining)} al termine ${target}`;
+}
+
 function renderHeader() {
   getEl('live-home-name').textContent = state.match.home?.name ?? 'Casa';
   getEl('live-away-name').textContent = state.match.away?.name ?? 'Ospite';
@@ -237,6 +260,7 @@ function renderHeader() {
   getEl('live-away-score').textContent = String(state.awayScore);
   getEl('live-timer').textContent = formatDuration(state.duration);
   getEl('live-quarter').textContent = `${getPeriodLabel(getSportType())} ${Math.min(state.quarter, getPeriods())} / ${getPeriods()}`;
+  renderCountdown();
   getEl('live-match-title').textContent = `${state.match.home?.name ?? 'Casa'} vs ${state.match.away?.name ?? 'Ospite'}`;
   getEl('live-match-meta').textContent = `${state.match.round_name ?? '-'} · ${state.match.sport?.name ?? '-'} · ${state.match.venue?.name ?? 'Campo da definire'} · ${getScheduleLabel()}`;
   const timeoutLimit = getTimeoutLimit();
@@ -1001,11 +1025,13 @@ function startTimer() {
   state.timerInterval = window.setInterval(() => {
     if ((getPeriods() > 1 || state.config?.period_limit_always) && quarterLimit > 0 && periodElapsed() >= quarterLimit) {
       stopTimer();
+      renderCountdown();
       showToast(getPeriods() > 1 ? `Tempo del ${getPeriodLabel(getSportType()).toLowerCase()} terminato.` : 'Tempo di gioco terminato.', 'success');
       return;
     }
     state.duration += 1;
     getEl('live-timer').textContent = formatDuration(state.duration);
+    renderCountdown();
     autosaveSnapshot();
   }, 1000);
 }
@@ -1023,6 +1049,7 @@ function resetTimer() {
   state.duration = 0;
   state.periodStart = 0;
   getEl('live-timer').textContent = formatDuration(0);
+  renderCountdown();
   autosaveSnapshot();
 }
 

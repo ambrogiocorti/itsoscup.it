@@ -140,3 +140,8 @@
   body .tb-theme-toggle svg{display:block}
   :root[data-theme="light"] body .btn-success{color:#fff}
 }
+
+/* Live: conto alla rovescia sotto il cronometro (dicembre 2026) */
+.timer-countdown{margin:6px 0 0;text-align:center;font:700 .95rem/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--tb-muted,#8b95a8);font-variant-numeric:tabular-nums}
+.timer-countdown.is-ending{color:#f59e0b}
+.timer-countdown.is-over{color:#ef4444}
