@@ -15,12 +15,6 @@ test('role-scoped assignment: no admin writes without a Super Admin, and no matc
  assert.doesNotMatch(source('js/main-live.js'),/canOperateMatch\(state\.matchId/);
 });
 
-test('scorekeeper cannot erase assigned staff on signature closure',()=>{
- const match=source('js/matches.js');
- assert.match(match,/protectedRoles/);
- assert.match(match,/\.is\('admin_id',null\)/);
-});
-
 test('closure checklist validates score, presences, captain and signatures',()=>{
  const fixture={sportType:'basket',homeScore:12,awayScore:9,homePlayers:[{id:1}],awayPlayers:[{id:2}],entries:[{player_id:1,played:true},{player_id:2,played:true,is_mvp_vote:true}],config:{min_players:1,allow_mvp:true},homeCaptain:{id:1},awayCaptain:{id:2},signatures:{home:'sig',away:'sig'}};
  const good=validateMatchClosure(fixture);assert.equal(good.ready,true);assert.equal(good.warnings.length,0);

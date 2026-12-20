@@ -18,15 +18,3 @@ export const ROLES = {
 
 export const TEAM_SPORTS = ['calcio', 'basket', 'pallavolo', 'pallamano'];
 
-export const SPORT_LABELS = {
-  calcio: 'Calcio',
-  basket: 'Basket',
-  pallavolo: 'Pallavolo',
-  pallamano: 'Pallamano',
-  atletica: 'Atletica',
-};
-
-export const TOURNAMENT_FORMATS = {
-  gironi: 'Gironi',
-  eliminazione: 'Eliminazione Diretta',
-};

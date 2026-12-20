@@ -377,6 +377,3 @@ function escAttr(str) {
   return escHtml(str).replace(/'/g, '&#039;');
 }
 
-export function renderKnockoutBracketSvg({ rounds }) {
-  return renderKnockoutBracketHtml({ rounds });
-}

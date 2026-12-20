@@ -27,9 +27,9 @@
 .athlete-profiles-page #athlete-status{margin:0!important;padding:7px 13px;color:#1d4ed8;font-weight:800;background:#eff6ff;border:1px solid #dbeafe;border-radius:999px;font-size:.82rem}
 .athlete-profiles-page .athlete-identity{flex:1 1 0;min-width:0}
 .athlete-profiles-page .athlete-identity h2{font-size:clamp(1.1rem,2vw,1.36rem);font-weight:850;letter-spacing:-.025em;color:#0f172a;line-height:1.24;overflow-wrap:anywhere;margin:3px 0 12px}
-.athlete-profiles-page .athlete-class-badge{display:inline-flex;align-items:center;gap:7px;background:#eaf1ff;border:1px solid #cfddff;padding:6px 10px;border-radius:9px;color:#1d4ed8;font-size:.8rem;font-weight:850}
+
 .athlete-profiles-page .athlete-avatar{border-radius:13px;width:58px;height:58px;box-shadow:0 6px 17px #1d4ed82b}
-@media(max-width:720px){.athlete-profiles-page .athlete-controls{grid-template-columns:1fr;padding:18px;gap:15px}.athlete-profiles-page .athlete-person-row{align-items:flex-start}.athlete-profiles-page .athlete-avatar{width:50px;height:50px}}
+@media(max-width:720px){.athlete-profiles-page .athlete-controls{grid-template-columns:1fr;padding:18px;gap:15px}.athlete-profiles-page .athlete-avatar{width:50px;height:50px}}
 /* Schede compatte: si apre solo l'atleta che interessa. */
 .athlete-profiles-page .athlete-cards{grid-template-columns:repeat(auto-fill,minmax(340px,1fr));align-items:start;gap:14px}
 .athlete-profiles-page .athlete-card{border-radius:16px;overflow:hidden;background:#fff;border:1px solid #dbe4f1;box-shadow:0 4px 14px #0f172a0a;transition:box-shadow .18s,border-color .18s}

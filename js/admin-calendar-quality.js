@@ -1,5 +1,5 @@
 import {loadSports,loadSportConfig,listMatchesForAdmin} from './matches.js';
-import {inspectExistingCalendar,calendarLocalDay} from './calendar-quality-analysis.js';
+import {inspectExistingCalendar} from './calendar-quality-analysis.js';
 import {proposeCalendarOptimization,saveCalendarOptimization} from './calendar-optimizer.js';
 
 const $=id=>document.getElementById(id);

@@ -3,7 +3,7 @@ import { db, run } from './db.js';
 import { loadSports, loadMatchesBySport, loadTeamsBySport, loadSportConfig, computeStandings } from './matches.js';
 import { loadVenues } from './schedule.js';
 import { escapeHtml } from './utils.js';
-import {buildSmartSchedule,isReturnMatch,isKnockoutMatch,analyzeScheduleQuality} from './smart-scheduler.js';
+import {buildSmartSchedule,isReturnMatch,analyzeScheduleQuality} from './smart-scheduler.js';
 import {mountOperationalSidebar} from './operational-sidebar.js';
 
 const $ = id => document.getElementById(id);
@@ -15,7 +15,6 @@ const name = id => state.teams.find(t=>Number(t.id)===Number(id))?.name || 'Squa
 const status = (message,bad=false) => { $('tt-status').textContent=message; $('tt-status').className=bad?'tt-problem':'tt-muted'; };
 const rows = () => state.matches.map(m=>({...m}));
 const active = m => !m.is_finished && !['finished','cancelled'].includes(m.status);
-const matchesFor = id => state.matches.filter(m=>Number(m.sport_id)===Number(id));
 const teamOverlap = (a,b) => [a.home_team_id,a.away_team_id].some(id=>id && (Number(id)===Number(b.home_team_id)||Number(id)===Number(b.away_team_id)));
 const conflict = (candidate,other,rest=0) => {
   if (Number(candidate.id)===Number(other.id) || other.status==='cancelled' || !other.scheduled_start||!other.scheduled_end) return false;
@@ -23,7 +22,6 @@ const conflict = (candidate,other,rest=0) => {
   return (a<d && c<b && Number(candidate.venue_id)===Number(other.venue_id)) ||
     (a<d+rest*minute && c<b+rest*minute && teamOverlap(candidate,other));
 };
-function busyMatch(m){return !active(m)||m.started_at||m.status==='live'||m.status==='in_progress';}
 async function reload(){
   state.sportId=Number($('tt-sport').value);
   state.proposal=[];$('tt-publish').disabled=true;

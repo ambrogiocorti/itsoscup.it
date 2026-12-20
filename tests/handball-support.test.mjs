@@ -1,11 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {TEAM_SPORTS,SPORT_LABELS} from '../js/app-config.js';
+import {TEAM_SPORTS} from '../js/app-config.js';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('handball is an approved team sport with tournament creation option',()=>{
  assert.ok(TEAM_SPORTS.includes('pallamano'));
- assert.equal(SPORT_LABELS.pallamano,'Pallamano');
  assert.match(read('admin/index.html'), /<option value="pallamano">Pallamano<\/option>/);
 });
 test('handball live follows the regolamento: one period in eliminatorie, two in the final, no timeouts',async()=>{

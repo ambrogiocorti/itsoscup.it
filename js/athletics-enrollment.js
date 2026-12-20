@@ -363,9 +363,5 @@ export async function initAthleticsEnrollment() {
   await load();
 }
 
-export function getAthleticsQuickEntryState() {
-  return { sportId: S.sportId, archived: S.archived };
-}
-
 // I punteggi ricalcolati altrove (finestra Inserisci) aggiornano anche questa tabella.
 document.addEventListener('itsos:athletics-data-reloaded', () => { if (S.initialized) void load(); });

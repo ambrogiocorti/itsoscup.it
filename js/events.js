@@ -104,20 +104,6 @@ async function loadPlayersDirectory(playerIds, context = 'Caricamento anagrafica
   return playerMap;
 }
 
-export async function loadAthleticsSports() {
-  const { data } = await run(
-    db
-      .from('sports')
-      .select('*')
-      .eq('sport_type', 'atletica')
-      .eq('is_active', true)
-      .order('year', { ascending: true })
-      .order('name', { ascending: true }),
-    'Caricamento tornei atletica'
-  );
-  return data ?? [];
-}
-
 export async function loadAthleticsEvents(sportId) {
   const { data } = await run(
     db

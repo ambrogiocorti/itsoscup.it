@@ -126,11 +126,3 @@ export function canAccessControlCenter(role) {
   return role === ROLES.SUPER_ADMIN;
 }
 
-export function canViewReports(role) {
-  return (
-    role === ROLES.SUPER_ADMIN ||
-    role === ROLES.MATCH_MANAGER ||
-    role === ROLES.REPORT_VIEWER
-  );
-}
-

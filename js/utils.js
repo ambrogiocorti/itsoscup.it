@@ -198,16 +198,6 @@ function openAppDialog({
   });
 }
 
-export function showAppAlert(message, options = {}) {
-  return openAppDialog({
-    title: options.title ?? 'Avviso',
-    message,
-    tone: options.tone ?? 'info',
-    mode: 'alert',
-    confirmLabel: options.confirmLabel ?? 'OK',
-  });
-}
-
 export function showAppConfirm(message, options = {}) {
   return openAppDialog({
     title: options.title ?? 'Conferma',
@@ -240,27 +230,10 @@ export function setHidden(el, shouldHide) {
   el.classList.toggle('hidden', shouldHide);
 }
 
-export function sortByName(items, key = 'name') {
-  return [...items].sort((a, b) =>
-    String(a?.[key] ?? '').localeCompare(String(b?.[key] ?? ''), 'it', {
-      sensitivity: 'base',
-    })
-  );
-}
-
 export function medalByRank(index) {
   if (index === 0) return '1°';
   if (index === 1) return '2°';
   if (index === 2) return '3°';
   return String(index + 1);
-}
-
-export function buildOptions(items, valueKey = 'id', labelKey = 'name') {
-  return items
-    .map(
-      (item) =>
-        `<option value="${escapeHtml(item[valueKey])}">${escapeHtml(item[labelKey])}</option>`
-    )
-    .join('');
 }
 

@@ -77,19 +77,6 @@ export function combineLocalDateTime(dateValue, timeValue) {
   return new Date(`${date}T${time}`).toISOString();
 }
 
-export function splitIsoForInputs(value) {
-  if (!value) return { date: '', time: '' };
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return { date: '', time: '' };
-
-  const yyyy = String(date.getFullYear());
-  const mm = String(date.getMonth() + 1).padStart(2, '0');
-  const dd = String(date.getDate()).padStart(2, '0');
-  const hh = String(date.getHours()).padStart(2, '0');
-  const min = String(date.getMinutes()).padStart(2, '0');
-  return { date: `${yyyy}-${mm}-${dd}`, time: `${hh}:${min}` };
-}
-
 export function formatScheduleRange(match) {
   const start = match?.scheduled_start ? new Date(match.scheduled_start) : null;
   const end = match?.scheduled_end ? new Date(match.scheduled_end) : null;

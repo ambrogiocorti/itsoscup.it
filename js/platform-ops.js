@@ -15,50 +15,6 @@ async function optionalQuery(operation, fallback) {
   }
 }
 
-export async function generateInternalNotifications() {
-  return optionalQuery(
-    () => runRpc('generate_internal_notifications', {}, 'Generazione notifiche interne'),
-    0
-  );
-}
-
-export async function loadInternalNotifications({ limit = 12, includeRead = false } = {}) {
-  return optionalQuery(async () => {
-    let query = db
-      .from('internal_notifications')
-      .select('id, audience, severity, title, message, entity_type, entity_id, sport_id, match_id, is_read, created_at, resolved_at')
-      .order('created_at', { ascending: false })
-      .limit(Math.max(1, Math.min(50, Number(limit) || 12)));
-
-    if (!includeRead) query = query.eq('is_read', false);
-
-    const { data } = await run(query, 'Caricamento notifiche interne');
-    return data ?? [];
-  }, []);
-}
-
-export async function markInternalNotificationRead(notificationId) {
-  return optionalQuery(async () => {
-    const { data } = await run(
-      db
-        .from('internal_notifications')
-        .update({ is_read: true, resolved_at: new Date().toISOString() })
-        .eq('id', Number(notificationId))
-        .select()
-        .maybeSingle(),
-      'Chiusura notifica interna'
-    );
-    return data;
-  }, null);
-}
-
-export async function loadAdminTodayOverview() {
-  return optionalQuery(
-    () => runRpc('get_admin_today_overview', {}, 'Dashboard giornata'),
-    {}
-  );
-}
-
 export async function loadEventStatistics(sportId = null) {
   return optionalQuery(
     () =>
@@ -271,31 +227,6 @@ export async function loadRegiaOperationalSnapshot({ toleranceMinutes = 10 } = {
   };
 }
 
-export async function updateRegisteredDeviceAdmin({
-  deviceId,
-  assignedVenueId = null,
-  assignedAdminId = null,
-  isRevoked = false,
-  isBlocked = false,
-  operatorName = '',
-  anomalyNote = '',
-} = {}) {
-  if (!String(deviceId ?? '').trim()) throw new Error('Dispositivo non valido.');
-  return runRpc(
-    'set_registered_device_admin',
-    {
-      p_device_id: String(deviceId).trim(),
-      p_assigned_venue_id: assignedVenueId ? Number(assignedVenueId) : null,
-      p_assigned_admin_id: assignedAdminId || null,
-      p_is_revoked: Boolean(isRevoked),
-      p_is_blocked: Boolean(isBlocked),
-      p_operator_name: String(operatorName ?? '').trim() || null,
-      p_anomaly_note: String(anomalyNote ?? '').trim() || null,
-    },
-    'Aggiornamento dispositivo Centro di controllo'
-  );
-}
-
 export async function setVenueOperationalStatus(venueId, status, reason = '') {
   if (!Number(venueId)) throw new Error('Campo non valido.');
   return runRpc(
@@ -306,19 +237,6 @@ export async function setVenueOperationalStatus(venueId, status, reason = '') {
       p_reason: String(reason ?? '').trim() || null,
     },
     'Aggiornamento stato campo'
-  );
-}
-
-export async function assignMatchDevice(matchId, deviceId = '', reason = '') {
-  if (!Number(matchId)) throw new Error('Match non valido.');
-  return runRpc(
-    'assign_match_device_admin',
-    {
-      p_match_id: Number(matchId),
-      p_device_id: String(deviceId ?? '').trim() || null,
-      p_reason: String(reason ?? '').trim() || null,
-    },
-    'Assegnazione postazione match'
   );
 }
 
@@ -481,48 +399,3 @@ export async function loadIssueReports({ limit = 8 } = {}) {
   return data ?? [];
 }
 
-export async function loadTeamFavorite(teamId, deviceId) {
-  if (!Number(teamId) || !deviceId) return null;
-  return optionalQuery(async () => {
-    const { data } = await run(
-      db
-        .from('team_favorites')
-        .select('id, team_id, device_id, created_at')
-        .eq('team_id', Number(teamId))
-        .eq('device_id', deviceId)
-        .maybeSingle(),
-      'Caricamento preferito squadra'
-    );
-    return data;
-  }, null);
-}
-
-export async function setTeamFavorite(teamId, deviceId, enabled) {
-  if (!Number(teamId) || !deviceId) return null;
-  return optionalQuery(async () => {
-    if (!enabled) {
-      await run(
-        db
-          .from('team_favorites')
-          .delete()
-          .eq('team_id', Number(teamId))
-          .eq('device_id', deviceId),
-        'Rimozione preferito squadra'
-      );
-      return null;
-    }
-
-    const { data } = await run(
-      db
-        .from('team_favorites')
-        .upsert(
-          { team_id: Number(teamId), device_id: deviceId },
-          { onConflict: 'team_id,device_id' }
-        )
-        .select()
-        .single(),
-      'Salvataggio preferito squadra'
-    );
-    return data;
-  }, null);
-}
