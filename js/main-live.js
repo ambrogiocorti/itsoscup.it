@@ -47,6 +47,7 @@ const state = {
   quarter: 1,
   duration: 0,
   periodStart: 0,
+  scorerName: '',
   timerInterval: null,
   lockRefreshInterval: null,
   lockVersion: 0,
@@ -272,6 +273,7 @@ function openEmergencyPaperReport() {
     stats: [],
     signatures: [],
     eventLog: [],
+    payload: { scorer_name: state.scorerName || null },
   }, { title: `Referto ${state.match.home?.name ?? 'Casa'} - ${state.match.away?.name ?? 'Ospite'}` }));
   reportWindow.document.close();
   reportWindow.focus();
@@ -490,7 +492,7 @@ async function addLiveEventFromForm() {
   const minuteValue = minuteRaw === '' || minuteRaw == null ? getCurrentMinute() : Number(minuteRaw);
 
   const selectedType=getEl('live-event-type')?.value??'note';
-  if(['two_minute','seven_meter'].includes(selectedType)){
+  if(selectedType==='seven_meter'){
     if(!isHandballMatch()){showToast('Evento riservato alla pallamano.','error');return}
     if(!playerId){showToast('Seleziona il giocatore a cui associare l’evento.','error');return}
   }
@@ -570,6 +572,7 @@ function buildLivePayload() {
     duration: state.duration,
     quarter: state.quarter,
     period_start: state.periodStart,
+    scorer_name: state.scorerName || null,
     stats_snapshot: buildStatsPayload(),
     event_log: state.eventLog,
     clock_started: Boolean(state.clockStarted),
@@ -683,6 +686,7 @@ function hydrateFromLiveCache(cacheEntry) {
   state.duration = Number(payload.duration ?? state.match?.duration ?? 0);
   state.quarter = Number(payload.quarter ?? state.match?.quarter ?? 1);
   state.periodStart = Number(payload.period_start ?? 0);
+  state.scorerName = String(payload.scorer_name ?? '');
   state.timeouts = {
     home: Number(payload?.timeouts?.home ?? 0),
     away: Number(payload?.timeouts?.away ?? 0),
@@ -949,6 +953,29 @@ function prevQuarter() {
   autosaveSnapshot();
 }
 
+const SCORER_KEY = 'itsos_live_scorer_name';
+function askScorerName() {
+  const input = getEl('scorer-name-input');
+  if (input) {
+    try { input.value = localStorage.getItem(SCORER_KEY) || ''; } catch (_error) { input.value = ''; }
+  }
+  openModal('modal-scorer-name');
+  window.setTimeout(() => input?.focus(), 50);
+}
+
+function bindScorerName() {
+  getEl('btn-cancel-scorer-name')?.addEventListener('click', () => closeModal('modal-scorer-name'));
+  getEl('form-scorer-name')?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const name = String(getEl('scorer-name-input')?.value ?? '').trim().replace(/\s+/g, ' ');
+    if (name.length < 3) { showToast('Scrivi nome e cognome del refertista.', 'error'); return; }
+    state.scorerName = name;
+    try { localStorage.setItem(SCORER_KEY, name); } catch (_error) { /* facoltativo */ }
+    closeModal('modal-scorer-name');
+    startTimer();
+  });
+}
+
 function startTimer() {
   if (!state.editable || state.timerInterval) return;
   // Limite di tempo per periodo solo negli sport a tempo (non nella pallavolo, dove i set finiscono a punti).
@@ -961,9 +988,14 @@ function startTimer() {
     return;
   }
   const firstStart = !state.clockStarted;
+  // Prima di iniziare: nome di chi inserisce i punteggi (va nel referto).
+  if (firstStart && !state.scorerName) {
+    askScorerName();
+    return;
+  }
   state.clockStarted = true;
   if (firstStart) {
-    if (!state.eventLog.some((event) => event.event_type === 'match_start')) logAutoEvent('match_start');
+    if (!state.eventLog.some((event) => event.event_type === 'match_start')) logAutoEvent('match_start', { notes: `Refertista: ${state.scorerName}` });
     autosaveSnapshot();
   }
   state.timerInterval = window.setInterval(() => {
@@ -1361,6 +1393,7 @@ function bindLiveControls() {
   getEl('btn-back-admin')?.addEventListener('click', () => {
     window.location.href = backTarget();
   });
+  bindScorerName();
   getEl('btn-print-emergency-report')?.addEventListener('click', () => {
     try {
       openEmergencyPaperReport();
@@ -1518,6 +1551,7 @@ async function hydrateFromDatabase() {
   state.duration = Number(payload.duration ?? match.duration ?? 0);
   state.quarter = Number(payload.quarter ?? match.quarter ?? 1);
   state.periodStart = Number(payload.period_start ?? 0);
+  state.scorerName = String(payload.scorer_name ?? '');
   state.timeouts = {
     home: Number(payload?.timeouts?.home ?? 0),
     away: Number(payload?.timeouts?.away ?? 0),

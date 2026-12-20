@@ -110,6 +110,9 @@
 .match-report-full-log summary { cursor: pointer; font-weight: 650; margin-bottom: 2mm; }
 .match-report-team td .match-report-tally { flex-wrap: nowrap; }
 .match-report-team th.report-stat { font-size: 6.5px; letter-spacing: 0; }
+.match-report-meta.match-report-recap { grid-template-columns: repeat(3, 1fr); }
+.match-report-recap > div:nth-child(4n + 1) { border-left: 1px solid #c9ced8; }
+.match-report-recap > div:first-child { border-left: 0; }
 .match-report-dense td { font-size: 7.5px; height: 4.1mm; padding-top: .5mm; padding-bottom: .5mm; }
 .match-report-dense .match-report-tally i { min-width: 2.5mm; height: 2.5mm; }
 @media (max-width: 640px) { .match-report-sheet { padding: 4mm; min-height: 0; } .match-report-rosters, .match-report-signature-grid { grid-template-columns: 1fr; } .match-report-meta { grid-template-columns: 1fr 1fr; } .match-report-heading { grid-template-columns: 1fr; } .match-report-checks { justify-items: start; } .match-report-result { grid-template-columns: 1fr; } .match-report-chronology { overflow-x: auto; } .match-report-chronology table { min-width: 150mm; } }
