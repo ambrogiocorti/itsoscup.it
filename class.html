@@ -45,19 +45,19 @@
         <div class="card-body">
           <p id="registration-status" class="class-portal-badge" role="status"></p>
           <p id="registration-deadline-notice" class="class-deadline-notice" role="status"></p>
-          <div id="mixed-box" class="field" hidden>
+          <div id="mixed-box" class="field" hidden style="display:none">
             <label for="class-key">Squadra mista: la tua classe</label>
             <select id="class-key"></select>
-            <small class="itsos-flow-help">Ogni classe della squadra invia solo i propri componenti: le rose si sommano dopo l'approvazione. Il capitano della squadra è quello della prima rosa approvata.</small>
+            <small class="itsos-flow-help">Ogni classe della squadra invia solo i propri componenti: le rose si sommano dopo l'approvazione. Il capitano si sceglie il giorno della partita.</small>
             <ul id="mixed-status" class="itsos-flow-help"></ul>
           </div>
           <form id="registration">
             <div class="field">
               <label for="roster">Componenti della squadra</label>
               <textarea id="roster" rows="9" maxlength="4500" required placeholder="Nome Cognome — un componente per riga"></textarea>
-              <small class="itsos-flow-help">Un nominativo per riga. Il capitano deve far parte dell'elenco.</small>
+              <small class="itsos-flow-help">Un nominativo per riga.</small>
             </div>
-            <div class="field">
+            <div class="field" id="captain-field">
               <label for="captain">Capitano</label>
               <select id="captain" required></select>
             </div>
@@ -91,7 +91,7 @@ async function load(){
  const data=await runRpc('class_portal',{p_code:key,p_class_key:classKey||null},'Portale classe');
  $('portal').hidden=false;$('class-title').textContent=data.class_name;
  const mixed=(data.classes||[]).length>1,chosen=mixed&&Boolean(data.class_key);
- $('mixed-box').hidden=!mixed;
+ $('mixed-box').hidden=!mixed;$('mixed-box').style.display=mixed?'':'none';
  if(mixed){
   const opt=(t,v)=>{const o=el('option',t);o.value=v;return o};
   $('class-key').replaceChildren(opt('— Scegli la classe —',''),...data.classes.map(c=>opt(c,c)));$('class-key').value=data.class_key||'';
@@ -109,6 +109,7 @@ async function load(){
    ('Scadenza: '+d.toLocaleString('it-IT')+(closed?' · ISCRIZIONI CHIUSE':'')):
    'Nessuna scadenza: puoi inviare e modificare la rosa finché non viene confermata.';
  $('registration').hidden=reg?.status==='approved'||closed||(mixed&&!chosen);
+ $('captain-field').hidden=mixed;$('captain-field').style.display=mixed?'none':'';$('captain').required=!mixed;
  $('registration-deadline-notice').classList.toggle('is-closed',closed);
  const notices=$('notices');notices.replaceChildren();
  if(!data.notices?.length)notices.append(el('p','Nessun avviso disponibile.'));
@@ -124,7 +125,7 @@ async function load(){
 }
 $('open').onclick=load;
 $('class-key').onchange=()=>{classKey=$('class-key').value;const u=new URL(location.href);if(classKey)u.searchParams.set('classe',classKey);else u.searchParams.delete('classe');history.replaceState(null,'',u);load()};
-$('registration').onsubmit=async e=>{e.preventDefault();try{await runRpc('submit_class_registration',{p_code:code(),p_roster:names(),p_captain:$('captain').value,p_class_key:classKey||null},'Invio proposta');status('Proposta inviata');await load()}catch(error){status(error.message,true)}};
+$('registration').onsubmit=async e=>{e.preventDefault();try{await runRpc('submit_class_registration',{p_code:code(),p_roster:names(),p_captain:$('captain-field').hidden?'':$('captain').value,p_class_key:classKey||null},'Invio proposta');status('Proposta inviata');await load()}catch(error){status(error.message,true)}};
 const query=params.get('code');if(query){$('code').value=query;load()}
 
   </script>

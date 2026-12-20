@@ -4,7 +4,8 @@
 -- la rosa della prima, e dopo l'approvazione nessun'altra classe poteva aggiungere nomi.
 -- Ora: una proposta per (squadra, classe). Le squadre di una sola classe usano class_key ''.
 -- All'approvazione i giocatori si SOMMANO a quelli gia presenti nella squadra
--- (senza doppioni); il capitano viene impostato solo se la squadra non ne ha ancora uno.
+-- (senza doppioni). Nelle squadre miste il capitano NON si sceglie dal link: lo indica
+-- chi gestisce la palestra il giorno della partita (Guida, set_match_captain).
 -- Idempotente: si puo eseguire piu volte.
 begin;
 
@@ -96,7 +97,8 @@ begin
  select array_agg(btrim(value #>> '{}')) into v_names from jsonb_array_elements(p_roster);
  select count(distinct lower(t)) into v_n from unnest(v_names) t;
  if v_n <> array_length(v_names,1) then raise exception 'Non sono ammessi nominativi duplicati'; end if;
- if v_captain = '' or not exists(select 1 from unnest(v_names) t where lower(t)=lower(v_captain))
+ if v_key <> '' then v_captain := '';  -- squadra mista: capitano scelto il giorno della partita
+ elsif v_captain = '' or not exists(select 1 from unnest(v_names) t where lower(t)=lower(v_captain))
  then raise exception 'Seleziona come capitano un componente della squadra'; end if;
  -- Nella squadra mista un nome non puo comparire anche nella proposta di un'altra classe.
  select t into v_dup from unnest(v_names) t
@@ -134,8 +136,8 @@ begin
      raise exception 'La squadra ha gia dei giocatori: evitare duplicati';
    end if;
    -- Squadra mista: i nomi si aggiungono a quelli delle altre classi, senza doppioni;
-   -- il capitano proposto vale solo se la squadra non ne ha gia uno.
-   select exists(select 1 from public.players where team_id=v_team_id and is_captain) into v_has_captain;
+   -- nessun capitano (si sceglie il giorno della partita).
+   v_has_captain := v_row.class_key<>'' or exists(select 1 from public.players where team_id=v_team_id and is_captain);
    insert into public.players(team_id,full_name,is_captain)
      select v_team_id, btrim(value #>> '{}'),
             not v_has_captain and lower(btrim(value #>> '{}'))=lower(btrim(v_row.captain_name))
@@ -196,6 +198,27 @@ begin
   on conflict do nothing;
   return v_added;
 end $$;
+
+-- Capitano scelto il giorno della partita (squadre miste o capitano mancante).
+-- Consentito a chi puo gestire la partita: super admin o account della palestra della partita.
+create or replace function public.set_match_captain(p_match_id bigint, p_team_id bigint, p_player_id bigint)
+returns void language plpgsql security definer set search_path='' as $$
+begin
+  if auth.uid() is null or not private.itsos_can_operate_match(p_match_id) then
+    raise exception 'Accesso non autorizzato';
+  end if;
+  if not exists(select 1 from public.matches m where m.id=p_match_id
+                and p_team_id in (m.home_team_id, m.away_team_id)) then
+    raise exception 'La squadra non gioca questa partita';
+  end if;
+  if not exists(select 1 from public.players where id=p_player_id and team_id=p_team_id) then
+    raise exception 'Giocatore non trovato nella squadra';
+  end if;
+  update public.players set is_captain=(id=p_player_id)
+   where team_id=p_team_id and is_captain is distinct from (id=p_player_id);
+end $$;
+revoke all on function public.set_match_captain(bigint,bigint,bigint) from public, anon;
+grant execute on function public.set_match_captain(bigint,bigint,bigint) to authenticated;
 
 revoke all on function public.class_portal(text,text) from public;
 revoke all on function public.submit_class_registration(text,jsonb,text,text) from public;

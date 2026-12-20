@@ -51,3 +51,12 @@ test('every class of a mixed team sends its own roster and approvals add up', ()
   assert.match(html, /p_class_key:classKey\|\|null/);
   assert.match(read('js/class-link-request.js'), /searchParams\.set\('classe', classKey\)/);
 });
+
+test('mixed teams pick the captain on match day, not from the link', () => {
+  const sql = read('sql/074_rose_squadre_miste.sql');
+  assert.match(sql, /if v_key <> '' then v_captain := '';/);
+  assert.match(sql, /grant execute on function public\.set_match_captain\(bigint,bigint,bigint\) to authenticated;/);
+  assert.match(sql, /private\.itsos_can_operate_match\(p_match_id\)/);
+  assert.match(read('class.html'), /\$\('captain-field'\)\.hidden=mixed/);
+  assert.match(read('js/admin-guida.js'), /runRpc\('set_match_captain'/);
+});
