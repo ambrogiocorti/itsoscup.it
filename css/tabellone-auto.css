@@ -915,6 +915,9 @@ body.live-page .top-row>.live-top-actions .btn-ghost{background:var(--tb-panel);
 .match-report th{background:var(--tb-panel-2);color:var(--tb-text)}
 .match-report-team tbody tr:nth-child(even){background:var(--tb-panel)}
 .match-report .report-num{color:var(--tb-muted)}
+.match-report-cards i{border:1px solid #b08900;background:var(--tb-panel)}
+.match-report-cards i.yellow.on{background:#ffd23f;border-color:var(--tb-line)}
+.match-report-cards i.red.on{background:#d92d20;border-color:var(--tb-line)}
 .match-report-mvp{color:var(--tb-text)!important}
 .match-report-tally{color:var(--tb-muted)}
 .match-report-progress{border:1px solid var(--tb-line)}
@@ -933,6 +936,7 @@ body.live-page .top-row>.live-top-actions .btn-ghost{background:var(--tb-panel);
 .match-report-identity{border-top:1px solid var(--tb-line);color:var(--tb-muted)}
 .match-report-footer{border-top:1px solid var(--tb-line);color:var(--tb-muted)}
 .match-report-full-log{border:1px solid var(--tb-line)}
+.match-report-recap > div:nth-child(4n + 1){border-left:1px solid var(--tb-line)}
 /* admin-refresh.css */
 .page-subtitle{color:var(--tb-muted)}
 kbd{border:1px solid var(--tb-line);background:var(--tb-panel);color:var(--tb-text)}

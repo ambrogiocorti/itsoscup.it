@@ -44,6 +44,13 @@
 .match-report .report-stat { width: 5.4mm; text-align: center; font: 600 8.5px/1 "JetBrains Mono", ui-monospace, Consolas, monospace; }
 .match-report .report-presence { width: 5.4mm; }
 .match-report .report-fouls { width: 11.5mm; text-align: center; padding-left: .3mm; padding-right: .3mm; }
+.match-report .report-cards { width: 9mm; text-align: center; }
+.match-report .report-red { width: 8mm; }
+.match-report-cards { display: inline-flex; gap: .7mm; vertical-align: middle; }
+.match-report-cards i { display: inline-block; width: 2.4mm; height: 3.3mm; border-radius: .5mm; border: 1px solid #b08900; background: #fff; }
+.match-report-cards i.red { border-color: #b42318; }
+.match-report-cards i.yellow.on { background: #ffd23f; border-color: #0a0d14; }
+.match-report-cards i.red.on { background: #d92d20; border-color: #0a0d14; }
 .match-report .report-goals { width: 21.5mm; text-align: center; padding-left: .3mm; padding-right: .3mm; }
 .match-report .report-captain { font-weight: 800; }
 .match-report-mvp { color: #000 !important; font: 11px/1 "Segoe UI Symbol", Arial, sans-serif; white-space: nowrap; }
@@ -103,6 +110,9 @@
 .match-report-full-log summary { cursor: pointer; font-weight: 650; margin-bottom: 2mm; }
 .match-report-team td .match-report-tally { flex-wrap: nowrap; }
 .match-report-team th.report-stat { font-size: 6.5px; letter-spacing: 0; }
+.match-report-meta.match-report-recap { grid-template-columns: repeat(3, 1fr); }
+.match-report-recap > div:nth-child(4n + 1) { border-left: 1px solid #c9ced8; }
+.match-report-recap > div:first-child { border-left: 0; }
 .match-report-dense td { font-size: 7.5px; height: 4.1mm; padding-top: .5mm; padding-bottom: .5mm; }
 .match-report-dense .match-report-tally i { min-width: 2.5mm; height: 2.5mm; }
 @media (max-width: 640px) { .match-report-sheet { padding: 4mm; min-height: 0; } .match-report-rosters, .match-report-signature-grid { grid-template-columns: 1fr; } .match-report-meta { grid-template-columns: 1fr 1fr; } .match-report-heading { grid-template-columns: 1fr; } .match-report-checks { justify-items: start; } .match-report-result { grid-template-columns: 1fr; } .match-report-chronology { overflow-x: auto; } .match-report-chronology table { min-width: 150mm; } }
