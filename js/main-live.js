@@ -28,6 +28,7 @@ import { createLiveMatchEvent, loadLiveMatchEvents } from './platform-ops.js?v=5
 import { startTourIfNeeded } from './onboarding.js';
 import { showWelcome } from './welcome.js?v=1';
 import { debounce, escapeHtml, formatDuration, getEl, showAppConfirm, showToast } from './utils.js';
+import { singleFieldNameProblem } from './person-name.js?v=4';
 import { printWhenReady } from './print-theme.js';
 import { renderMatchReportDocument } from './match-report.js';
 import { getSportRules, getPeriodCount, getPeriodLabel } from './sport-rules.js';
@@ -1423,6 +1424,8 @@ function bindAddPlayerForms() {
       const input = form.querySelector('input');
       const name = String(input?.value ?? '').trim().replace(/\s+/g, ' ');
       if (!state.editable || !name) return;
+      const problem = singleFieldNameProblem(name);
+      if (problem) { showToast(`${name}: ${problem.charAt(0).toLowerCase()}${problem.slice(1)}.`, 'error'); return; }
       if (!navigator.onLine) { showToast('Serve la connessione per aggiungere un giocatore.', 'error'); return; }
       const side = form.dataset.teamSide === 'away' ? 'away' : 'home';
       const teamId = Number(state.match?.[`${side}_team_id`]);
@@ -1472,6 +1475,8 @@ function bindRenamePlayer() {
     const player = getPlayerById(playerId);
     if (!state.editable || !player || !name) return;
     if (name === player.full_name) { closeModal('modal-rename-player'); return; }
+    const problem = singleFieldNameProblem(name);
+    if (problem) { showToast(`${name}: ${problem.charAt(0).toLowerCase()}${problem.slice(1)}.`, 'error'); return; }
     if (!navigator.onLine) { showToast('Serve la connessione per correggere un nome.', 'error'); return; }
     const button = form.querySelector('button[type="submit"]');
     if (button) button.disabled = true;
