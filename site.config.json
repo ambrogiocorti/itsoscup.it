@@ -7,6 +7,7 @@
   "nameSpaced": "ITSOS Cup",
   "domain": "itsoscup.it",
   "contactEmail": "info@itsoscup.it",
+  "privacyEmail": "privacy@itsoscup.it",
   "telegramUrl": "https://t.me/itsoscupp",
   "supabaseUrl": "https://nalxfsbjeinptjflvndp.supabase.co",
   "supabaseAnonKey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5hbHhmc2JqZWlucHRqZmx2bmRwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU1ODQxNDYsImV4cCI6MjA5MTE2MDE0Nn0.VfSsd_KeeTdS2bxqF-MGm8JgandjZF3J8a4PS5NL6kk",
@@ -22,13 +23,12 @@
   "provider": {
     "name": "Ambrogio Corti",
     "address": "",
-    "taxCode": "",
-    "email": "corti.ambro@gmail.com"
+    "taxCode": ""
   },
   "hosting": {
     "siteHost": "GitHub Pages (GitHub Inc.)",
     "databaseHost": "Supabase Inc.",
     "databaseRegion": "Unione Europea (Irlanda)"
   },
-  "legalUpdatedAt": "2026-12-17"
+  "legalUpdatedAt": "2026-12-21"
 }

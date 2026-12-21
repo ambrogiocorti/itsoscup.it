@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Prepara il sito per un cliente: nome, logo, dominio, contatti, Telegram, Supabase
+// Prepara il sito per un cliente: nome, logo, dominio, contatti (info e privacy), Telegram, Supabase
 // e pagine legali (privacy.html, termini.html).
 //
 // Uso:
@@ -37,7 +37,7 @@ const LABELS = {
   'organizer.pec': 'PEC',
   'organizer.dpoContact': 'contatto del DPO della scuola',
   'provider.name': 'nome del fornitore',
-  'provider.email': 'email del fornitore',
+  privacyEmail: 'email per le richieste privacy',
   'hosting.databaseRegion': 'regione del database Supabase (deve essere UE)',
 };
 
@@ -117,6 +117,7 @@ function buildReplacer(current, next) {
     [current.supabaseAnonKey, next.supabaseAnonKey],
     [current.supabaseUrl, next.supabaseUrl],
     [current.telegramUrl, next.telegramUrl],
+    [current.privacyEmail, next.privacyEmail],
     [current.contactEmail, next.contactEmail],
     [`${current.nameStart}<span>${current.nameEnd}</span>`, `${next.nameStart}<span>${next.nameEnd}</span>`],
     [`${current.nameStart}<b>${current.nameEnd}</b>`, `${next.nameStart}<b>${next.nameEnd}</b>`],
