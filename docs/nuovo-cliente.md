@@ -48,7 +48,7 @@ Da quel momento un nuovo progetto si crea con `000_schema_baseline.sql` + le mig
 2. Copia `site.config.json` in un nuovo file, ad esempio `clienti/liceo-rossi.json`, e compila:
    - `name`, `nameStart`, `nameEnd` (il logo scritto in due colori, es. "Torneo" + "Rossi"),
      `siteLabel`, `nameSpaced`;
-   - `domain`, `contactEmail`, `telegramUrl`;
+   - `domain`, `contactEmail` (contatto generale), `privacyEmail` (richieste privacy), `telegramUrl`;
    - `supabaseUrl` e `supabaseAnonKey` (Project Settings > API, chiave **anon/publishable**, mai la service role);
    - `assetsDir`: cartella con `favicon.svg`, `favicon.ico`, `apple-touch-icon.png` e `icons/` del cliente;
    - `organizer`, `provider`, `hosting.databaseRegion`: servono alle pagine privacy e termini.
