@@ -55,11 +55,29 @@ export function namePartProblem(value, label) {
   return '';
 }
 
+// Parolacce nascoste a cavallo tra nome e cognome ("Tomas" + "Turbato"). Solo a cavallo:
+// cognomi veri come Cazzaniga restano validi. La lista dei nomi vietati scelta dal
+// Super Admin si controlla nel database (sql/079).
+const SPANNING_PIECES = ['masturb', 'pompin', 'sborr', 'minchi', 'cazzo', 'puttan', 'vaffanc',
+  'coglion', 'stronz', 'inculat', 'scopat'];
+
+function spansBadWord(first, last) {
+  const a = plain(first).replace(/[^a-z]/g, '');
+  const full = a + plain(last).replace(/[^a-z]/g, '');
+  return SPANNING_PIECES.some((piece) => {
+    for (let i = full.indexOf(piece); i >= 0; i = full.indexOf(piece, i + 1)) {
+      if (i < a.length && i + piece.length > a.length) return true;
+    }
+    return false;
+  });
+}
+
 export function personNameProblem(first, last) {
   const a = namePartProblem(first, 'il nome');
   if (a) return a.charAt(0).toUpperCase() + a.slice(1);
   const b = namePartProblem(last, 'il cognome');
   if (b) return b.charAt(0).toUpperCase() + b.slice(1);
+  if (spansBadWord(first, last)) return 'Questo nome non è accettabile';
   return '';
 }
 

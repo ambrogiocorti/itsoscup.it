@@ -4,6 +4,7 @@ import {
   loadEventAnalytics, analyticsCsv, safeLabel, setTournamentRegistrationDeadline,
   listClassLinkRequests, decideClassLinkRequest
 } from './class-portal-admin.js';
+import { initBannedNamesAdmin } from './banned-names-admin.js';
 
 const el = (id) => document.getElementById(id);
 const canEdit = (role) => role === 'super_admin' || role === 'match_manager';
@@ -428,6 +429,7 @@ export async function initIntegratedAdmin({role,sports=[]}={}){
       catch(error){feedback('class-registration-feedback',error.message,true);}
     });
     void refreshLinkRequests();
+    initBannedNamesAdmin();
     let refreshTimer=0;
     document.addEventListener('itsos:class-registrations-changed',()=>{clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>void refreshRegistrations(),250);});
     await refreshRegistrations();

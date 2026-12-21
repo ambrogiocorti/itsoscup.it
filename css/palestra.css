@@ -51,3 +51,7 @@
 .live-add-player input { flex: 1; min-width: 0; min-height: 40px; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--tb-line, rgba(0,0,0,.15)); background: transparent; color: inherit; font: inherit; }
 .live-add-player.hidden { display: none; }
 @media print { .live-add-player { display: none !important; } }
+
+/* Live: matita per correggere il nome di un giocatore (sql/079) */
+.live-rename-player { border: 0; background: transparent; color: var(--color-text-soft, #64748b); cursor: pointer; padding: 4px 6px; border-radius: 6px; font-size: .8rem; vertical-align: middle; }
+.live-rename-player:hover, .live-rename-player:focus-visible { color: var(--primary, #2563eb); background: var(--color-surface-soft, rgba(0,0,0,.05)); }
