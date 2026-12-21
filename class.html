@@ -82,7 +82,7 @@
   <script type="module">
 
 import {db,runRpc} from './js/db.js';
-import {personNameProblem,fullPersonName,cleanNamePart} from './js/person-name.js?v=1';
+import {personNameProblem,fullPersonName,cleanNamePart} from './js/person-name.js?v=2';
 const $=id=>document.getElementById(id);const code=()=>String($('code').value||'').trim();
 const params=new URLSearchParams(location.search);let classKey=String(params.get('classe')||'').trim().toUpperCase();
 function el(tag,text){const node=document.createElement(tag);node.textContent=String(text??'');return node}

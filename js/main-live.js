@@ -331,7 +331,7 @@ function renderRosterTable(tableId, players) {
       return `
       <tr data-player-id="${player.id}" class="${expelled ? 'live-player-expelled' : ''}">
         <td class="text-center"><input type="checkbox" data-action="toggle-played" ${rowState.played ? 'checked' : ''} ${playedDisabled ? 'disabled' : ''}></td>
-        <td><strong>${escapeHtml(player.full_name)}</strong>${player.is_captain ? ' <span class="badge badge-warning">Capitano</span>' : ''}</td>
+        <td><strong>${escapeHtml(player.full_name)}</strong>${player.is_captain ? ' <span class="badge badge-warning">Capitano</span>' : ''}${state.editable ? ` <button type="button" class="live-rename-player" data-action="rename-player" title="Correggi il nome" aria-label="Correggi il nome di ${escapeHtml(player.full_name)}"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>` : ''}</td>
         <td class="text-center ${useFouls ? '' : 'sport-off'}" data-col="fouls"><span class="${foulClass}" id="foul-${player.id}">${rowState.fouls}</span></td>
         <td class="text-center"><button class="${mvpActive}" data-action="toggle-mvp" title="${mvpEnabled ? 'Vota MVP' : 'MVP disabilitato nelle impostazioni torneo'}" ${mvpDisabled ? 'disabled' : ''}><i class="fa-solid fa-star"></i></button></td>
         <td class="text-center ${useCards ? '' : 'sport-off'}" data-col="cards">
@@ -1447,9 +1447,59 @@ function bindAddPlayerForms() {
   });
 }
 
+// Nome sbagliato o inventato: si corregge senza uscire dal live. Il giocatore resta lo
+// stesso, quindi punti, falli e presenze già segnati restano suoi (sql/079).
+function openRenamePlayer(playerId) {
+  const player = getPlayerById(playerId);
+  if (!state.editable || !player) return;
+  const input = getEl('rename-player-input');
+  getEl('form-rename-player').dataset.playerId = String(playerId);
+  input.value = player.full_name ?? '';
+  openModal('modal-rename-player');
+  input.focus();
+  input.select();
+}
+
+function bindRenamePlayer() {
+  getEl('btn-cancel-rename-player')?.addEventListener('click', () => closeModal('modal-rename-player'));
+  getEl('form-rename-player')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const playerId = Number(form.dataset.playerId);
+    const name = String(getEl('rename-player-input')?.value ?? '').trim().replace(/\s+/g, ' ');
+    const player = getPlayerById(playerId);
+    if (!state.editable || !player || !name) return;
+    if (name === player.full_name) { closeModal('modal-rename-player'); return; }
+    if (!navigator.onLine) { showToast('Serve la connessione per correggere un nome.', 'error'); return; }
+    const button = form.querySelector('button[type="submit"]');
+    if (button) button.disabled = true;
+    try {
+      const saved = await runRpc('rename_match_player', { p_match_id: state.matchId, p_player_id: playerId, p_name: name }, 'Correzione nome');
+      const newName = typeof saved === 'string' && saved ? saved : name;
+      const oldName = player.full_name;
+      for (const list of [state.homePlayers, state.awayPlayers]) {
+        const row = list.find((item) => Number(item.id) === playerId);
+        if (row) row.full_name = newName;
+      }
+      for (const entry of state.eventLog ?? []) {
+        if (Number(entry.player_id) === playerId) entry.player_name = newName;
+      }
+      closeModal('modal-rename-player');
+      renderRosters();
+      renderLiveEventControls();
+      showToast(`${oldName} ora si chiama ${newName}.`, 'success');
+    } catch (error) {
+      showToast(error.message, 'error');
+    } finally {
+      if (button) button.disabled = false;
+    }
+  });
+}
+
 function bindLiveControls() {
   bindSignaturePads();
   bindAddPlayerForms();
+  bindRenamePlayer();
   // Capturing phase records the state before the existing click handlers mutate it.
   document.addEventListener('click', event => {
     if(!state.editable)return;
@@ -1547,6 +1597,7 @@ function bindLiveControls() {
       if (action === 'add-foul') addFoul(playerId);
       if (action === 'add-yellow') addYellowCard(playerId);
       if (action === 'add-red') addRedCard(playerId);
+      if (action === 'rename-player') openRenamePlayer(playerId);
     });
   });
 }
