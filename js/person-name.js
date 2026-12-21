@@ -88,3 +88,18 @@ export function personNameProblem(first, last) {
 export function fullPersonName(first, last) {
   return `${capitalizeNamePart(first)} ${capitalizeNamePart(last)}`;
 }
+
+// Nome e cognome scritti in un solo campo (live, Procedura guidata): prima parola = nome,
+// il resto = cognome. Stesse regole del database (sql/081).
+export function splitPersonName(value) {
+  const clean = cleanNamePart(value);
+  const cut = clean.indexOf(' ');
+  return cut < 0 ? [clean, ''] : [clean.slice(0, cut), clean.slice(cut + 1)];
+}
+
+export function singleFieldNameProblem(value) {
+  const [first, last] = splitPersonName(value);
+  if (!first) return '';
+  if (!last) return 'Scrivi nome e cognome';
+  return personNameProblem(first, last);
+}

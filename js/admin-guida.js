@@ -3,6 +3,7 @@
 import { db, run, runRpc } from './db.js';
 import { listMatchesForAdmin, loadPlayersByTeam } from './matches.js';
 import { escapeHtml } from './utils.js';
+import { singleFieldNameProblem } from './person-name.js?v=4';
 import { romeDay, romeTime, pickDay, nextMatch } from './guida-logic.js';
 
 const GYM_KEY = 'itsos-palestra-scelta';
@@ -120,6 +121,10 @@ async function renderMatches() {
       const names = fillCaptains(form);
       const captain = form.querySelector('select').value;
       if (!names.length || !captain) return status('Scrivi almeno un nome e scegli il capitano.', true);
+      for (const name of names) {
+        const problem = singleFieldNameProblem(name);
+        if (problem) return status(`${name}: ${problem.charAt(0).toLowerCase()}${problem.slice(1)}.`, true);
+      }
       const button = form.querySelector('button');
       button.disabled = true;
       try {
