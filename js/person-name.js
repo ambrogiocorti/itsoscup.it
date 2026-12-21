@@ -59,11 +59,14 @@ export function namePartProblem(value, label) {
 // cognomi veri come Cazzaniga restano validi. La lista dei nomi vietati scelta dal
 // Super Admin si controlla nel database (sql/079).
 const SPANNING_PIECES = ['masturb', 'pompin', 'sborr', 'minchi', 'cazzo', 'puttan', 'vaffanc',
-  'coglion', 'stronz', 'inculat', 'scopat'];
+  'coglion', 'stronz', 'inculat', 'scopat', 'pisell', 'orgasm', 'orgia', 'troiett'];
+// Bestemmie in qualsiasi punto del nome completo ("Porco Dio", "Claudio Cane" ma non "Canepa").
+const BLASPHEMY_RE = /(porcodio|dioporco|diomaiale|diobestia|diomerda|diobastardo|dioboia|diolupo|diocan(e|i)$|porcamadonna|madonnaputtana|madonnatroia|madonnamaiala|madonnaladra|porcocristo|cristoporco|porcogesu|gesuporco|porcamaria|mariaputtana)/;
 
 function spansBadWord(first, last) {
   const a = plain(first).replace(/[^a-z]/g, '');
   const full = a + plain(last).replace(/[^a-z]/g, '');
+  if (BLASPHEMY_RE.test(full)) return true;
   return SPANNING_PIECES.some((piece) => {
     for (let i = full.indexOf(piece); i >= 0; i = full.indexOf(piece, i + 1)) {
       if (i < a.length && i + piece.length > a.length) return true;
