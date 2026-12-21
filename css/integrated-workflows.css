@@ -92,3 +92,17 @@
   .class-portal-topbar-inner { padding: 14px 15px; }
 }
 @media print { .itsos-flow-card .itsos-flow-actions, .itsos-flow-card button { display:none!important; } }
+
+/* Rosa della classe: nome e cognome separati (class.html) */
+.roster-fieldset { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
+.roster-fieldset legend { font-weight: 700; margin-bottom: 6px; padding: 0; }
+.roster-head, .roster-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) 40px; gap: 8px; align-items: center; }
+.roster-head { font-size: .78rem; font-weight: 700; color: var(--color-text-soft); margin-bottom: 4px; }
+.roster-rows { display: grid; gap: 8px; margin-bottom: 10px; }
+.class-portal-grid .roster-row input { width: 100%; min-width: 0; }
+.roster-row .roster-del { padding: 6px; min-width: 0; justify-content: center; }
+.roster-row-msg { grid-column: 1 / -1; color: var(--color-danger); font-size: .8rem; font-weight: 600; }
+.roster-row-msg:empty { display: none; }
+.roster-row.is-invalid input { border-color: var(--color-danger) !important; box-shadow: 0 0 0 1px var(--color-danger); }
+.roster-error { color: var(--color-danger); font-weight: 700; margin: 8px 0 0; }
+.roster-error:empty { display: none; }

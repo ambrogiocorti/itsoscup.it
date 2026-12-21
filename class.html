@@ -7,8 +7,9 @@
   <title>La mia classe | ITSOSCup</title>
 <link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0a0d14">
   <script src="/js/theme.js?v=1"></script>
+  <script src="/vendor/supabase-js-2.118.0/supabase.js"></script>
 <link rel="stylesheet" href="css/style.css?v=71">
-  <link rel="stylesheet" href="css/integrated-workflows.css?v=54">
+  <link rel="stylesheet" href="css/integrated-workflows.css?v=55">
   <link rel="stylesheet" href="/vendor/fontawesome-6.4.0/css/all.min.css">
     <link rel="stylesheet" href="css/redesign.css?v=20261111" />
     <link rel="stylesheet" href="/vendor/fonts-tabellone/fonts.css" />
@@ -52,11 +53,14 @@
             <ul id="mixed-status" class="itsos-flow-help"></ul>
           </div>
           <form id="registration">
-            <div class="field">
-              <label for="roster">Componenti della squadra</label>
-              <textarea id="roster" rows="9" maxlength="4500" required placeholder="Nome Cognome — un componente per riga"></textarea>
-              <small class="itsos-flow-help">Un nominativo per riga.</small>
-            </div>
+            <fieldset class="field roster-fieldset">
+              <legend>Componenti della squadra</legend>
+              <div class="roster-head" aria-hidden="true"><span>Nome</span><span>Cognome</span><span></span></div>
+              <div id="roster-rows" class="roster-rows"></div>
+              <button type="button" id="add-row" class="btn btn-ghost"><i class="fa-solid fa-plus" aria-hidden="true"></i> Aggiungi componente</button>
+              <small class="itsos-flow-help">Scrivi nome e cognome veri, come sul registro. Solo lettere, spazi, apostrofo e trattino (es. "Maria Chiara", "D'Angelo"). Nomi inventati, soprannomi o parole a caso non vengono accettati, e ogni rosa viene comunque controllata dai docenti.</small>
+              <p id="roster-error" class="roster-error" role="alert"></p>
+            </fieldset>
             <div class="field" id="captain-field">
               <label for="captain">Capitano</label>
               <select id="captain" required></select>
@@ -79,12 +83,48 @@
   <script type="module">
 
 import {db,runRpc} from './js/db.js';
+import {personNameProblem,fullPersonName,cleanNamePart} from './js/person-name.js?v=1';
 const $=id=>document.getElementById(id);const code=()=>String($('code').value||'').trim();
 const params=new URLSearchParams(location.search);let classKey=String(params.get('classe')||'').trim().toUpperCase();
 function el(tag,text){const node=document.createElement(tag);node.textContent=String(text??'');return node}
 function status(msg,bad=false){$('status').textContent=msg;$('status').style.color=bad?'#b91c1c':'#2563eb'}
-function names(){return $('roster').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)}
-$('roster').oninput=()=>{const previous=$('captain').value;$('captain').replaceChildren(...names().map(n=>{const o=el('option',n);o.value=n;return o}));if(names().includes(previous))$('captain').value=previous};
+const MAX_ROWS=40;
+function addRow(first='',last='',focus=false){
+ const rows=$('roster-rows');if(rows.children.length>=MAX_ROWS){rosterError('Al massimo '+MAX_ROWS+' componenti.');return}
+ const row=document.createElement('div');row.className='roster-row';
+ const mk=(ph,val,cls)=>{const i=document.createElement('input');i.type='text';i.maxLength=30;i.placeholder=ph;i.value=val;i.className=cls;i.autocomplete='off';i.spellcheck=false;i.setAttribute('aria-label',ph);return i};
+ const a=mk('Nome',first,'roster-first'),b=mk('Cognome',last,'roster-last');
+ const del=document.createElement('button');del.type='button';del.className='btn btn-ghost roster-del';del.title='Togli';del.setAttribute('aria-label','Togli componente');del.innerHTML='<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
+ del.onclick=()=>{row.remove();if(!rows.children.length)addRow();refreshCaptain()};
+ const msg=el('small','');msg.className='roster-row-msg';
+ for(const i of [a,b])i.oninput=()=>{row.classList.remove('is-invalid');msg.textContent='';refreshCaptain()};
+ b.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(row===rows.lastElementChild)addRow('','',true);else row.nextElementSibling?.querySelector('input')?.focus()}};
+ a.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();b.focus()}};
+ row.append(a,b,del,msg);rows.append(row);if(focus)a.focus();
+}
+function rowValues(row){return [row.querySelector('.roster-first').value,row.querySelector('.roster-last').value]}
+function isEmpty(row){const [a,b]=rowValues(row);return !cleanNamePart(a)&&!cleanNamePart(b)}
+function checkRow(row){
+ const [a,b]=rowValues(row);const msg=row.querySelector('.roster-row-msg');
+ const problem=isEmpty(row)?'':personNameProblem(a,b);row.classList.toggle('is-invalid',Boolean(problem));msg.textContent=problem;return problem;
+}
+function rosterError(t){$('roster-error').textContent=t||''}
+function members(){return [...$('roster-rows').children].filter(r=>!isEmpty(r)&&!personNameProblem(...rowValues(r))).map(r=>fullPersonName(...rowValues(r)))}
+function refreshCaptain(){const previous=$('captain').value;const list=members();$('captain').replaceChildren(...list.map(n=>{const o=el('option',n);o.value=n;return o}));if(list.includes(previous))$('captain').value=previous}
+function setRoster(list){$('roster-rows').replaceChildren();for(const n of list||[]){const s=String(n).trim();const i=s.indexOf(' ');addRow(i<0?s:s.slice(0,i),i<0?'':s.slice(i+1))}if(!$('roster-rows').children.length)addRow();refreshCaptain()}
+function collectRoster(){
+ rosterError('');const out=[];const seen=new Set();let bad=0;let n=0;
+ for(const row of $('roster-rows').children){if(isEmpty(row))continue;n+=1;
+  const p=checkRow(row);if(p){bad+=1;continue}
+  const [a,b]=rowValues(row);const full=fullPersonName(a,b);
+  if(seen.has(full.toLowerCase())){row.classList.add('is-invalid');row.querySelector('.roster-row-msg').textContent='Nome ripetuto';bad+=1;continue}
+  seen.add(full.toLowerCase());out.push({nome:cleanNamePart(a),cognome:cleanNamePart(b)});
+ }
+ if(!n){rosterError('Inserisci almeno un componente.');return null}
+ if(bad){rosterError(bad===1?'C\'è una riga da correggere (in rosso).':'Ci sono '+bad+' righe da correggere (in rosso).');$('roster-rows').querySelector('.is-invalid input')?.focus();return null}
+ return out;
+}
+$('add-row').onclick=()=>addRow('','',true);
 async function load(){
  const key=code();if(!key)return status('Inserisci un codice classe',true);
  try{
@@ -97,9 +137,9 @@ async function load(){
   $('class-key').replaceChildren(opt('— Scegli la classe —',''),...data.classes.map(c=>opt(c,c)));$('class-key').value=data.class_key||'';
   $('mixed-status').replaceChildren(...(data.team_classes||[]).map(c=>el('li',c.class_key+': '+(c.status?({pending:'in attesa',approved:'approvata',rejected:'da correggere'}[c.status]||c.status)+' · '+c.count+' componenti':'nessuna proposta'))));
  }
- const reg=data.registration;$('roster').value='';$('captain').replaceChildren();
+ const reg=data.registration;rosterError('');setRoster([]);
  $('registration-status').textContent=reg?'Stato proposta: '+({pending:'In attesa di approvazione',approved:'Approvata',rejected:'Da correggere / respinta'}[reg.status]||reg.status)+(reg.decision_note?' — '+reg.decision_note:''):'Nessuna proposta inviata';
- if(reg){$('roster').value=(reg.roster||[]).join('\n');$('roster').dispatchEvent(new Event('input'));$('captain').value=reg.captain||''}
+ if(reg){setRoster(reg.roster);$('captain').value=reg.captain||''}
  let closing=null;
  try{closing=await runRpc('class_registration_deadline',{p_code:key},'Scadenza iscrizioni')}catch(e){status('Impossibile verificare la scadenza: '+e.message,true)}
  const d=closing?new Date(closing):null;
@@ -125,7 +165,7 @@ async function load(){
 }
 $('open').onclick=load;
 $('class-key').onchange=()=>{classKey=$('class-key').value;const u=new URL(location.href);if(classKey)u.searchParams.set('classe',classKey);else u.searchParams.delete('classe');history.replaceState(null,'',u);load()};
-$('registration').onsubmit=async e=>{e.preventDefault();try{await runRpc('submit_class_registration',{p_code:code(),p_roster:names(),p_captain:$('captain-field').hidden?'':$('captain').value,p_class_key:classKey||null},'Invio proposta');status('Proposta inviata');await load()}catch(error){status(error.message,true)}};
+$('registration').onsubmit=async e=>{e.preventDefault();const roster=collectRoster();if(!roster)return;try{await runRpc('submit_class_registration',{p_code:code(),p_roster:roster,p_captain:$('captain-field').hidden?'':$('captain').value,p_class_key:classKey||null},'Invio proposta');status('Proposta inviata');await load()}catch(error){status(error.message,true)}};
 const query=params.get('code');if(query){$('code').value=query;load()}
 
   </script>
