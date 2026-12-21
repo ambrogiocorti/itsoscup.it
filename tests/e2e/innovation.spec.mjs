@@ -22,7 +22,16 @@ test('class portal uses ITSOSCup styling and can submit roster and read notices'
   await expect(page.getByRole('heading',{name:'Area della classe'})).toBeVisible();
   await expect(page.locator('#class-title')).toHaveText('4A');
   await expect(page.locator('#notices')).toContainText('Cambio orario');
-  await page.locator('#roster').fill('Mario Rossi\nGiulia Bianchi');
+  const rows=page.locator('.roster-row');
+  await rows.nth(0).locator('.roster-first').fill('mario');
+  await rows.nth(0).locator('.roster-last').fill('rossi');
+  await page.getByRole('button',{name:'Aggiungi componente'}).click();
+  await rows.nth(1).locator('.roster-first').fill('Pippo');
+  await rows.nth(1).locator('.roster-last').fill('Bianchi');
+  await page.getByRole('button',{name:'Invia iscrizione'}).click();
+  await expect(rows.nth(1)).toContainText('non è accettabile');
+  await expect(page.locator('#roster-error')).toContainText('correggere');
+  await rows.nth(1).locator('.roster-first').fill('Giulia');
   await page.locator('#captain').selectOption('Giulia Bianchi');
   await page.getByRole('button',{name:'Invia iscrizione'}).click();
   await expect(page.locator('#registration-status')).toContainText('In attesa');
