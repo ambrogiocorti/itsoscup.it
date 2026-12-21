@@ -340,7 +340,7 @@ function renderRosterTable(tableId, players) {
             <span class="card-pill red">R ${rowState.red_cards}/${maxRedCards}</span>
           </div>
         </td>
-        <td class="text-center">
+        <td class="text-center ${useFouls || useCards ? '' : 'sport-off'}" data-col="actions">
           <div class="live-row-actions">
             ${useFouls ? `<button class="btn btn-ghost btn-compact" data-action="add-foul" ${foulDisabled ? 'disabled' : ''}>+F</button>` : ''}
             ${useCards && allowYellow ? `<button class="btn btn-ghost btn-compact" data-action="add-yellow" ${yellowDisabled ? 'disabled' : ''}>+Y</button>` : ''}
@@ -571,6 +571,8 @@ function applySportSpecificControls() {
 
   document.querySelectorAll('[data-col="fouls"]').forEach((el) => el.classList.toggle('sport-off', !rules.fouls));
   document.querySelectorAll('[data-col="cards"]').forEach((el) => el.classList.toggle('sport-off', !rules.cards));
+  // Pallavolo: niente falli né cartellini per giocatore, quindi niente colonna Azione vuota.
+  document.querySelectorAll('[data-col="actions"]').forEach((el) => el.classList.toggle('sport-off', !rules.fouls && !rules.cards));
 
   const isFinished = Boolean(state.match?.is_finished);
   if (isFinished) {
