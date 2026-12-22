@@ -36,6 +36,7 @@ const LABELS = {
   'organizer.email': 'email',
   'organizer.pec': 'PEC',
   'organizer.dpoContact': 'contatto del DPO della scuola',
+  'organizer.referent': 'nome della docente referente dei tornei',
   'provider.name': 'nome del fornitore',
   privacyEmail: 'email per le richieste privacy',
   'hosting.databaseRegion': 'regione del database Supabase (deve essere UE)',
@@ -83,7 +84,7 @@ export function renderLegalPage(config, page) {
   return fill(layout).replace('{{content}}', fill(body).replace(/\n$/, ''));
 }
 
-const OPTIONAL_LEGAL_FIELDS = new Set(['organizer.taxCode', 'organizer.dpoContact']);
+const OPTIONAL_LEGAL_FIELDS = new Set(['organizer.taxCode', 'organizer.dpoContact', 'organizer.referent']);
 
 export function missingLegalFields(config) {
   return Object.keys(LABELS).filter((key) => !OPTIONAL_LEGAL_FIELDS.has(key) && !String(lookup(config, key) ?? '').trim());
