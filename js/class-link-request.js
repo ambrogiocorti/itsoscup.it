@@ -1,5 +1,5 @@
 import { runRpc } from './db.js';
-import { CLASS_REGISTRATIONS_OPEN, CLASS_REGISTRATIONS_CLOSED_MESSAGE } from './class-portal-switch.js';
+import { CLASS_REGISTRATIONS_OPEN, CLASS_REGISTRATIONS_CLOSED_MESSAGE } from './class-portal-switch.js?v=2';
 
 const STORE = 'itsos-class-link-requests';
 const $ = (id) => document.getElementById(id);
