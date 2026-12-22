@@ -3,4 +3,5 @@
 // (gli avvisi alle classi restano leggibili). Per riaprire: metti true e pubblica.
 export const CLASS_REGISTRATIONS_OPEN = false;
 export const CLASS_REGISTRATIONS_CLOSED_MESSAGE =
-  'Le iscrizioni dal sito sono chiuse: i nomi dei giocatori si raccolgono con il modulo inviato dai docenti.';
+  'Le iscrizioni dal sito sono chiuse: per partecipare compila il modulo inviato dal professore di educazione fisica. ' +
+  'Se non lo compili, comunica nome, cognome e classe al refertista la mattina stessa della partita.';
