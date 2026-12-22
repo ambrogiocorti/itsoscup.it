@@ -83,6 +83,7 @@
 
 import {db,runRpc} from './js/db.js';
 import {personNameProblem,fullPersonName,cleanNamePart} from './js/person-name.js?v=4';
+import {CLASS_REGISTRATIONS_OPEN,CLASS_REGISTRATIONS_CLOSED_MESSAGE} from './js/class-portal-switch.js?v=1';
 const $=id=>document.getElementById(id);const code=()=>String($('code').value||'').trim();
 const params=new URLSearchParams(location.search);let classKey=String(params.get('classe')||'').trim().toUpperCase();
 function el(tag,text){const node=document.createElement(tag);node.textContent=String(text??'');return node}
@@ -143,8 +144,8 @@ async function load(){
  try{closing=await runRpc('class_registration_deadline',{p_code:key},'Scadenza iscrizioni')}catch(e){status('Impossibile verificare la scadenza: '+e.message,true)}
  const d=closing?new Date(closing):null;
  const hasDeadline=Boolean(d)&&!Number.isNaN(d.getTime());
- const closed=hasDeadline&&Date.now()>=d.getTime();
- $('registration-deadline-notice').textContent=hasDeadline?
+ const closed=!CLASS_REGISTRATIONS_OPEN||(hasDeadline&&Date.now()>=d.getTime());
+ $('registration-deadline-notice').textContent=!CLASS_REGISTRATIONS_OPEN?CLASS_REGISTRATIONS_CLOSED_MESSAGE:hasDeadline?
    ('Scadenza: '+d.toLocaleString('it-IT')+(closed?' · ISCRIZIONI CHIUSE':'')):
    'Nessuna scadenza: puoi inviare e modificare la rosa finché non viene confermata.';
  $('registration').hidden=reg?.status==='approved'||closed||(mixed&&!chosen);

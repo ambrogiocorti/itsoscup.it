@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { CLASS_REGISTRATIONS_OPEN } from '../../js/class-portal-switch.js';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -22,6 +23,13 @@ test('class portal uses ITSOSCup styling and can submit roster and read notices'
   await expect(page.getByRole('heading',{name:'Area della classe'})).toBeVisible();
   await expect(page.locator('#class-title')).toHaveText('4A');
   await expect(page.locator('#notices')).toContainText('Cambio orario');
+  if (!CLASS_REGISTRATIONS_OPEN) {
+    await expect(page.locator('#registration')).toBeHidden();
+    await expect(page.locator('#registration-deadline-notice')).toContainText('modulo');
+    await page.getByRole('button',{name:'Conferma lettura'}).click();
+    await expect(page.locator('#notices')).toContainText('Lettura confermata');
+    return;
+  }
   const rows=page.locator('.roster-row');
   await rows.nth(0).locator('.roster-first').fill('mario');
   await rows.nth(0).locator('.roster-last').fill('rossi');

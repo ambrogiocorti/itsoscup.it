@@ -36,7 +36,7 @@ test('admin can review representative requests', () => {
 test('links are shown right away and a missing deadline keeps registrations open', () => {
   assert.match(read('sql/066_class_link_requests.sql'), /values \(v_key,v_name,'approved',now\(\)\)/);
   const html = read('class.html');
-  assert.match(html, /const closed=hasDeadline&&Date\.now\(\)>=d\.getTime\(\);/);
+  assert.match(html, /const closed=!CLASS_REGISTRATIONS_OPEN\|\|\(hasDeadline&&Date\.now\(\)>=d\.getTime\(\)\);/);
   assert.doesNotMatch(html, /const closed=!closing/);
 });
 
@@ -59,4 +59,14 @@ test('mixed teams pick the captain on match day, not from the link', () => {
   assert.match(sql, /private\.itsos_can_operate_match\(p_match_id\)/);
   assert.match(read('class.html'), /\$\('captain-field'\)\.hidden=mixed/);
   assert.match(read('js/admin-guida.js'), /runRpc\('set_match_captain'/);
+});
+
+test('one switch turns off both the link request page and roster submission', () => {
+  const sw = read('js/class-portal-switch.js');
+  assert.match(sw, /export const CLASS_REGISTRATIONS_OPEN = (true|false);/);
+  assert.match(read('js/class-link-request.js'), /if \(CLASS_REGISTRATIONS_OPEN\) void init\(\); else showClosed\(\);/);
+  assert.match(read('richiesta-link.html'), /id="closed-notice"/);
+  const html = read('class.html');
+  assert.match(html, /from '\.\/js\/class-portal-switch\.js/);
+  assert.match(html, /\$\('registration'\)\.hidden=reg\?\.status==='approved'\|\|closed/);
 });
