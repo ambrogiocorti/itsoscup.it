@@ -1,4 +1,5 @@
 import { runRpc } from './db.js';
+import { CLASS_REGISTRATIONS_OPEN, CLASS_REGISTRATIONS_CLOSED_MESSAGE } from './class-portal-switch.js';
 
 const STORE = 'itsos-class-link-requests';
 const $ = (id) => document.getElementById(id);
@@ -99,4 +100,16 @@ async function init() {
   await renderRequests();
 }
 
-if (typeof document !== 'undefined' && document.getElementById('request-form')) void init();
+function showClosed() {
+  $('request-form').hidden = true;
+  $('requests-card').hidden = true;
+  $('request-note').hidden = true;
+  $('request-intro').hidden = true;
+  const box = $('closed-notice');
+  box.textContent = CLASS_REGISTRATIONS_CLOSED_MESSAGE;
+  box.hidden = false;
+}
+
+if (typeof document !== 'undefined' && document.getElementById('request-form')) {
+  if (CLASS_REGISTRATIONS_OPEN) void init(); else showClosed();
+}
