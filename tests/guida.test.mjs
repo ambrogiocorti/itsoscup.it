@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { pickDay, nextMatch, romeDay, isDesktopDevice } from '../js/guida-logic.js';
+import { pickDay, nextMatch, romeDay, isDesktopDevice, isPracticeMatch } from '../js/guida-logic.js';
 
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const m = (id, start, extra = {}) => ({ id, scheduled_start: start, is_finished: false, status: 'scheduled', ...extra });
@@ -61,4 +61,17 @@ test('referee, scorekeeper and supervisor fields are gone', () => {
     const src = read(f);
     assert.doesNotMatch(src, /saveMatchStaff|loadMatchStaff|openAssignmentDialog/, f);
   }
+});
+
+test('practice matches are recognised and can be reset from the guided procedure', () => {
+  assert.equal(isPracticeMatch({ sport: { name: 'Prova · Calcio M' } }), true);
+  assert.equal(isPracticeMatch({ sport: { name: 'Calcio M', is_practice: false } }), false);
+  assert.equal(isPracticeMatch({ sport: { name: 'x', is_practice: true } }), true);
+  const sql = read('sql/082_partite_di_prova.sql');
+  for (const needle of ['is_practice', 'itsos_queue_match_push', 'trigger_late_finish_autoshift', 'itsos_queue_match_reminders', 'itsos_practice_reset']) {
+    assert.ok(sql.includes(needle), needle);
+  }
+  assert.match(read('admin/index.html'), /id="guida-practice-button"/);
+  assert.match(read('js/admin-guida.js'), /itsos_practice_reset/);
+  assert.match(read('live.html'), /id="live-practice-banner"/);
 });

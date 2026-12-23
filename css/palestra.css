@@ -55,3 +55,9 @@
 /* Live: matita per correggere il nome di un giocatore (sql/079) */
 .live-rename-player { border: 0; background: transparent; color: var(--color-text-soft, #64748b); cursor: pointer; padding: 4px 6px; border-radius: 6px; font-size: .8rem; vertical-align: middle; }
 .live-rename-player:hover, .live-rename-player:focus-visible { color: var(--primary, #2563eb); background: var(--color-surface-soft, rgba(0,0,0,.05)); }
+
+/* Partite di prova (sql/082) */
+.palestra-practice { margin-top: 18px; border: 2px dashed var(--color-warning, #d97706); border-radius: 12px; padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.palestra-practice p { margin: 0; flex: 1 1 260px; }
+.palestra-practice-tag { display: inline-block; background: var(--color-warning, #d97706); color: #fff; font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; border-radius: 6px; padding: 1px 6px; vertical-align: middle; }
+.live-practice-banner { background: var(--color-warning, #d97706); color: #fff; font-weight: 700; text-align: center; padding: 8px 12px; border-radius: 10px; margin: 8px 0; }

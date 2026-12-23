@@ -4,7 +4,7 @@ import { db, run, runRpc } from './db.js';
 import { listMatchesForAdmin, loadPlayersByTeam } from './matches.js';
 import { escapeHtml } from './utils.js';
 import { singleFieldNameProblem } from './person-name.js?v=4';
-import { romeDay, romeTime, pickDay, nextMatch } from './guida-logic.js';
+import { romeDay, romeTime, pickDay, nextMatch, isPracticeMatch } from './guida-logic.js?v=2';
 
 const GYM_KEY = 'itsos-palestra-scelta';
 const $ = (id) => document.getElementById(id);
@@ -69,13 +69,16 @@ async function renderMatches() {
   const { day, isToday, matches } = pickDay(all, romeDay(new Date()));
   const next = nextMatch(matches);
   $('guida-match-title').textContent = venue.name + (venue.description ? ' · ' + venue.description : '');
+  const practiceDay = matches.length > 0 && matches.every(isPracticeMatch);
   $('guida-day-note').textContent = !day ? 'Nessuna partita programmata in questa palestra.'
+    : practiceDay ? 'Partite di PROVA di oggi: non contano per i tornei e non mandano notifiche. Puoi rifarle quante volte vuoi.'
     : isToday ? 'Partite di oggi, ' + dayLabel(day) + '.'
     : 'Oggi non ci sono partite qui. Ecco quelle di ' + dayLabel(day) + '.';
+  renderPractice({ practiceDay, realToday: isToday && !practiceDay });
   $('guida-day-list').innerHTML = matches.map((m) => `
     <li class="${m === next ? 'is-next' : ''} ${m.is_finished ? 'is-done' : ''}">
       <span>${romeTime(m.scheduled_start)}</span>
-      <strong>${escapeHtml(m.home?.name || '?')} – ${escapeHtml(m.away?.name || '?')}</strong>
+      <strong>${isPracticeMatch(m) ? '<span class="palestra-practice-tag">Prova</span> ' : ''}${escapeHtml(m.home?.name || '?')} – ${escapeHtml(m.away?.name || '?')}</strong>
       <em>${m.is_finished ? escapeHtml((m.home_score ?? '-') + ' - ' + (m.away_score ?? '-')) : escapeHtml(m.sport?.name || '')}</em>
     </li>`).join('');
   if (!next) {
@@ -138,6 +141,30 @@ async function renderMatches() {
   status('');
 }
 
+// Riquadro "Esercitati": prepara (o ricomincia da capo) le partite di prova di oggi in questa palestra.
+function renderPractice({ practiceDay, realToday }) {
+  const box = $('guida-practice');
+  if (!box) return;
+  box.hidden = realToday;
+  $('guida-practice-text').textContent = practiceDay
+    ? 'Vuoi ricominciare? Le partite di prova tornano a zero: punteggi, presenze e firme si cancellano, la Squadra Blu torna senza nomi.'
+    : 'Vuoi esercitarti prima dei tornei? Prepara le partite di prova di oggi: due squadre finte per ogni torneo, che non contano e non mandano notifiche.';
+  $('guida-practice-button').innerHTML = practiceDay
+    ? '<i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Ricomincia le prove da capo'
+    : '<i class="fa-solid fa-dumbbell" aria-hidden="true"></i> Prepara le partite di prova';
+}
+
+async function resetPractice() {
+  const button = $('guida-practice-button');
+  button.disabled = true;
+  status('Preparazione delle partite di prova…');
+  try {
+    await runRpc('itsos_practice_reset', { p_venue_id: state.venueId || null }, 'Partite di prova');
+    await renderMatches();
+    status('Partite di prova pronte.');
+  } catch (error) { status(error.message, true); } finally { button.disabled = false; }
+}
+
 let bound = false;
 
 // Chiamata ogni volta che si apre la vista "Procedura guidata".
@@ -154,6 +181,7 @@ export async function loadAdminGuida({ lockedVenueId = null } = {}) {
       try { localStorage.setItem(GYM_KEY, String(state.venueId)); } catch { /* facoltativo */ }
       renderMatches().catch((error) => status(error.message, true));
     });
+    $('guida-practice-button')?.addEventListener('click', () => { resetPractice(); });
     $('guida-change-gym').addEventListener('click', () => {
       if (state.lockedVenueId) return;
       state.venueId = 0; renderGyms();

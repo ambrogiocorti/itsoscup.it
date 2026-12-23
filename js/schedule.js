@@ -129,7 +129,7 @@ export async function loadVenueScheduleBySlug(slug) {
   const { data } = await run(
     db
       .from('matches')
-      .select('*, venue:venues(id, name, slug), sport:sports(id, name, sport_type, format, year), home:teams!home_team_id(name), away:teams!away_team_id(name)')
+      .select('*, venue:venues(id, name, slug), sport:sports(id, name, sport_type, format, year, is_active), home:teams!home_team_id(name), away:teams!away_team_id(name)')
       .eq('venue_id', Number(venue.id))
       .neq('status', 'cancelled')
       .order('scheduled_start', { ascending: true, nullsFirst: false })
@@ -137,5 +137,6 @@ export async function loadVenueScheduleBySlug(slug) {
     'Caricamento calendario campo'
   );
 
-  return { venue, matches: data ?? [] };
+  // Le partite dei tornei disattivati (es. le partite di prova) non compaiono sullo schermo pubblico del campo.
+  return { venue, matches: (data ?? []).filter((match) => match.sport?.is_active !== false) };
 }

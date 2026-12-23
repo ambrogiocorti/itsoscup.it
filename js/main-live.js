@@ -1,4 +1,4 @@
-﻿import { isDesktopDevice } from './guida-logic.js';
+﻿import { isDesktopDevice, isPracticeMatch } from './guida-logic.js?v=2';
 import { APP_CONFIG } from './app-config.js';
 import { canEditMatches, getLockedVenueId, requireAdmin } from './auth.js';
 import { validateMatchClosure, createUndoSnapshot, applyUndoSnapshot } from './live-safety.js';
@@ -264,6 +264,8 @@ function renderHeader() {
   getEl('live-quarter').textContent = `${getPeriodLabel(getSportType())} ${Math.min(state.quarter, getPeriods())} / ${getPeriods()}`;
   renderCountdown();
   getEl('live-match-title').textContent = `${state.match.home?.name ?? 'Casa'} vs ${state.match.away?.name ?? 'Ospite'}`;
+  const practiceBanner = getEl('live-practice-banner');
+  if (practiceBanner) practiceBanner.hidden = !isPracticeMatch(state.match);
   getEl('live-match-meta').textContent = `${state.match.round_name ?? '-'} · ${state.match.sport?.name ?? '-'} · ${state.match.venue?.name ?? 'Campo da definire'} · ${getScheduleLabel()}`;
   const timeoutLimit = getTimeoutLimit();
   getEl('timeout-home-count').textContent = String(state.timeouts.home);
