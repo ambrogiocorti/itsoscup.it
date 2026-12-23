@@ -4,7 +4,7 @@ import {initAdminPreparation} from './admin-preparation.js';
 import {initCalendarQuality,scheduleCalendarQualityRefresh,getQualityMatch} from './admin-calendar-quality.js?v=1';
 import {initRosterSeal} from './roster-seal.js';
 import { getSettingsLockStatus, isSettingsUnlocked, lockSettingsNow, setSettingsPassword, verifySettingsPassword } from './settings-lock.js';
-import { loadAdminGuida } from './admin-guida.js?v=2';
+import { loadAdminGuida } from './admin-guida.js?v=3';
 import { computeRegiaReadiness } from './regia-readiness.js';
 import { renderTemplateEditor } from './communication-templates-editor.js';
 import { getEventPodiums, renderEventPodiumsHtml } from './honor-podiums.js';

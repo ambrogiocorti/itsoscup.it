@@ -27,3 +27,11 @@ export function isDesktopDevice(win = globalThis.window) {
   const touch = Number(win.navigator?.maxTouchPoints || 0) > 0 || win.matchMedia('(any-pointer: coarse)').matches;
   return win.matchMedia('(pointer: fine)').matches && !touch;
 }
+
+// Partite di prova (sql/082): tornei "Prova · …", disattivati, che non contano e non mandano notifiche.
+export function isPracticeSport(sport) {
+  return sport?.is_practice === true || /^Prova\s·/.test(String(sport?.name ?? ''));
+}
+export function isPracticeMatch(match) {
+  return isPracticeSport(match?.sport);
+}
