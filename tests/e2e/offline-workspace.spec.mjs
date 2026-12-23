@@ -19,6 +19,22 @@ test('first visit shows one welcome dialog, never again and no persistent instal
   await expect(page.locator('.sidebar-link[data-view="matches"]')).toHaveCount(1);
 });
 
+test('Telegram channel invite follows the welcome, snoozes on dismiss and stays off on public pages only', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('[data-welcome-continue]').click();
+  const invite = page.locator('#itsos-telegram-invite');
+  await expect(invite).toBeVisible();
+  await expect(page.locator('[data-telegram-join]')).toHaveAttribute('href', 'https://t.me/itsoscupp');
+  await page.locator('#itsos-telegram-invite .btn[data-telegram-later]').click();
+  await expect(invite).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('#itsos-welcome')).toHaveCount(0);
+  await expect(invite).toHaveCount(0);
+  await page.evaluate(() => localStorage.removeItem('itsoscup_telegram_invite_snooze_v1'));
+  await page.goto('/admin/');
+  await expect(invite).toHaveCount(0);
+});
+
 test('first-visit notification opt-out persists, settings remain editable', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#itsos-welcome')).toBeVisible();
@@ -27,8 +43,10 @@ test('first-visit notification opt-out persists, settings remain editable', asyn
   await page.locator('[data-welcome-push="none"]').click();
   await expect(page.locator('[data-welcome-push="none"]')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('[data-welcome-continue]').click();
+  await page.locator('[data-telegram-join]').click();
   await page.reload();
   await expect(page.locator('#itsos-welcome')).toHaveCount(0);
+  await expect(page.locator('#itsos-telegram-invite')).toHaveCount(0);
   await expect(page.locator('#itsos-push-banner')).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('itsoscup_push_choice_v1'))).toBe('none');
   await page.locator('#public-notifications-btn').click();

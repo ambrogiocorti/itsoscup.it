@@ -56,6 +56,8 @@ async function installFixture(context, args = {}) {
   await context.route('**/vendor/supabase-js-*/**', (route) => route.abort());
   await context.route('**/cdnjs.cloudflare.com/**', (route) => route.abort());
   await context.addInitScript(syntheticSdk, args);
+  // L'invito al canale Telegram ha il suo test: qui non deve coprire la pagina.
+  await context.addInitScript(() => { try { localStorage.setItem('itsoscup_telegram_invite_joined_v1', '1'); } catch { /* memoria non disponibile */ } });
 }
 async function follow(page) {
   await page.locator('#btn-toggle-team-favorite').click();
