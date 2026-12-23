@@ -28,4 +28,12 @@
 .itsos-welcome-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;padding-top:14px;border-top:1px solid #e2e8f0}
 .itsos-welcome-actions .btn{min-height:44px}
 .itsos-welcome button:focus-visible,.itsos-welcome input:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+/* Invito al canale Telegram */
+.itsos-telegram-invite{position:relative;width:min(420px,100%);text-align:center}
+.itsos-telegram-invite .itsos-welcome-actions{justify-content:center}
+.itsos-telegram-invite .itsos-welcome-actions .btn{display:inline-flex;align-items:center;text-decoration:none}
+.itsos-telegram-badge{display:grid;place-items:center;width:60px;height:60px;margin:4px auto 12px;border-radius:50%;background:#229ed9;color:#fff}
+.itsos-telegram-x{position:absolute;top:8px;right:8px;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:inherit;font-size:1.5rem;line-height:1;cursor:pointer;opacity:.7}
+.itsos-telegram-x:hover{opacity:1}
+.itsos-telegram-invite a:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
 @media(max-width:420px){.itsos-welcome-choices{grid-template-columns:1fr}}

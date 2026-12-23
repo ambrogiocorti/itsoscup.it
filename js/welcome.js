@@ -3,6 +3,7 @@
 import { installApp, markInstallOfferSeen, shouldOfferInstall } from './pwa-install.js?v=4';
 import { choosePushMode, getPushMode } from './push-preferences.js?v=3';
 import { getDeviceInfo, setDeviceLabel } from './device.js';
+import { APP_CONFIG } from './app-config.js';
 
 const SEEN_PREFIX = 'itsoscup_welcome_seen_v1_';
 const TOUR_PREFIX = 'tornei_tour_done_';
@@ -11,6 +12,11 @@ const read = (key) => { try { return localStorage.getItem(key); } catch { return
 const write = (key, value) => { try { localStorage.setItem(key, value); } catch { /* memoria non disponibile */ } };
 
 let open = false;
+let afterClose = null;
+
+const TELEGRAM_JOINED_KEY = 'itsoscup_telegram_invite_joined_v1';
+const TELEGRAM_SNOOZE_KEY = 'itsoscup_telegram_invite_snooze_v1';
+const TELEGRAM_SNOOZE_DAYS = 7;
 
 // Senza memoria locale il benvenuto ricomparirebbe a ogni pagina: meglio non mostrarlo.
 function storageAvailable() {
@@ -95,6 +101,9 @@ export function showWelcome({ audience = 'public', askDeviceName = false, onDevi
     overlay.remove();
     open = false;
     if (startTour) tour.start();
+    const next = afterClose;
+    afterClose = null;
+    next?.();
   };
   const onKey = (event) => { if (event.key === 'Escape') close(); };
   document.addEventListener('keydown', onKey);
@@ -125,7 +134,61 @@ export function showWelcome({ audience = 'public', askDeviceName = false, onDevi
   return true;
 }
 
-// Pagine pubbliche: il benvenuto parte da solo. Admin e diretta lo aprono dopo l'accesso.
+/**
+ * Invito al canale Telegram per i visitatori del sito pubblico.
+ * Chi si iscrive non lo rivede più; chi lo chiude lo rivede dopo qualche giorno.
+ * @returns {boolean} true se la finestra è stata mostrata
+ */
+export function showTelegramInvite() {
+  const url = APP_CONFIG.telegramChannelUrl;
+  if (open || !url || !storageAvailable() || read(TELEGRAM_JOINED_KEY) === '1') return false;
+  const snoozedUntil = Number(read(TELEGRAM_SNOOZE_KEY) || 0);
+  if (snoozedUntil && Date.now() < snoozedUntil) return false;
+
+  open = true;
+  const handle = url.replace(/^https?:\/\/t\.me\//, '@');
+  const overlay = document.createElement('div');
+  overlay.className = 'itsos-welcome-overlay';
+  overlay.id = 'itsos-telegram-invite';
+  overlay.innerHTML = `
+    <section class="itsos-welcome itsos-telegram-invite" role="dialog" aria-modal="true" aria-labelledby="itsos-telegram-title">
+      <button type="button" class="itsos-telegram-x" data-telegram-later aria-label="Chiudi">×</button>
+      <div class="itsos-telegram-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="30" height="30"><path fill="currentColor" d="M21.9 4.6 18.8 19.3c-.2 1-.9 1.3-1.7.8l-4.7-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.8 8.8-7.9c.4-.3-.1-.5-.6-.2L6.7 13.2 2 11.8c-1-.3-1-1 .2-1.5L20.6 3.2c.9-.3 1.6.2 1.3 1.4Z"/></svg>
+      </div>
+      <h2 id="itsos-telegram-title">Seguici su Telegram</h2>
+      <p class="itsos-welcome-lead">Iscriviti al ${APP_CONFIG.telegramChannelLabel || 'canale ufficiale'} (<strong>${handle}</strong>): risultati, orari e avvisi dei tornei arrivano direttamente sul telefono.</p>
+      <div class="itsos-welcome-actions">
+        <button type="button" class="btn btn-ghost" data-telegram-later>Più tardi</button>
+        <a class="btn btn-primary" href="${url}" target="_blank" rel="noopener" data-telegram-join>Iscriviti al canale</a>
+      </div>
+    </section>`;
+  document.body.appendChild(overlay);
+
+  const close = (joined) => {
+    if (joined) write(TELEGRAM_JOINED_KEY, '1');
+    else write(TELEGRAM_SNOOZE_KEY, String(Date.now() + TELEGRAM_SNOOZE_DAYS * 86400000));
+    document.removeEventListener('keydown', onKey);
+    overlay.remove();
+    open = false;
+  };
+  const onKey = (event) => { if (event.key === 'Escape') close(false); };
+  document.addEventListener('keydown', onKey);
+  overlay.addEventListener('click', (event) => { if (event.target === overlay) close(false); });
+  overlay.querySelectorAll('[data-telegram-later]').forEach((b) => b.addEventListener('click', () => close(false)));
+  // Il link si apre da solo in una nuova scheda (o nell'app Telegram): qui chiudiamo soltanto.
+  overlay.querySelector('[data-telegram-join]').addEventListener('click', () => close(true));
+  overlay.querySelector('[data-telegram-join]').focus();
+  return true;
+}
+
+// Pagine pubbliche: il benvenuto parte da solo, poi l'invito al canale Telegram.
+// Admin e diretta aprono il benvenuto dopo l'accesso e non mostrano l'invito.
 document.addEventListener('DOMContentLoaded', () => {
-  if (document.body.classList.contains('public-page')) showWelcome({ audience: 'public' });
+  if (!document.body.classList.contains('public-page')) return;
+  afterClose = () => showTelegramInvite();
+  if (!showWelcome({ audience: 'public' })) {
+    afterClose = null;
+    showTelegramInvite();
+  }
 });

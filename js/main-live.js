@@ -26,7 +26,7 @@ import {
 import { getDeviceInfo } from './device.js';
 import { createLiveMatchEvent, loadLiveMatchEvents } from './platform-ops.js?v=51';
 import { startTourIfNeeded } from './onboarding.js';
-import { showWelcome } from './welcome.js?v=1';
+import { showWelcome } from './welcome.js?v=2';
 import { debounce, escapeHtml, formatDuration, getEl, showAppConfirm, showToast } from './utils.js';
 import { singleFieldNameProblem } from './person-name.js?v=4';
 import { printWhenReady } from './print-theme.js';

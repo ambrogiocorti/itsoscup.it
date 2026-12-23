@@ -109,7 +109,7 @@ import {
   upsertMatchCheckin,
 } from './platform-ops.js?v=51';
 import { startTourIfNeeded } from './onboarding.js';
-import { showWelcome } from './welcome.js?v=1';
+import { showWelcome } from './welcome.js?v=2';
 import { initIntegratedAdmin } from './admin-integrated-workflows.js';
 import { renderPushKindsAdmin } from './push-kinds-admin.js';
 import { assertMatchReportPrintCapacity, renderMatchReportDocument } from './match-report.js';

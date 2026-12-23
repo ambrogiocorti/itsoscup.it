@@ -26,6 +26,8 @@ test('install command uses the same site and authenticated views', () => {
   }
   assert.ok(source('js/welcome.js').includes('data-welcome-install'), 'install offer lives in the single welcome dialog');
   assert.ok(source('js/welcome.js').includes("from './pwa-install.js"));
+  assert.ok(source('js/welcome.js').includes('APP_CONFIG.telegramChannelUrl'), 'public pages invite visitors to the Telegram channel');
+  assert.ok(source('js/welcome.js').includes('itsoscup_telegram_invite_joined_v1'), 'the Telegram invite is remembered once joined');
   assert.ok(source('js/pwa-install.js').includes('itsoscup_pwa_install_seen_v2'));
   assert.ok(source('js/pwa-install.js').includes('beforeinstallprompt'));
   assert.ok(source('js/pwa-install.js').includes('appinstalled'));
