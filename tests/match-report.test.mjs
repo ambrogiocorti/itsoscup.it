@@ -41,8 +41,29 @@ test('each sport follows the school sheet: numbered rows, fouls 1-2-3, goals to 
   assert.doesNotMatch(basket, /Punti segnati/);
   assert.match(renderMatchReport(matchReportFixture('basket', { mode: 'paper' })), /Punti segnati/);
   const volley = renderMatchReport(matchReportFixture('pallavolo'));
-  assert.match(volley, /Set 3/);
+  assert.match(volley, /3° set/);
   assert.doesNotMatch(volley, />Falli<\/th>/);
+});
+
+test('volleyball follows the official sheet: 18 rows, three sets 1-30 side by side, set results, one paper page ending with captains', () => {
+  const paper = renderMatchReport({ match: { sport: { name: 'Pallavolo', sport_type: 'pallavolo' } }, players: [], stats: [], eventLog: [], signatures: [], mode: 'paper' });
+  assert.equal((paper.split('<tbody>')[1].split('</tbody>')[0].match(/<tr>/g) || []).length, 18);
+  assert.equal((paper.match(/<li>/g) || []).length, 3 * 2 * 30);
+  assert.equal((paper.match(/Risultato set/g) || []).length, 3);
+  assert.match(paper, /Arbitro[\s\S]*Segnapunti/);
+  assert.doesNotMatch(paper, /data-report-page="2"|Cronologia partita|Refertista/);
+  assert.match(paper, /match-report-volley[\s\S]*Risultato<br>finale[\s\S]*Firme dei capitani/);
+  const fixture = matchReportFixture('pallavolo', { eventCount: 0 });
+  const sets = [[15, 11], [13, 15], [15, 9]];
+  let home = 0, away = 0;
+  sets.forEach(([h, a], index) => { for (let point = 0; point < Math.max(h, a); point += 1) {
+    if (point < h) fixture.eventLog.push({ event_type: 'score', period: index + 1, home_score: ++home, away_score: away });
+    if (point < a) fixture.eventLog.push({ event_type: 'score', period: index + 1, home_score: home, away_score: ++away });
+  } });
+  Object.assign(fixture.match, { home_score: home, away_score: away, live_payload: { quarter: 3 } });
+  const final = renderMatchReport(fixture);
+  assert.deepEqual([...final.matchAll(/<div class="match-report-volley-result">[\s\S]*?<strong>(\d+)<\/strong><strong>(\d+)<\/strong>/g)].map((m) => `${m[1]}-${m[2]}`), ['15-11', '13-15', '15-9']);
+  assert.match(final, /<strong>2<\/strong><small>Set vinti<\/small>[\s\S]*<strong>3<\/strong><small>Punti class\.<\/small>[\s\S]*<strong>1<\/strong><small>Set vinti<\/small>/);
 });
 
 test('large chronologies have a labelled print summary and every original note remains in the digital report', () => {
