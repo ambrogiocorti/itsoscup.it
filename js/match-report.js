@@ -22,7 +22,8 @@ const SHEETS = {
   calcio: { label: 'Calcio', unit: 'Gol', rows: 20, teamTally: 15, playerTally: 6, halves: true, cards: true, yellow: 2, red: 1, ar: true },
   pallamano: { label: 'Pallamano', unit: 'Gol', rows: 16, teamTally: 20, playerTally: 6, halves: true, cards: true, yellow: 1, red: 1, ar: true },
   basket: { label: 'Basket', unit: 'Punti', rows: 22, teamTally: 40, tallyRow: 20, fouls: 3, ar: true },
-  pallavolo: { label: 'Pallavolo', unit: 'Punti', rows: 14, sets: 3, setTally: 25 },
+  // Pallavolo (foglio ufficiale classi terze): 18 giocatori, tre set con punti da 1 a 30 affiancati per classe.
+  pallavolo: { label: 'Pallavolo', unit: 'Punti', rows: 18, sets: 3, setTally: 30, volley: true },
 };
 const sportKey = (sport) => {
   const type = String(sport?.sport_type || sport?.name || sport || '').toLocaleLowerCase('it-IT');
@@ -151,6 +152,31 @@ export const MATCH_REPORT_CSS = `
 .match-report-recap > div:first-child { border-left: 0; }
 .match-report-dense td { font-size: 7.5px; height: 4.1mm; padding-top: .5mm; padding-bottom: .5mm; }
 .match-report-dense .match-report-tally i { min-width: 2.5mm; height: 2.5mm; }
+.match-report-volley { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; break-inside: avoid; }
+.match-report-volley-set { min-width: 0; border: 1.4px solid #0a0d14; border-radius: 4px; overflow: hidden; }
+.match-report-volley-set h2 { padding: 1.1mm 2mm; background: #0a0d14; color: #fff; border-left: 4px solid #ffd23f; text-align: center; font-size: 11px; }
+.match-report-volley-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6mm; padding: 1.2mm 1.6mm 0; }
+.match-report-volley-col { min-width: 0; }
+.match-report-volley-col b { display: block; padding: .6mm 0; border-bottom: 1px solid #0a0d14; font: 800 8px/1.1 "Barlow Condensed", "Arial Narrow", Arial, sans-serif; text-transform: uppercase; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.match-report-volley-col ol { list-style: none; margin: 0; padding: 0; }
+.match-report-volley-col li { display: grid; place-items: center; height: 3.05mm; border-bottom: 1px solid #c9ced8; font: 600 7px/1 "JetBrains Mono", ui-monospace, Consolas, monospace; color: #5b6475; }
+.match-report-volley-col li:nth-child(5n) { border-bottom-color: #0a0d14; }
+.match-report-volley-col li.on { background: #0a0d14; color: #ffd23f; font-weight: 800; }
+.match-report-volley-result { padding: 1.2mm 1.6mm 1.6mm; }
+.match-report-volley-result .match-report-label { text-align: center; margin: .4mm 0 .8mm; color: #0a0d14; }
+.match-report-volley-result div { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6mm; }
+.match-report-volley-result strong { display: block; height: 7mm; border: 1.4px solid #0a0d14; border-radius: 3px; background: #fffbea; text-align: center; font: 700 14px/6.6mm "JetBrains Mono", ui-monospace, Consolas, monospace; }
+.match-report-volleyball .match-report-team td { height: 3.65mm; padding-top: .2mm; padding-bottom: .2mm; }
+.match-report-volleyball .match-report-volley-col li { height: 2.6mm; font-size: 6.5px; }
+.match-report-volleyball .match-report-volley-result strong { height: 6mm; line-height: 5.6mm; }
+.match-report-volleyball-paper .match-report-signatures h2 { margin-bottom: 1mm; }
+.match-report-volleyball .match-report-meta > div { padding: 1mm 2mm; }
+.match-report-volleyball .match-report-result > div { padding: 1.2mm 2.5mm; }
+.match-report-volleyball .match-report-sheet { gap: 1.6mm; }
+.match-report-volleyball-paper .match-report-signature { min-height: 12mm; padding: 1.2mm 2.2mm; }
+.match-report-volleyball-paper .match-report-signature-line { height: 5mm; }
+.match-report-volleyball-paper .match-report-confirmation { display: none; }
+@media (max-width: 640px) { .match-report-volley { grid-template-columns: 1fr; } }
 @media (max-width: 640px) { .match-report-sheet { padding: 4mm; min-height: 0; } .match-report-rosters, .match-report-signature-grid { grid-template-columns: 1fr; } .match-report-meta { grid-template-columns: 1fr 1fr; } .match-report-heading { grid-template-columns: 1fr; } .match-report-checks { justify-items: start; } .match-report-result { grid-template-columns: 1fr; } .match-report-chronology { overflow-x: auto; } .match-report-chronology table { min-width: 150mm; } }
 @media print {
   .match-report { width: 190mm; max-width: none; margin: 0; background: #fff; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
@@ -161,6 +187,7 @@ export const MATCH_REPORT_CSS = `
   .match-report-checks { justify-items: end; }
   .match-report-meta { grid-template-columns: repeat(4, 1fr); }
   .match-report-result { grid-template-columns: auto 1fr 1fr; }
+  .match-report-volley { grid-template-columns: repeat(3, 1fr); }
   .match-report th { background: #f3f4f6 !important; }
   .match-report-team-head, .match-report-scorebar { background: #0a0d14 !important; color: #fff !important; }
   .match-report tr { break-inside: avoid; }
@@ -318,13 +345,55 @@ function renderRoster(model, side) {
   return `<section class="match-report-team">
     <div class="match-report-team-head"><h2>Classe ${escape(teamName)}</h2>${paper ? '' : `<span>Presenti ${rows.filter((row) => row.played).length} / ${rows.length}</span>`}</div>
     <table aria-label="Rosa ${escape(teamName)}"><thead><tr><th scope="col" class="report-num">N.</th><th scope="col" class="report-name">Cognome e nome</th>${columns.map((column) => `<th scope="col" class="${column.className}">${column.label}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>
-    ${paper || sheet.sets ? `<div class="match-report-progress"><span class="match-report-label">${escape(sheet.unit)} segnati${sheet.sets ? ' · per set' : ''}</span>${progress}</div>` : ''}
+    ${(paper || sheet.sets) && !sheet.volley ? `<div class="match-report-progress"><span class="match-report-label">${escape(sheet.unit)} segnati${sheet.sets ? ' · per set' : ''}</span>${progress}</div>` : ''}
   </section>`;
 }
 
+/** Punti di ogni set dal registro live: il punteggio del live è progressivo, quindi ogni set è la differenza
+ *  con la fine del set precedente (se il segnapunti ha azzerato il punteggio, vale il punteggio del set). */
+function volleySets(model) {
+  if (model.mode === 'paper') return [];
+  const final = { home: number(model.payload.home_score ?? model.match.home_score), away: number(model.payload.away_score ?? model.match.away_score) };
+  const played = Math.min(model.sheet.sets, Math.max(1, number(model.payload.quarter || 1)));
+  const ends = [];
+  for (const event of model.events) {
+    const period = number(event.period);
+    if (period >= 1 && period <= played && event.home_score != null && event.away_score != null) ends[period - 1] = { home: number(event.home_score), away: number(event.away_score) };
+  }
+  ends[played - 1] = final;
+  const sets = [];
+  let previous = { home: 0, away: 0 };
+  for (let index = 0; index < played; index += 1) {
+    const end = ends[index] || previous;
+    const reset = end.home < previous.home || end.away < previous.away;
+    sets.push(reset ? { ...end } : { home: end.home - previous.home, away: end.away - previous.away });
+    previous = end;
+  }
+  return sets;
+}
+
+/** Risultato della pallavolo: un set solo = punti del set, più set = set vinti. */
+function volleyResult(model) {
+  const sets = volleySets(model);
+  if (sets.length <= 1) return { home: sets[0]?.home ?? 0, away: sets[0]?.away ?? 0, unit: 'Punti' };
+  return { home: sets.filter((set) => set.home > set.away).length, away: sets.filter((set) => set.away > set.home).length, unit: 'Set vinti' };
+}
+
+function renderVolleySets(model) {
+  const { sheet } = model;
+  const paper = model.mode === 'paper';
+  const sets = volleySets(model);
+  const column = (side, set) => `<div class="match-report-volley-col"><b>Cl. ${escape(model.match[side]?.name || (paper ? '____' : teamLabel(model, side)))}</b><ol>${Array.from({ length: Math.max(sheet.setTally, set?.[side] || 0) }, (_, index) => `<li${set && index < set[side] ? ' class="on"' : ''}>${index + 1}</li>`).join('')}</ol></div>`;
+  return `<section class="match-report-volley" aria-label="Punti per set">${Array.from({ length: sheet.sets }, (_, index) => {
+    const set = sets[index];
+    return `<div class="match-report-volley-set"><h2>${index + 1}° set</h2><div class="match-report-volley-cols">${column('home', set)}${column('away', set)}</div><div class="match-report-volley-result"><span class="match-report-label">Risultato set</span><div><strong>${set ? set.home : '&nbsp;'}</strong><strong>${set ? set.away : '&nbsp;'}</strong></div></div></div>`;
+  }).join('')}</section>`;
+}
+
 function standingPoints(model) {
-  const home = number(model.payload.home_score ?? model.match.home_score);
-  const away = number(model.payload.away_score ?? model.match.away_score);
+  const volley = model.sheet.volley ? volleyResult(model) : null;
+  const home = volley ? volley.home : number(model.payload.home_score ?? model.match.home_score);
+  const away = volley ? volley.away : number(model.payload.away_score ?? model.match.away_score);
   if (home === away) return model.sheet.sets ? ['', ''] : ['1', '1'];
   return home > away ? ['3', '0'] : ['0', '3'];
 }
@@ -332,9 +401,11 @@ function standingPoints(model) {
 function renderResult(model) {
   const paper = model.mode === 'paper';
   const points = paper || model.mode !== 'final' ? ['', ''] : standingPoints(model);
+  const volley = model.sheet.volley && !paper ? volleyResult(model) : null;
+  const unit = model.sheet.volley ? (volley ? volley.unit : 'Set / punti') : model.sheet.unit;
   return `<section class="match-report-result" aria-label="Risultato finale"><b>Risultato<br>finale</b>${['home', 'away'].map((side, index) => {
-    const score = paper ? '' : String(number(model.payload[`${side}_score`] ?? model.match[`${side}_score`]));
-    return `<div><span>Classe ${escape(teamLabel(model, side))}</span><em><strong>${score || '&nbsp;'}</strong><small>${escape(model.sheet.unit)}</small></em><em><strong>${points[index] || '&nbsp;'}</strong><small>Punti class.</small></em></div>`;
+    const score = paper ? '' : String(volley ? volley[side] : number(model.payload[`${side}_score`] ?? model.match[`${side}_score`]));
+    return `<div><span>Classe ${escape(teamLabel(model, side))}</span><em><strong>${score || '&nbsp;'}</strong><small>${escape(unit)}</small></em><em><strong>${points[index] || '&nbsp;'}</strong><small>Punti class.</small></em></div>`;
   }).join('')}</section>`;
 }
 
@@ -386,13 +457,23 @@ export function renderMatchReport(input) {
   const awayName = teamLabel(model, 'away');
   const title = `${homeName} - ${awayName}`;
   const modeLabel = paper ? 'Referto cartaceo di emergenza' : model.mode === 'final' ? 'Referto partita conclusa' : 'Referto in verifica';
-  const score = paper ? '___ - ___' : `${number(payload.home_score ?? match.home_score)} - ${number(payload.away_score ?? match.away_score)}`;
+  const volley = sheet.volley && !paper ? volleyResult(model) : null;
+  const score = paper ? '___ - ___' : volley ? `${volley.home} - ${volley.away}` : `${number(payload.home_score ?? match.home_score)} - ${number(payload.away_score ?? match.away_score)}`;
   const rosterSize = Math.max(teamRows(model, 'home').length, teamRows(model, 'away').length, paper ? sheet.rows : 0);
   const dense = rosterSize > 20;
   const fullNotes = longNotes ? '<p class="match-report-summary-note">Le note estese sono conservate integralmente nel registro digitale della partita e consultabili insieme al referto. Verificarle prima della firma.</p>' : `<p>${escape(notes)}</p>`;
   const blank = '<span class="match-report-blank"></span>';
   const scorer = String(payload.scorer_name ?? '').trim();
-  const meta = [
+  const volleyMeta = sheet.volley && [
+    ['Data', paper && !match.scheduled_start ? '' : dateOnly(match.scheduled_start) || 'Da definire'],
+    ['Orario', [timeOnly(match.scheduled_start), timeOnly(match.scheduled_end)].filter(Boolean).join(' - ') || (paper ? '' : 'Da definire')],
+    ['Campo', match.venue?.name || (paper ? '' : 'Da definire')],
+    ['Girone / turno', info.round || (paper ? '' : 'Da definire')],
+    ...(paper
+      ? [['Arbitro', ''], ['Segnapunti', scorer], ['Inizio effettivo', ''], ['Fine effettiva', '']]
+      : [['Segnapunti', scorer || model.staff?.scorekeeper || 'Non indicato'], ['Inizio effettivo', match.started_at ? timeOnly(match.started_at) : '-'], ['Chiusura', match.finished_at ? dateTime(match.finished_at) : 'Da confermare'], ['Set · timeout casa / ospite', `${volleySets(model).length} · ${number(payload.timeouts?.home)} / ${number(payload.timeouts?.away)}`]]),
+  ];
+  const meta = volleyMeta || [
     ['Data', paper && !match.scheduled_start ? '' : dateOnly(match.scheduled_start) || 'Da definire'],
     ['Orario', [timeOnly(match.scheduled_start), timeOnly(match.scheduled_end)].filter(Boolean).join(' - ') || (paper ? '' : 'Da definire')],
     ['Campo', match.venue?.name || (paper ? '' : 'Da definire')],
@@ -406,7 +487,10 @@ export function renderMatchReport(input) {
   const identity = model.reportHash || model.deviceLabel || model.reportRevision ? `<section class="match-report-identity">${model.deviceLabel ? `Postazione: ${escape(model.deviceLabel)} · ` : ''}${model.reportRevision ? `Revisione: ${escape(model.reportRevision)}<br>` : ''}${model.reportHash ? `Impronta del referto: <code>${escape(model.reportHash)}</code>` : ''}</section>` : '';
   const recap = paper ? (sheet.sets ? ['Timeout ' + homeName, 'Timeout ' + awayName, 'MVP'] : ['Durata effettiva', 'Tempo supplementare', 'MVP']) : [];
   // Ordine: dati della partita, cronologia, note e per ultime le firme dei capitani.
-  const tail = paper
+  // Pallavolo cartacea: come il foglio ufficiale, un'unica pagina che chiude con le firme dei capitani.
+  const tail = paper && sheet.volley
+    ? renderSignatures(model)
+    : paper
     ? `<section class="match-report-meta match-report-recap" aria-label="Riepilogo">${recap.map((label) => `<div><span class="match-report-label">${escape(label)}</span>${blank}</div>`).join('')}</section>
       ${renderChronology(model, rows, summarize)}
       <section class="match-report-notes"><h2>Note</h2><span class="match-report-notes-lines"></span></section>
@@ -418,24 +502,25 @@ export function renderMatchReport(input) {
   // Un foglio solo quando cronologia e firme stanno sotto le rose (stima in mm, tarata su A4 reali: margine sotto ~297).
   const rosterRows = Math.max(teamRows(model, 'home').length, teamRows(model, 'away').length, 1);
   // Sul digitale il progressivo dei segnati resta solo per i set della pallavolo (il resto è già nelle righe).
-  const progressMm = sheet.sets ? 20 : !paper ? 0 : sheet.tallyRow ? 14 : 10;
+  const progressMm = sheet.volley ? 118 : sheet.sets ? 20 : !paper ? 0 : sheet.tallyRow ? 14 : 10;
   const chronoRows = rows.length ? (summarize ? condensedChronology(rows).length : rows.length) : 0;
   const notesMm = notes ? 10 + Math.ceil(notes.length / 120) * 4 : 0;
   const estimate = 128 + rosterRows * (dense ? 4.4 : 5) + progressMm + 12 + (chronoRows ? chronoRows * 4.6 + 6 : 12) + (summarize ? 6 : 0) + notesMm + (identity ? 10 : 0) + 30;
-  const onePage = !paper && !longNotes && estimate <= 286;
+  const onePage = (paper && sheet.volley && rosterRows <= sheet.rows) || (!paper && !longNotes && estimate <= 286);
   const pages = onePage ? 1 : 2;
   const footer = (page) => `<footer class="match-report-footer"><span>ITSOSCup${match.id || model.matchId ? ` · Partita #${escape(match.id || model.matchId)}` : ''} · ${escape(match.sport?.name || `Torneo di ${sheet.label}`)}</span><span>${page} / ${pages}</span></footer>`;
-  return `<article class="match-report${dense ? ' match-report-dense' : ''}" aria-label="${escape(modeLabel)} ${escape(title)}">
+  return `<article class="match-report${dense ? ' match-report-dense' : ''}${sheet.volley ? ' match-report-volleyball' : ''}${sheet.volley && paper ? ' match-report-volleyball-paper' : ''}" aria-label="${escape(modeLabel)} ${escape(title)}">
     <section class="match-report-sheet" data-report-page="1">
       <div class="match-report-brand"><strong>ITSOS<span>Cup</span></strong><span class="match-report-kicker">Referto gara · ${escape(modeLabel)}${match.id || model.matchId ? ` · #${escape(match.id || model.matchId)}` : ''}</span></div>
       <header class="match-report-heading"><div><h1>${escape(info.title)}</h1><p>Referto gara classi ${escape(homeName)} / ${escape(awayName)}</p></div>
         <div class="match-report-checks"><div>${check('Fase eliminatoria', !paper && info.isElim)}${check('Finale', !paper && info.isFinal)}</div><div>${sheet.ar ? `${check('Andata', !paper && info.leg === 'andata')}${check('Ritorno', !paper && info.leg === 'ritorno')}` : ''}${check('M', info.gender === 'M')}${check('F', info.gender === 'F')}</div></div></header>
       <section class="match-report-meta" aria-label="Dati della partita">${meta.map(([label, value]) => `<div><span class="match-report-label">${label}</span>${value ? `<strong>${escape(value)}</strong>` : blank}</div>`).join('')}</section>
-      <div class="match-report-scorebar"><span>${escape(homeName)}</span><div class="match-report-score">${score}<small>${paper || model.mode === 'final' ? 'Risultato finale' : 'Risultato corrente'}</small></div><span>${escape(awayName)}</span></div>
+      ${sheet.volley ? '' /* pallavolo: il risultato è nei riquadri dei set e nel risultato finale */ : `<div class="match-report-scorebar"><span>${escape(homeName)}</span><div class="match-report-score">${score}<small>${paper || model.mode === 'final' ? 'Risultato finale' : 'Risultato corrente'}</small></div><span>${escape(awayName)}</span></div>`}
       <div class="match-report-rosters">${renderRoster(model, 'home')}${renderRoster(model, 'away')}</div>
+      ${sheet.volley ? renderVolleySets(model) : ''}
       ${renderResult(model)}
       ${paper ? '' : outOfSchemeSanctions(model)}
-      <p class="match-report-legend"><strong>Legenda:</strong> nome in grassetto = capitano · ${paper ? `cerchiare i numeri di ${sheet.fouls ? 'falli e ' : ''}${escape(sheet.unit.toLowerCase())} segnati · X nella casella = presente${sheet.halves ? ' nel tempo' : ''} · <span class="match-report-mvp" aria-hidden="true">&#9733;</span> accanto al nome = MVP` : `X = presente · numeri pieni = ${sheet.fouls ? 'falli e ' : ''}${escape(sheet.unit.toLowerCase())} registrati · <span class="match-report-mvp" aria-hidden="true">&#9733;</span> = MVP`}${sheet.cards ? ` · cartellini: ${paper ? 'annerire la casella' : 'casella colorata = dato'} (gialli: 1 minuto in inferiorità; rosso: espulsione e rigore)` : ''}${paper && (sheet.playerTally || sheet.tallyRow || sheet.sets) ? ` · ${escape(sheet.unit)} segnati: a ogni segnatura cerchiare il numero successivo, così l\'ultimo cerchiato è il risultato` : ''}.</p>
+      ${sheet.volley ? `<p class="match-report-legend"><strong>Legenda:</strong> nome in grassetto = capitano · X = presente · <span class="match-report-mvp" aria-hidden="true">&#9733;</span> = MVP · ${paper ? 'a ogni punto cerchiare il numero successivo nella colonna della classe: l\'ultimo cerchiato è il risultato del set' : 'numeri pieni = punti del set registrati nel live'} · eliminatorie 1 set a 25 senza scarto, finali al meglio dei 3 set a 15, finale 1°-2° a 25.</p>` : `<p class="match-report-legend"><strong>Legenda:</strong> nome in grassetto = capitano · ${paper ? `cerchiare i numeri di ${sheet.fouls ? 'falli e ' : ''}${escape(sheet.unit.toLowerCase())} segnati · X nella casella = presente${sheet.halves ? ' nel tempo' : ''} · <span class="match-report-mvp" aria-hidden="true">&#9733;</span> accanto al nome = MVP` : `X = presente · numeri pieni = ${sheet.fouls ? 'falli e ' : ''}${escape(sheet.unit.toLowerCase())} registrati · <span class="match-report-mvp" aria-hidden="true">&#9733;</span> = MVP`}${sheet.cards ? ` · cartellini: ${paper ? 'annerire la casella' : 'casella colorata = dato'} (gialli: 1 minuto in inferiorità; rosso: espulsione e rigore)` : ''}${paper && (sheet.playerTally || sheet.tallyRow || sheet.sets) ? ` · ${escape(sheet.unit)} segnati: a ogni segnatura cerchiare il numero successivo, così l\'ultimo cerchiato è il risultato` : ''}.</p>`}
       ${onePage ? `${tail}\n      ${footer(1)}\n    </section>` : `${footer(1)}
     </section>
     <section class="match-report-sheet" data-report-page="2">
@@ -469,6 +554,7 @@ export function assertMatchReportPrintCapacity(target) {
     [data-report-measure] .match-report-meta {grid-template-columns:repeat(4,1fr)!important}
     [data-report-measure] .match-report-signature-grid {grid-template-columns:1fr 1fr!important}
     [data-report-measure] .match-report-result {grid-template-columns:auto 1fr 1fr!important}
+    [data-report-measure] .match-report-volley {grid-template-columns:repeat(3,1fr)!important}
     [data-report-measure] .match-report-chronology {overflow:visible!important}
     [data-report-measure] .match-report-chronology table {min-width:0!important}
     [data-report-measure] .match-report-full-log {display:none!important}

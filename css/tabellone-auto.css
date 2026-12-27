@@ -855,6 +855,12 @@ body.live-page .top-row>.live-top-actions .btn-ghost{background:var(--tb-panel);
 .match-report-footer{border-top:1px solid var(--tb-line);color:var(--tb-muted)}
 .match-report-full-log{border:1px solid var(--tb-line)}
 .match-report-recap > div:nth-child(4n + 1){border-left:1px solid var(--tb-line)}
+.match-report-volley-set{border:1.4px solid var(--tb-line)}
+.match-report-volley-col b{border-bottom:1px solid var(--tb-line)}
+.match-report-volley-col li{border-bottom:1px solid var(--tb-line);color:var(--tb-muted)}
+.match-report-volley-col li:nth-child(5n){border-bottom-color:var(--tb-line)}
+.match-report-volley-result .match-report-label{color:var(--tb-text)}
+.match-report-volley-result strong{border:1.4px solid var(--tb-line);background:hsl(49 55% var(--tb-tint-bg-l))}
 /* admin-refresh.css */
 .page-subtitle{color:var(--tb-muted)}
 kbd{border:1px solid var(--tb-line);background:var(--tb-panel);color:var(--tb-text)}

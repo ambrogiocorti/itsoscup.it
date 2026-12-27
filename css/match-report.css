@@ -115,6 +115,31 @@
 .match-report-recap > div:first-child { border-left: 0; }
 .match-report-dense td { font-size: 7.5px; height: 4.1mm; padding-top: .5mm; padding-bottom: .5mm; }
 .match-report-dense .match-report-tally i { min-width: 2.5mm; height: 2.5mm; }
+.match-report-volley { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; break-inside: avoid; }
+.match-report-volley-set { min-width: 0; border: 1.4px solid #0a0d14; border-radius: 4px; overflow: hidden; }
+.match-report-volley-set h2 { padding: 1.1mm 2mm; background: #0a0d14; color: #fff; border-left: 4px solid #ffd23f; text-align: center; font-size: 11px; }
+.match-report-volley-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6mm; padding: 1.2mm 1.6mm 0; }
+.match-report-volley-col { min-width: 0; }
+.match-report-volley-col b { display: block; padding: .6mm 0; border-bottom: 1px solid #0a0d14; font: 800 8px/1.1 "Barlow Condensed", "Arial Narrow", Arial, sans-serif; text-transform: uppercase; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.match-report-volley-col ol { list-style: none; margin: 0; padding: 0; }
+.match-report-volley-col li { display: grid; place-items: center; height: 3.05mm; border-bottom: 1px solid #c9ced8; font: 600 7px/1 "JetBrains Mono", ui-monospace, Consolas, monospace; color: #5b6475; }
+.match-report-volley-col li:nth-child(5n) { border-bottom-color: #0a0d14; }
+.match-report-volley-col li.on { background: #0a0d14; color: #ffd23f; font-weight: 800; }
+.match-report-volley-result { padding: 1.2mm 1.6mm 1.6mm; }
+.match-report-volley-result .match-report-label { text-align: center; margin: .4mm 0 .8mm; color: #0a0d14; }
+.match-report-volley-result div { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6mm; }
+.match-report-volley-result strong { display: block; height: 7mm; border: 1.4px solid #0a0d14; border-radius: 3px; background: #fffbea; text-align: center; font: 700 14px/6.6mm "JetBrains Mono", ui-monospace, Consolas, monospace; }
+.match-report-volleyball .match-report-team td { height: 3.65mm; padding-top: .2mm; padding-bottom: .2mm; }
+.match-report-volleyball .match-report-volley-col li { height: 2.6mm; font-size: 6.5px; }
+.match-report-volleyball .match-report-volley-result strong { height: 6mm; line-height: 5.6mm; }
+.match-report-volleyball-paper .match-report-signatures h2 { margin-bottom: 1mm; }
+.match-report-volleyball .match-report-meta > div { padding: 1mm 2mm; }
+.match-report-volleyball .match-report-result > div { padding: 1.2mm 2.5mm; }
+.match-report-volleyball .match-report-sheet { gap: 1.6mm; }
+.match-report-volleyball-paper .match-report-signature { min-height: 12mm; padding: 1.2mm 2.2mm; }
+.match-report-volleyball-paper .match-report-signature-line { height: 5mm; }
+.match-report-volleyball-paper .match-report-confirmation { display: none; }
+@media (max-width: 640px) { .match-report-volley { grid-template-columns: 1fr; } }
 @media (max-width: 640px) { .match-report-sheet { padding: 4mm; min-height: 0; } .match-report-rosters, .match-report-signature-grid { grid-template-columns: 1fr; } .match-report-meta { grid-template-columns: 1fr 1fr; } .match-report-heading { grid-template-columns: 1fr; } .match-report-checks { justify-items: start; } .match-report-result { grid-template-columns: 1fr; } .match-report-chronology { overflow-x: auto; } .match-report-chronology table { min-width: 150mm; } }
 @media print {
   .match-report { width: 190mm; max-width: none; margin: 0; background: #fff; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
@@ -125,6 +150,7 @@
   .match-report-checks { justify-items: end; }
   .match-report-meta { grid-template-columns: repeat(4, 1fr); }
   .match-report-result { grid-template-columns: auto 1fr 1fr; }
+  .match-report-volley { grid-template-columns: repeat(3, 1fr); }
   .match-report th { background: #f3f4f6 !important; }
   .match-report-team-head, .match-report-scorebar { background: #0a0d14 !important; color: #fff !important; }
   .match-report tr { break-inside: avoid; }
