@@ -130,6 +130,9 @@
 .match-report-volley-result div { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6mm; }
 .match-report-volley-result strong { display: block; height: 7mm; border: 1.4px solid #0a0d14; border-radius: 3px; background: #fffbea; text-align: center; font: 700 14px/6.6mm "JetBrains Mono", ui-monospace, Consolas, monospace; }
 .match-report-volleyball .match-report-team td { height: 3.65mm; padding-top: .2mm; padding-bottom: .2mm; }
+.match-report-volleyball .match-report-cards { display: flex; justify-content: center; }
+.match-report-volleyball .match-report-cards i { width: 2.1mm; height: 2.6mm; }
+.match-report-volleyball .match-report-team td.report-cards { line-height: 1; }
 .match-report-volleyball .match-report-volley-col li { height: 2.6mm; font-size: 6.5px; }
 .match-report-volleyball .match-report-volley-result strong { height: 6mm; line-height: 5.6mm; }
 .match-report-volleyball-paper .match-report-signatures h2 { margin-bottom: 1mm; }

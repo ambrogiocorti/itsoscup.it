@@ -51,6 +51,8 @@ test('volleyball follows the official sheet: 18 rows, three sets 1-30 side by si
   assert.equal((paper.match(/<li>/g) || []).length, 3 * 2 * 30);
   assert.equal((paper.match(/Risultato set/g) || []).length, 3);
   assert.match(paper, /Arbitro[\s\S]*Segnapunti/);
+  assert.match(paper, />Gialli<\/th>[\s\S]*>Rosso<\/th>/);
+  assert.equal((paper.split('<tbody>')[1].split('</tr>')[0].match(/<i class="yellow/g) || []).length, 1);
   assert.doesNotMatch(paper, /data-report-page="2"|Cronologia partita|Refertista/);
   assert.match(paper, /match-report-volley[\s\S]*Risultato<br>finale[\s\S]*Firme dei capitani/);
   const fixture = matchReportFixture('pallavolo', { eventCount: 0 });

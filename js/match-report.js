@@ -19,11 +19,11 @@ const eventLabels = { score: 'Punto / rete', presence: 'Presenza', foul: 'Fallo'
  * righe = righe numerate del foglio · teamTally = progressivo da cerchiare (gol/punti segnati)
  * playerTally = gol da cerchiare accanto al giocatore · fouls = caselle falli 1-2-3. */
 const SHEETS = {
-  calcio: { label: 'Calcio', unit: 'Gol', rows: 20, teamTally: 15, playerTally: 6, halves: true, cards: true, yellow: 2, red: 1, ar: true },
-  pallamano: { label: 'Pallamano', unit: 'Gol', rows: 16, teamTally: 20, playerTally: 6, halves: true, cards: true, yellow: 1, red: 1, ar: true },
+  calcio: { label: 'Calcio', unit: 'Gol', rows: 20, teamTally: 15, playerTally: 6, halves: true, cards: true, yellow: 2, red: 1, ar: true, cardNote: 'gialli: 1 minuto in inferiorità; rosso: espulsione e rigore' },
+  pallamano: { label: 'Pallamano', unit: 'Gol', rows: 16, teamTally: 20, playerTally: 6, halves: true, cards: true, yellow: 1, red: 1, ar: true, cardNote: 'giallo: ammonizione; rosso: espulsione' },
   basket: { label: 'Basket', unit: 'Punti', rows: 22, teamTally: 40, tallyRow: 20, fouls: 3, ar: true },
   // Pallavolo (foglio ufficiale classi terze): 18 giocatori, tre set con punti da 1 a 30 affiancati per classe.
-  pallavolo: { label: 'Pallavolo', unit: 'Punti', rows: 18, sets: 3, setTally: 30, volley: true },
+  pallavolo: { label: 'Pallavolo', unit: 'Punti', rows: 18, sets: 3, setTally: 30, volley: true, cards: true, yellow: 1, red: 1, cardNote: 'giallo: ammonizione; rosso: espulsione' },
 };
 const sportKey = (sport) => {
   const type = String(sport?.sport_type || sport?.name || sport || '').toLocaleLowerCase('it-IT');
@@ -167,6 +167,9 @@ export const MATCH_REPORT_CSS = `
 .match-report-volley-result div { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6mm; }
 .match-report-volley-result strong { display: block; height: 7mm; border: 1.4px solid #0a0d14; border-radius: 3px; background: #fffbea; text-align: center; font: 700 14px/6.6mm "JetBrains Mono", ui-monospace, Consolas, monospace; }
 .match-report-volleyball .match-report-team td { height: 3.65mm; padding-top: .2mm; padding-bottom: .2mm; }
+.match-report-volleyball .match-report-cards { display: flex; justify-content: center; }
+.match-report-volleyball .match-report-cards i { width: 2.1mm; height: 2.6mm; }
+.match-report-volleyball .match-report-team td.report-cards { line-height: 1; }
 .match-report-volleyball .match-report-volley-col li { height: 2.6mm; font-size: 6.5px; }
 .match-report-volleyball .match-report-volley-result strong { height: 6mm; line-height: 5.6mm; }
 .match-report-volleyball-paper .match-report-signatures h2 { margin-bottom: 1mm; }
@@ -443,7 +446,7 @@ export function renderMatchReport(input) {
   const base = normalizedModel(input);
   const baseSheet = SHEETS[sportKey(base.match.sport)];
   // Numero di gialli dal torneo (Impostazioni), altrimenti dal regolamento.
-  const maxYellow = number(base.config?.max_yellow_cards) || baseSheet.yellow;
+  const maxYellow = (!baseSheet.volley && number(base.config?.max_yellow_cards)) || baseSheet.yellow;
   const model = { ...base, sheet: baseSheet.cards ? { ...baseSheet, yellow: Math.min(maxYellow, 3) } : baseSheet };
   const { match, payload, sheet } = model;
   const paper = model.mode === 'paper';
@@ -520,7 +523,7 @@ export function renderMatchReport(input) {
       ${sheet.volley ? renderVolleySets(model) : ''}
       ${renderResult(model)}
       ${paper ? '' : outOfSchemeSanctions(model)}
-      ${sheet.volley ? `<p class="match-report-legend"><strong>Legenda:</strong> nome in grassetto = capitano · X = presente · <span class="match-report-mvp" aria-hidden="true">&#9733;</span> = MVP · ${paper ? 'a ogni punto cerchiare il numero successivo nella colonna della classe: l\'ultimo cerchiato è il risultato del set' : 'numeri pieni = punti del set registrati nel live'} · eliminatorie 1 set a 25 senza scarto, finali al meglio dei 3 set a 15, finale 1°-2° a 25.</p>` : `<p class="match-report-legend"><strong>Legenda:</strong> nome in grassetto = capitano · ${paper ? `cerchiare i numeri di ${sheet.fouls ? 'falli e ' : ''}${escape(sheet.unit.toLowerCase())} segnati · X nella casella = presente${sheet.halves ? ' nel tempo' : ''} · <span class="match-report-mvp" aria-hidden="true">&#9733;</span> accanto al nome = MVP` : `X = presente · numeri pieni = ${sheet.fouls ? 'falli e ' : ''}${escape(sheet.unit.toLowerCase())} registrati · <span class="match-report-mvp" aria-hidden="true">&#9733;</span> = MVP`}${sheet.cards ? ` · cartellini: ${paper ? 'annerire la casella' : 'casella colorata = dato'} (gialli: 1 minuto in inferiorità; rosso: espulsione e rigore)` : ''}${paper && (sheet.playerTally || sheet.tallyRow || sheet.sets) ? ` · ${escape(sheet.unit)} segnati: a ogni segnatura cerchiare il numero successivo, così l\'ultimo cerchiato è il risultato` : ''}.</p>`}
+      ${sheet.volley ? `<p class="match-report-legend"><strong>Legenda:</strong> nome in grassetto = capitano · X = presente · <span class="match-report-mvp" aria-hidden="true">&#9733;</span> = MVP · ${paper ? 'a ogni punto cerchiare il numero successivo nella colonna della classe: l\'ultimo cerchiato è il risultato del set' : 'numeri pieni = punti del set registrati nel live'} · eliminatorie 1 set a 25 senza scarto, finali al meglio dei 3 set a 15, finale 1°-2° a 25 · cartellini: ${paper ? 'annerire la casella' : 'casella colorata = dato'} (${escape(sheet.cardNote)}).</p>` : `<p class="match-report-legend"><strong>Legenda:</strong> nome in grassetto = capitano · ${paper ? `cerchiare i numeri di ${sheet.fouls ? 'falli e ' : ''}${escape(sheet.unit.toLowerCase())} segnati · X nella casella = presente${sheet.halves ? ' nel tempo' : ''} · <span class="match-report-mvp" aria-hidden="true">&#9733;</span> accanto al nome = MVP` : `X = presente · numeri pieni = ${sheet.fouls ? 'falli e ' : ''}${escape(sheet.unit.toLowerCase())} registrati · <span class="match-report-mvp" aria-hidden="true">&#9733;</span> = MVP`}${sheet.cards ? ` · cartellini: ${paper ? 'annerire la casella' : 'casella colorata = dato'} (${escape(sheet.cardNote)})` : ''}${paper && (sheet.playerTally || sheet.tallyRow || sheet.sets) ? ` · ${escape(sheet.unit)} segnati: a ogni segnatura cerchiare il numero successivo, così l\'ultimo cerchiato è il risultato` : ''}.</p>`}
       ${onePage ? `${tail}\n      ${footer(1)}\n    </section>` : `${footer(1)}
     </section>
     <section class="match-report-sheet" data-report-page="2">
