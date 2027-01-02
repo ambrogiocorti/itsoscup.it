@@ -10,7 +10,8 @@ export const SPORT_RULES = {
     scoreUnit: 'Gol',
     period: { label: 'Tempo', count: 1 },
     timeouts: 0,
-    fouls: false,
+    fouls: true,
+    foulsExpel: false, // falli contati per giocatore e per squadra, senza espulsione
     cards: true,
     defaults: { quarters_count: 1, timeouts_per_team: 0, max_yellow_cards: 2, max_red_cards: 1 },
   },
@@ -20,7 +21,8 @@ export const SPORT_RULES = {
     scoreUnit: 'Gol',
     period: { label: 'Tempo', count: 1 },
     timeouts: 0,
-    fouls: false,
+    fouls: true,
+    foulsExpel: false, // falli contati per giocatore e per squadra, senza espulsione
     cards: true,
     defaults: { quarters_count: 1, timeouts_per_team: 0, max_yellow_cards: 1, max_red_cards: 1 },
   },

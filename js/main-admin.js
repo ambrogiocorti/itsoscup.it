@@ -112,7 +112,7 @@ import { startTourIfNeeded } from './onboarding.js';
 import { showWelcome } from './welcome.js?v=2';
 import { initIntegratedAdmin } from './admin-integrated-workflows.js';
 import { renderPushKindsAdmin } from './push-kinds-admin.js';
-import { assertMatchReportPrintCapacity, renderMatchReportDocument } from './match-report.js';
+import { assertMatchReportPrintCapacity, fitMatchReportPages, renderMatchReportDocument } from './match-report.js';
 import { db, run, usePrivatePlayerNames } from './db.js';
 
 // Pagina riservata agli admin: nomi completi degli studenti.
@@ -753,6 +753,7 @@ function openPrintableMatchReports(matches, reportData, printWindow) {
   printWindow.document.write(renderMatchReportDocument(models, { title }));
   printWindow.document.close();
   printWindow.document.title = fileName.replace(/\.pdf$/i, '');
+  fitMatchReportPages(printWindow.document);
   assertMatchReportPrintCapacity(printWindow.document);
   printWindow.focus();
   printWhenReady(printWindow, 250);

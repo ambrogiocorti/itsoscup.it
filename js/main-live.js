@@ -30,7 +30,7 @@ import { showWelcome } from './welcome.js?v=2';
 import { debounce, escapeHtml, formatDuration, getEl, showAppConfirm, showToast } from './utils.js';
 import { singleFieldNameProblem } from './person-name.js?v=4';
 import { printWhenReady } from './print-theme.js';
-import { renderMatchReportDocument } from './match-report.js';
+import { fitMatchReportPages, renderMatchReportDocument } from './match-report.js';
 import { getSportRules, getPeriodCount, getPeriodLabel } from './sport-rules.js';
 
 const state = {
@@ -190,11 +190,9 @@ function isPlayerExpelled(entry) {
   const yellowCards = Number(entry?.yellow_cards ?? 0);
   const redCards = Number(entry?.red_cards ?? 0);
   const rules = getRules();
-  if (rules.cards) {
-    return redCards >= getMaxRedCards() || (rules.yellowExpels !== false && yellowCards >= getMaxYellowCards());
-  }
-  if (rules.fouls) return fouls >= getMaxFouls();
-  return false;
+  const byCards = rules.cards && (redCards >= getMaxRedCards() || (rules.yellowExpels !== false && yellowCards >= getMaxYellowCards()));
+  const byFouls = rules.fouls && rules.foulsExpel !== false && fouls >= getMaxFouls();
+  return Boolean(byCards || byFouls);
 }
 
 function getRules() {
@@ -304,6 +302,7 @@ function openEmergencyPaperReport() {
     payload: { scorer_name: state.scorerName || null },
   }, { title: `Referto ${state.match.home?.name ?? 'Casa'} - ${state.match.away?.name ?? 'Ospite'}` }));
   reportWindow.document.close();
+  fitMatchReportPages(reportWindow.document);
   reportWindow.focus();
   printWhenReady(reportWindow, 250);
 }
@@ -317,7 +316,8 @@ function renderRosterTable(tableId, players) {
   tbody.innerHTML = players
     .map((player) => {
       const rowState = ensurePlayer(player.id);
-      const foulClass = rowState.fouls >= getMaxFouls() ? 'foul-pill max' : 'foul-pill';
+      const foulsExpel = getRules().foulsExpel !== false;
+      const foulClass = foulsExpel && rowState.fouls >= getMaxFouls() ? 'foul-pill max' : 'foul-pill';
       const mvpEnabled = Boolean(state.config?.allow_mvp ?? true);
       const allowYellow = Boolean(state.config?.allow_yellow_cards);
       const allowRed = Boolean(state.config?.allow_red_cards);
@@ -327,7 +327,7 @@ function renderRosterTable(tableId, players) {
       const expelled = isPlayerExpelled(rowState);
       const mvpDisabled = !state.editable || !mvpEnabled || expelled;
       const playedDisabled = !state.editable || expelled;
-      const foulDisabled = !state.editable || expelled || rowState.fouls >= getMaxFouls();
+      const foulDisabled = !state.editable || expelled || (foulsExpel && rowState.fouls >= getMaxFouls());
       const yellowDisabled = !state.editable || expelled || !allowYellow || Number(rowState.yellow_cards ?? 0) >= maxYellowCards;
       const redDisabled = !state.editable || expelled || !allowRed || Number(rowState.red_cards ?? 0) >= maxRedCards;
 
@@ -359,6 +359,11 @@ function renderRosterTable(tableId, players) {
 function renderRosters() {
   renderRosterTable('table-live-home', state.homePlayers);
   renderRosterTable('table-live-away', state.awayPlayers);
+  // Falli di squadra: somma dei falli dei giocatori.
+  for (const [side, players] of [['home', state.homePlayers], ['away', state.awayPlayers]]) {
+    const el = getEl(`live-team-fouls-${side}`);
+    if (el) el.textContent = `Falli squadra: ${players.reduce((sum, player) => sum + Number(ensurePlayer(player.id).fouls ?? 0), 0)}`;
+  }
 }
 
 function isAdvancedLiveEventsEnabled() {
@@ -1104,13 +1109,20 @@ function toggleMvp(playerId) {
 
 function addFoul(playerId) {
   if (!state.editable) return;
-  if (!(isBasketMatch() || isVolleyMatch())) return;
+  if (!getRules().fouls) return;
 
   const entry = ensurePlayer(playerId);
+  const expels = getRules().foulsExpel !== false;
   const maxFouls = getMaxFouls();
-  if (isPlayerExpelled(entry) || entry.fouls >= maxFouls) return;
+  if (isPlayerExpelled(entry) || (expels && entry.fouls >= maxFouls)) return;
 
   entry.fouls += 1;
+  if (!expels) {
+    logAutoEvent('foul', { playerId, notes: `${entry.fouls}° fallo` });
+    renderRosters();
+    autosaveSnapshot();
+    return;
+  }
   if (entry.fouls >= maxFouls) {
     entry.played = true;
     entry.is_mvp_vote = false;

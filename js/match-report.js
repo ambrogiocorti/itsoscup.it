@@ -19,9 +19,9 @@ const eventLabels = { score: 'Punto / rete', presence: 'Presenza', foul: 'Fallo'
  * righe = righe numerate del foglio · teamTally = progressivo da cerchiare (gol/punti segnati)
  * playerTally = gol da cerchiare accanto al giocatore · fouls = caselle falli 1-2-3. */
 const SHEETS = {
-  calcio: { label: 'Calcio', unit: 'Gol', rows: 20, teamTally: 15, playerTally: 6, halves: true, cards: true, yellow: 2, red: 1, ar: true, cardNote: 'gialli: 1 minuto in inferiorità; rosso: espulsione e rigore' },
-  pallamano: { label: 'Pallamano', unit: 'Gol', rows: 16, teamTally: 20, playerTally: 6, halves: true, cards: true, yellow: 1, red: 1, ar: true, cardNote: 'giallo: ammonizione; rosso: espulsione' },
-  basket: { label: 'Basket', unit: 'Punti', rows: 22, teamTally: 40, tallyRow: 20, fouls: 3, ar: true },
+  calcio: { label: 'Calcio', unit: 'Gol', rows: 20, teamTally: 15, playerTally: 6, halves: true, fouls: 4, teamFouls: 15, cards: true, yellow: 2, red: 1, ar: true, cardNote: 'gialli: 1 minuto in inferiorità; rosso: espulsione e rigore' },
+  pallamano: { label: 'Pallamano', unit: 'Gol', rows: 16, teamTally: 20, playerTally: 6, halves: true, fouls: 4, teamFouls: 15, cards: true, yellow: 1, red: 1, ar: true, cardNote: 'giallo: ammonizione; rosso: espulsione' },
+  basket: { label: 'Basket', unit: 'Punti', rows: 22, teamTally: 40, tallyRow: 20, fouls: 3, teamFouls: 15, ar: true },
   // Pallavolo (foglio ufficiale classi terze): 18 giocatori, tre set con punti da 1 a 30 affiancati per classe.
   pallavolo: { label: 'Pallavolo', unit: 'Punti', rows: 18, sets: 3, setTally: 30, volley: true, cards: true, yellow: 1, red: 1, cardNote: 'giallo: ammonizione; rosso: espulsione' },
 };
@@ -80,6 +80,8 @@ export const MATCH_REPORT_CSS = `
 .match-report .report-name { width: auto; text-align: left; }
 .match-report .report-stat { width: 5.4mm; text-align: center; font: 600 8.5px/1 "JetBrains Mono", ui-monospace, Consolas, monospace; }
 .match-report .report-presence { width: 5.4mm; }
+.match-report .report-fouls-wide { width: 14.5mm !important; }
+.match-report-label-next { margin-top: 1.2mm; }
 .match-report .report-fouls { width: 11.5mm; text-align: center; padding-left: .3mm; padding-right: .3mm; }
 .match-report .report-cards { width: 9mm; text-align: center; }
 .match-report .report-red { width: 8mm; }
@@ -306,7 +308,7 @@ function sheetColumns(sheet, paper) {
   const columns = [];
   if (sheet.halves && paper) columns.push({ key: 'half1', label: '1°T', className: 'report-stat report-presence' }, { key: 'half2', label: '2°T', className: 'report-stat report-presence' });
   else columns.push({ key: 'played', label: 'Pres.', className: 'report-stat report-presence' });
-  if (sheet.fouls) columns.push({ key: 'fouls', label: 'Falli', className: 'report-fouls' });
+  if (sheet.fouls) columns.push({ key: 'fouls', label: 'Falli', className: sheet.fouls > 3 ? 'report-fouls report-fouls-wide' : 'report-fouls' });
   // Cartellini come il regolamento: tante caselle quanti gialli ammessi, una per il rosso.
   if (sheet.cards) columns.push({ key: 'yellow_cards', label: 'Gialli', className: 'report-cards report-yellow' }, { key: 'red_cards', label: 'Rosso', className: 'report-cards report-red' });
   if (sheet.playerTally) columns.push({ key: 'points_scored', label: sheet.unit, className: 'report-goals' });
@@ -340,15 +342,16 @@ function renderRoster(model, side) {
     return `<tr><td class="report-num">${index + 1}</td><td class="report-name">${name}</td>${columns.map((column) => `<td class="${column.className}">${cell(column, row, sheet, paper)}</td>`).join('')}</tr>`;
   }).join('') : `<tr><td colspan="${columns.length + 2}">Nessun giocatore registrato.</td></tr>`;
   const score = number(model.payload[`${side}_score`] ?? model.match[`${side}_score`]);
+  const teamFouls = rows.reduce((sum, row) => sum + number(row.fouls), 0);
   const progress = sheet.sets
     ? Array.from({ length: sheet.sets }, (_, index) => `<div class="match-report-set"><b>Set ${index + 1}</b>${tally(sheet.setTally, !paper && index === 0 && number(model.payload.quarter || 1) <= 1 ? score : 0)}</div>`).join('')
     : sheet.tallyRow
       ? Array.from({ length: Math.ceil(Math.max(sheet.teamTally, paper ? 0 : score) / sheet.tallyRow) }, (_, row) => `<span class="match-report-tally">${Array.from({ length: sheet.tallyRow }, (_, index) => { const value = row * sheet.tallyRow + index + 1; return `<i${!paper && value <= score ? ' class="on"' : ''}>${value}</i>`; }).join('')}</span>`).join('')
       : tally(sheet.teamTally, paper ? 0 : score);
   return `<section class="match-report-team">
-    <div class="match-report-team-head"><h2>Classe ${escape(teamName)}</h2>${paper ? '' : `<span>Presenti ${rows.filter((row) => row.played).length} / ${rows.length}</span>`}</div>
+    <div class="match-report-team-head"><h2>Classe ${escape(teamName)}</h2>${paper ? '' : `<span>Presenti ${rows.filter((row) => row.played).length} / ${rows.length}${sheet.teamFouls ? ` · Falli squadra ${teamFouls}` : ''}</span>`}</div>
     <table aria-label="Rosa ${escape(teamName)}"><thead><tr><th scope="col" class="report-num">N.</th><th scope="col" class="report-name">Cognome e nome</th>${columns.map((column) => `<th scope="col" class="${column.className}">${column.label}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>
-    ${(paper || sheet.sets) && !sheet.volley ? `<div class="match-report-progress"><span class="match-report-label">${escape(sheet.unit)} segnati${sheet.sets ? ' · per set' : ''}</span>${progress}</div>` : ''}
+    ${(paper || sheet.sets) && !sheet.volley ? `<div class="match-report-progress"><span class="match-report-label">${escape(sheet.unit)} segnati${sheet.sets ? ' · per set' : ''}</span>${progress}${paper && sheet.teamFouls ? `<span class="match-report-label match-report-label-next">Falli di squadra</span>${tally(sheet.teamFouls, 0)}` : ''}</div>` : ''}
   </section>`;
 }
 
@@ -533,6 +536,41 @@ export function renderMatchReport(input) {
     </section>`}
     ${!paper && (summarize || longNotes) ? `<details class="match-report-full-log"><summary>Registro digitale integrale · ${rows.length} eventi${longNotes ? ' e note complete' : ''}</summary>${rows.length ? renderEventTable(rows) : ''}${notes ? `<section class="match-report-notes"><h2>Note complete</h2><p>${escape(notes)}</p></section>` : ''}</details>` : ''}
   </article>`;
+}
+
+/** Se il contenuto della seconda pagina entra nella prima (misurato in A4 reale), il referto diventa di una pagina.
+ *  Va chiamata sulla finestra di stampa subito dopo averci scritto il referto. */
+export function fitMatchReportPages(doc) {
+  const mm = 96 / 25.4;
+  // Margine per i caratteri del sito che arrivano dopo la misura (Barlow è più stretto dei caratteri di riserva).
+  const limit = (275 - 4) * mm;
+  const reports = [...doc.querySelectorAll('.match-report')].filter((report) => report.querySelector('[data-report-page="2"]'));
+  if (!reports.length) return 0;
+  const style = doc.createElement('style');
+  style.textContent = '[data-report-fit] .match-report{width:190mm!important;max-width:none!important;margin:0!important}[data-report-fit] .match-report-sheet{padding:0!important;border:0!important;margin:0!important;min-height:0!important}[data-report-fit] .match-report-footer{margin-top:0!important}[data-report-fit] .match-report-rosters,[data-report-fit] .match-report-signature-grid{grid-template-columns:1fr 1fr!important}[data-report-fit] .match-report-heading{grid-template-columns:1fr auto!important}[data-report-fit] .match-report-meta{grid-template-columns:repeat(4,1fr)!important}[data-report-fit] .match-report-meta.match-report-recap{grid-template-columns:repeat(3,1fr)!important}[data-report-fit] .match-report-result{grid-template-columns:auto 1fr 1fr!important}[data-report-fit] .match-report-volley{grid-template-columns:repeat(3,1fr)!important}[data-report-fit] .match-report-chronology{overflow:visible!important}[data-report-fit] .match-report-chronology table{min-width:0!important}[data-report-fit] .match-report-full-log{display:none!important}';
+  let merged = 0;
+  const merge = (report) => {
+    const page1 = report.querySelector('[data-report-page="1"]');
+    const page2 = report.querySelector('[data-report-page="2"]');
+    const footer = page1.querySelector(':scope > .match-report-footer');
+    [...page2.children].filter((node) => !node.matches('.match-report-continuation, .match-report-footer')).forEach((node) => page1.insertBefore(node, footer));
+    page2.remove();
+    const counter = footer?.lastElementChild;
+    if (counter) counter.textContent = '1 / 1';
+  };
+  for (const report of reports) {
+    const box = doc.createElement('div');
+    box.setAttribute('data-report-fit', '');
+    box.style.cssText = 'position:absolute;left:-10000px;top:0;width:190mm;visibility:hidden;pointer-events:none';
+    const copy = report.cloneNode(true);
+    box.append(style.cloneNode(true), copy);
+    doc.body.append(box);
+    try {
+      merge(copy);
+      if (copy.querySelector('[data-report-page="1"]').getBoundingClientRect().height <= limit) { merge(report); merged += 1; }
+    } finally { box.remove(); }
+  }
+  return merged;
 }
 
 export function renderMatchReportDocument(models, options = {}) {
