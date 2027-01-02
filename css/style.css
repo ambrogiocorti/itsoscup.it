@@ -5674,3 +5674,6 @@ body.dialog-open {
 a,a:link,a:visited,a:hover,a:active,a:focus-visible,
 .sidebar-link,.guide-index a,.tt-shell a,
 a :is(span,strong,small){text-decoration:none!important;text-decoration-line:none!important}
+/* Falli di squadra nell'intestazione della rosa del live */
+.live-team-fouls { margin-left: auto; padding-left: 10px; font-size: .85em; font-weight: 700; white-space: nowrap; }
+.live-team-fouls.sport-off { display: none; }

@@ -28,7 +28,17 @@ test('captains are bold, attendance is X, MVP is a black star beside the name an
 test('each sport follows the school sheet: numbered rows, fouls 1-2-3, goals to circle, running tally only on paper, standing points', () => {
   const calcio = renderMatchReport(matchReportFixture('calcio'));
   assert.match(calcio, /Torneo di Calcio/);
-  assert.doesNotMatch(calcio, />Falli<\/th>/);
+  // Sport con i cartellini: niente falli; gialli e rossi secondo i limiti delle Impostazioni del torneo.
+  assert.doesNotMatch(calcio, />Falli<\/th>|Falli squadra/);
+  assert.doesNotMatch(renderMatchReport(matchReportFixture('pallamano')), />Falli<\/th>/);
+  const limits = matchReportFixture('pallavolo', { mode: 'paper' });
+  limits.config = { max_yellow_cards: 3, max_red_cards: 2 };
+  const firstRow = renderMatchReport(limits).split('<tbody>')[1].split('</tr>')[0];
+  assert.equal((firstRow.match(/<i class="yellow/g) || []).length, 3);
+  assert.equal((firstRow.match(/<i class="red/g) || []).length, 2);
+  // Sport senza cartellini: falli del giocatore e di squadra.
+  assert.match(renderMatchReport(matchReportFixture('basket')), /Falli squadra \d+/);
+  assert.match(renderMatchReport(matchReportFixture('basket', { mode: 'paper' })), /Falli di squadra/);
   assert.match(calcio, />Gialli<\/th>[\s\S]*>Rosso<\/th>[\s\S]*>Gol<\/th>/);
   assert.equal((calcio.split('<tbody>')[1].split('</tr>')[0].match(/<i class="yellow/g) || []).length, 2);
   assert.doesNotMatch(calcio, /Gol segnati/);
@@ -52,7 +62,7 @@ test('volleyball follows the official sheet: 18 rows, three sets 1-30 side by si
   assert.equal((paper.match(/Risultato set/g) || []).length, 3);
   assert.match(paper, /Arbitro[\s\S]*Segnapunti/);
   assert.match(paper, />Gialli<\/th>[\s\S]*>Rosso<\/th>/);
-  assert.equal((paper.split('<tbody>')[1].split('</tr>')[0].match(/<i class="yellow/g) || []).length, 1);
+  assert.equal((paper.split('<tbody>')[1].split('</tr>')[0].match(/<i class="yellow/g) || []).length, 2);
   assert.doesNotMatch(paper, /data-report-page="2"|Cronologia partita|Refertista/);
   assert.match(paper, /match-report-volley[\s\S]*Risultato<br>finale[\s\S]*Firme dei capitani/);
   const fixture = matchReportFixture('pallavolo', { eventCount: 0 });
@@ -136,4 +146,10 @@ test('a short digital report fits on one sheet with chronology and captain signa
   assert.match(html, /Cronologia partita[\s\S]*match-report-signatures/);
   const paper = renderMatchReport(matchReportFixture('calcio', { mode: 'paper', playersPerTeam: 8, eventCount: 4 }));
   assert.match(paper, /data-report-page="2"/);
+});
+
+test('admin and live prints put the referto on one page when it fits, before the capacity check', () => {
+  const admin = readFileSync(new URL('../js/main-admin.js', import.meta.url), 'utf8');
+  assert.match(admin, /fitMatchReportPages\(printWindow\.document\);\s*assertMatchReportPrintCapacity\(printWindow\.document\)/);
+  assert.match(readFileSync(new URL('../js/main-live.js', import.meta.url), 'utf8'), /fitMatchReportPages\(reportWindow\.document\)/);
 });
