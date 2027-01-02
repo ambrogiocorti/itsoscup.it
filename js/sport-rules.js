@@ -10,8 +10,7 @@ export const SPORT_RULES = {
     scoreUnit: 'Gol',
     period: { label: 'Tempo', count: 1 },
     timeouts: 0,
-    fouls: true,
-    foulsExpel: false, // falli contati per giocatore e per squadra, senza espulsione
+    fouls: false, // negli sport con i cartellini contano gialli e rossi (limiti dalle Impostazioni del torneo)
     cards: true,
     defaults: { quarters_count: 1, timeouts_per_team: 0, max_yellow_cards: 2, max_red_cards: 1 },
   },
@@ -21,8 +20,7 @@ export const SPORT_RULES = {
     scoreUnit: 'Gol',
     period: { label: 'Tempo', count: 1 },
     timeouts: 0,
-    fouls: true,
-    foulsExpel: false, // falli contati per giocatore e per squadra, senza espulsione
+    fouls: false, // negli sport con i cartellini contano gialli e rossi (limiti dalle Impostazioni del torneo)
     cards: true,
     defaults: { quarters_count: 1, timeouts_per_team: 0, max_yellow_cards: 1, max_red_cards: 1 },
   },
@@ -45,8 +43,7 @@ export const SPORT_RULES = {
     timeouts: 2,
     fouls: false,
     cards: true,
-    yellowExpels: false, // il giallo è un'ammonizione: espelle solo il rosso
-    defaults: { quarters_count: 1, timeouts_per_team: 2, max_yellow_cards: 1, max_red_cards: 1 },
+    defaults: { quarters_count: 1, timeouts_per_team: 2, max_yellow_cards: 2, max_red_cards: 1 },
   },
 };
 

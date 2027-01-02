@@ -16,12 +16,11 @@ test('timeouts, fouls, cards and periods follow the sport',()=>{
  assert.equal(getSportRules('basket').timeouts,0);
  assert.ok(getSportRules('pallavolo').timeouts>0);
  assert.equal(getSportRules('basket').fouls,true);
- assert.equal(getSportRules('calcio').fouls,true);
- assert.equal(getSportRules('calcio').foulsExpel,false);
- assert.equal(getSportRules('pallamano').foulsExpel,false);
+ assert.equal(getSportRules('calcio').fouls,false);
+ assert.equal(getSportRules('pallamano').fouls,false);
+ assert.equal(getSportRules('pallavolo').fouls,false);
  assert.equal(getSportRules('calcio').cards,true);
  assert.equal(getSportRules('pallavolo').cards,true);
- assert.equal(getSportRules('pallavolo').yellowExpels,false);
  assert.equal(getSportRules('pallamano').cards,true);
  assert.equal(getSportRules('pallavolo').period.label,'Set');
  assert.equal(getSportRules('basket').period.label,'Tempo');

@@ -19,11 +19,11 @@ const eventLabels = { score: 'Punto / rete', presence: 'Presenza', foul: 'Fallo'
  * righe = righe numerate del foglio · teamTally = progressivo da cerchiare (gol/punti segnati)
  * playerTally = gol da cerchiare accanto al giocatore · fouls = caselle falli 1-2-3. */
 const SHEETS = {
-  calcio: { label: 'Calcio', unit: 'Gol', rows: 20, teamTally: 15, playerTally: 6, halves: true, fouls: 4, teamFouls: 15, cards: true, yellow: 2, red: 1, ar: true, cardNote: 'gialli: 1 minuto in inferiorità; rosso: espulsione e rigore' },
-  pallamano: { label: 'Pallamano', unit: 'Gol', rows: 16, teamTally: 20, playerTally: 6, halves: true, fouls: 4, teamFouls: 15, cards: true, yellow: 1, red: 1, ar: true, cardNote: 'giallo: ammonizione; rosso: espulsione' },
+  calcio: { label: 'Calcio', unit: 'Gol', rows: 20, teamTally: 15, playerTally: 6, halves: true, cards: true, yellow: 2, red: 1, ar: true, cardNote: 'giallo: 1 minuto in inferiorità; al limite dei gialli o con il rosso: espulsione e rigore' },
+  pallamano: { label: 'Pallamano', unit: 'Gol', rows: 16, teamTally: 20, playerTally: 6, halves: true, cards: true, yellow: 1, red: 1, ar: true, cardNote: 'al limite dei gialli o con il rosso: espulsione' },
   basket: { label: 'Basket', unit: 'Punti', rows: 22, teamTally: 40, tallyRow: 20, fouls: 3, teamFouls: 15, ar: true },
   // Pallavolo (foglio ufficiale classi terze): 18 giocatori, tre set con punti da 1 a 30 affiancati per classe.
-  pallavolo: { label: 'Pallavolo', unit: 'Punti', rows: 18, sets: 3, setTally: 30, volley: true, cards: true, yellow: 1, red: 1, cardNote: 'giallo: ammonizione; rosso: espulsione' },
+  pallavolo: { label: 'Pallavolo', unit: 'Punti', rows: 18, sets: 3, setTally: 30, volley: true, cards: true, yellow: 2, red: 1, cardNote: 'al limite dei gialli o con il rosso: espulsione' },
 };
 const sportKey = (sport) => {
   const type = String(sport?.sport_type || sport?.name || sport || '').toLocaleLowerCase('it-IT');
@@ -449,8 +449,10 @@ export function renderMatchReport(input) {
   const base = normalizedModel(input);
   const baseSheet = SHEETS[sportKey(base.match.sport)];
   // Numero di gialli dal torneo (Impostazioni), altrimenti dal regolamento.
-  const maxYellow = (!baseSheet.volley && number(base.config?.max_yellow_cards)) || baseSheet.yellow;
-  const model = { ...base, sheet: baseSheet.cards ? { ...baseSheet, yellow: Math.min(maxYellow, 3) } : baseSheet };
+  // Limiti dei cartellini dalle Impostazioni del torneo, altrimenti dal regolamento.
+  const maxYellow = number(base.config?.max_yellow_cards) || baseSheet.yellow;
+  const maxRed = number(base.config?.max_red_cards) || baseSheet.red;
+  const model = { ...base, sheet: baseSheet.cards ? { ...baseSheet, yellow: Math.min(maxYellow, 3), red: Math.min(maxRed, 3) } : baseSheet };
   const { match, payload, sheet } = model;
   const paper = model.mode === 'paper';
   const info = tournamentInfo(model);
