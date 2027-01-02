@@ -42,8 +42,9 @@ export const SPORT_RULES = {
     timedPeriods: false, // i set finiscono a punti, non a tempo
     timeouts: 2,
     fouls: false,
-    cards: false,
-    defaults: { quarters_count: 1, timeouts_per_team: 2 },
+    cards: true,
+    yellowExpels: false, // il giallo è un'ammonizione: espelle solo il rosso
+    defaults: { quarters_count: 1, timeouts_per_team: 2, max_yellow_cards: 1, max_red_cards: 1 },
   },
 };
 

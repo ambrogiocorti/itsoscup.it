@@ -191,7 +191,7 @@ function isPlayerExpelled(entry) {
   const redCards = Number(entry?.red_cards ?? 0);
   const rules = getRules();
   if (rules.cards) {
-    return redCards >= getMaxRedCards() || yellowCards >= getMaxYellowCards();
+    return redCards >= getMaxRedCards() || (rules.yellowExpels !== false && yellowCards >= getMaxYellowCards());
   }
   if (rules.fouls) return fouls >= getMaxFouls();
   return false;
@@ -1126,14 +1126,15 @@ function addFoul(playerId) {
 }
 
 function addYellowCard(playerId) {
-  if (!isSoccerMatch()) return;
+  if (!getRules().cards) return;
   if (!state.editable || !Boolean(state.config?.allow_yellow_cards)) return;
   const entry = ensurePlayer(playerId);
   if (isPlayerExpelled(entry)) return;
   const maxYellowCards = getMaxYellowCards();
   entry.yellow_cards = Math.min(maxYellowCards, Number(entry.yellow_cards ?? 0) + 1);
-  logAutoEvent('yellow_card', { playerId, notes: entry.yellow_cards >= maxYellowCards ? 'Espulso' : '' });
-  if (entry.yellow_cards >= maxYellowCards) {
+  const expels = getRules().yellowExpels !== false && entry.yellow_cards >= maxYellowCards;
+  logAutoEvent('yellow_card', { playerId, notes: expels ? 'Espulso' : '' });
+  if (expels) {
     entry.played = true;
     entry.is_mvp_vote = false;
     showToast('Giocatore espulso per limite cartellini gialli.', 'error');
@@ -1143,7 +1144,7 @@ function addYellowCard(playerId) {
 }
 
 function addRedCard(playerId) {
-  if (!isSoccerMatch()) return;
+  if (!getRules().cards) return;
   if (!state.editable || !Boolean(state.config?.allow_red_cards)) return;
   const entry = ensurePlayer(playerId);
   if (isPlayerExpelled(entry)) return;
